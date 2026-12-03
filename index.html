@@ -1143,11 +1143,11 @@
 
     <!-- MEDIA / AVATAR PREVIEW MODAL -->
     <div id="modalPreview" class="modal-overlay">
-      <div class="sheet !p-0 overflow-hidden !max-w-[390px]">
-        <div id="prevStage" class="relative min-h-[340px] flex items-center justify-center p-6 text-center text-white" style="background:var(--grad);">
-          <button type="button" class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/60 text-white font-bold flex items-center justify-center" data-close="modalPreview">✕</button>
-          <img id="prevImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
-          <div id="prevText" class="relative z-10 px-4 py-2.5 rounded-2xl bg-black/55 backdrop-blur-md text-sm font-bold"></div>
+      <div class="sheet !p-0 overflow-hidden !max-w-[480px]">
+        <div id="prevStage" class="relative min-h-[320px] flex flex-col items-center justify-center p-4 text-center text-white" style="background:var(--grad);">
+          <button type="button" class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/65 text-white font-bold flex items-center justify-center" data-close="modalPreview">✕</button>
+          <img id="prevImg" src="" alt="" class="hidden max-w-full max-h-[78dvh] w-auto h-auto object-contain rounded-xl" />
+          <div id="prevText" class="hidden relative z-10 mt-3 px-4 py-2 rounded-2xl bg-black/55 backdrop-blur-md text-sm font-bold"></div>
         </div>
       </div>
     </div>
@@ -1448,6 +1448,7 @@
       posts: {},
       stories: {},
       threads: {},
+      expandedThreadReplies: {},
       hlc: {},
       seq: 0,
       readTs: {},
@@ -1667,23 +1668,53 @@
       toast(ok ? (okMsg || "已複製到剪貼簿") : ("請手動複製：" + txt));
     }
 
-    function compressImg(file, maxDim, cb) {
+    function compressImg(file, maxDim, cb, maxBytes) {
       if (!file) return;
+      const limit = Number(maxBytes) || (maxDim <= 512 ? 260000 : 800000);
       const r = new FileReader();
       r.onload = (e) => {
+        const origUrl = typeof e.target.result === "string" ? e.target.result : "";
         const img = new Image();
         img.onload = () => {
-          let w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          const origW = img.width || 1, origH = img.height || 1;
+          /* Keep 100% original untouched if already crisp & safely within Firestore limit */
+          if (origUrl && origUrl.length <= limit && origW <= maxDim && origH <= maxDim && /^image\/(jpeg|png|webp)$/i.test(file.type || "")) {
+            cb(origUrl);
+            return;
           }
-          const cv = document.createElement("canvas");
-          cv.width = w; cv.height = h;
-          cv.getContext("2d").drawImage(img, 0, 0, w, h);
-          cb(cv.toDataURL("image/jpeg", 0.72));
+
+          let w = origW, h = origH;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.max(1, Math.round(h * maxDim / w)); w = maxDim; }
+            else { w = Math.max(1, Math.round(w * maxDim / h)); h = maxDim; }
+          }
+
+          const render = (tw, th, q) => {
+            const cv = document.createElement("canvas");
+            cv.width = tw; cv.height = th;
+            const ctx = cv.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, tw, th);
+            return cv.toDataURL("image/jpeg", q);
+          };
+
+          /* Start at high quality 0.92; only gently step down if needed to stay under Firestore 1MB cap */
+          const qualities = [0.92, 0.88, 0.84, 0.80, 0.76];
+          let out = render(w, h, qualities[0]);
+          for (let i = 1; i < qualities.length && out.length > limit; i++) {
+            out = render(w, h, qualities[i]);
+          }
+          /* Last-resort dimension trim only for ultra-dense images still above safe limit */
+          let scale = 0.85;
+          while (out.length > limit && w * scale >= 640 && h * scale >= 640) {
+            const nw = Math.round(w * scale), nh = Math.round(h * scale);
+            out = render(nw, nh, 0.82);
+            scale *= 0.85;
+          }
+          cb(out);
         };
-        img.src = e.target.result;
+        img.src = origUrl;
       };
       r.readAsDataURL(file);
     }
@@ -3079,15 +3110,29 @@
       } else {
         tabContent = userThreads.length ? userThreads.map((t) => {
           const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
+          const replies = Array.isArray(t.replies) ? t.replies : [];
+          const isOpen = !!S.expandedThreadReplies[t.id];
           return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
               <span>${fmtDatePill(t.createdAt)} ${fmtTime(t.createdAt)}</span>
               <span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 font-bold">${esc(t.topic || "日常")}</span>
             </div>
             <div class="text-sm text-slate-100 leading-relaxed">${esc(t.text || "")}</div>
-            <div class="flex gap-2 mt-2.5">
+            <div class="flex items-center flex-wrap gap-2 mt-2.5">
               <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+              <button type="button" class="lu-btn ${isOpen ? "lu-btn-primary" : "lu-btn-glass"} lu-btn-sm" data-toggle-th-replies="${esc(t.id)}">💬 ${replies.length} ${isOpen ? "▴" : "▾"}</button>
             </div>
+            ${isOpen ? `<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
+              ${replies.length ? replies.map((r) => {
+                const ru = getUser(r.authorUid || r.authorId);
+                return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#121726]/90 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${esc(r.text || "")}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtTime(r.createdAt)}</span>` : ""}</div>`;
+              }).join("") : '<div class="text-[11px] text-slate-500 px-1">暫未有回覆，寫下第一則回覆吧</div>'}
+              <div class="flex gap-2 mt-1">
+                <input type="text" id="upr_${esc(t.id)}" data-reply-enter="${esc(t.id)}" data-reply-inp="upr_${esc(t.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="回覆串文..." />
+                <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-reply-th="${esc(t.id)}" data-reply-inp="upr_${esc(t.id)}">回覆</button>
+              </div>
+              <button type="button" class="self-start text-[11px] font-bold text-slate-400 bg-transparent border-0 p-0 mt-0.5" data-toggle-th-replies="${esc(t.id)}">收起回覆 ▴</button>
+            </div>` : (replies.length ? `<button type="button" class="mt-2 text-xs font-bold text-blue-400 bg-transparent border-0 p-0" data-toggle-th-replies="${esc(t.id)}">展開 ${replies.length} 則回覆 ▾</button>` : "")}
           </div>`;
         }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈串文</div>';
       }
@@ -4161,7 +4206,7 @@
       const giImg = $("giImgIn");
       if (giImg) {
         giImg.addEventListener("change", (e) => {
-          compressImg(e.target.files[0], 240, (url) => { S.giEditDraft.avatar = url; renderGroupInfoModal(); });
+          compressImg(e.target.files[0], 512, (url) => { S.giEditDraft.avatar = url; renderGroupInfoModal(); }, 260000);
           e.target.value = "";
         });
       }
@@ -4361,6 +4406,9 @@
         const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
         const reps = Array.isArray(t.reposts) ? t.reposts.map(canonicalId) : [];
         const replies = Array.isArray(t.replies) ? t.replies : [];
+        const hasReplyMatch = !!(qL && replies.some((r) => (r.text || "").toLowerCase().includes(qL)));
+        const expVal = S.expandedThreadReplies[t.id];
+        const isOpen = expVal !== undefined ? !!expVal : hasReplyMatch;
         return `<article class="glass-card p-4 mb-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 cursor-pointer" data-view-user="${esc(u.id)}">
@@ -4373,20 +4421,30 @@
             <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">${esc(t.topic || "日常")}</span>
           </div>
           <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${hlText(t.text, q)}</p>
-          <div class="flex gap-2 mt-3 pt-2.5 border-t border-white/10">
+          <div class="flex items-center flex-wrap gap-2 mt-3 pt-2.5 border-t border-white/10">
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-rep-th="${esc(t.id)}">${reps.includes(S.me.id) ? "🔁 已轉發" : "🔁"} ${reps.length}</button>
+            <button type="button" class="lu-btn ${isOpen ? "lu-btn-primary" : "lu-btn-glass"} lu-btn-sm" data-toggle-th-replies="${esc(t.id)}">💬 ${replies.length} ${isOpen ? "▴" : "▾"}</button>
           </div>
-          <div class="mt-2.5 flex flex-col gap-1.5">
-            ${replies.map((r) => {
-              const ru = getUser(r.authorUid || r.authorId);
-              return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#0b0d14]/80 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${hlText(r.text, q)}</span></div>`;
-            }).join("")}
-            <div class="flex gap-2 mt-1">
-              <input type="text" id="tr_${esc(t.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="回覆串文..." />
-              <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-reply-th="${esc(t.id)}">回覆</button>
+          ${isOpen ? `<div class="mt-2.5 pt-2.5 border-t border-white/5 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-0.5 mb-0.5">
+              <span class="text-[11px] font-bold text-slate-400">回覆 (${replies.length})</span>
+              <button type="button" class="text-[11.5px] font-bold text-blue-400 bg-transparent border-0 p-0" data-toggle-th-replies="${esc(t.id)}">收起回覆 ▴</button>
             </div>
-          </div>
+            ${replies.length ? replies.map((r) => {
+              const ru = getUser(r.authorUid || r.authorId);
+              return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#0b0d14]/80 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${hlText(r.text, q)}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtTime(r.createdAt)}</span>` : ""}</div>`;
+            }).join("") : '<div class="text-xs text-slate-500 px-1 py-1">暫未有回覆，寫下第一則回覆吧</div>'}
+            <div class="flex gap-2 mt-1">
+              <input type="text" id="tr_${esc(t.id)}" data-reply-enter="${esc(t.id)}" data-reply-inp="tr_${esc(t.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="回覆串文..." />
+              <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-reply-th="${esc(t.id)}" data-reply-inp="tr_${esc(t.id)}">回覆</button>
+            </div>
+          </div>` : (replies.length ? `<div class="mt-2.5">
+            <button type="button" class="w-full py-2 px-3 rounded-xl bg-[#0b0d14]/75 border border-white/5 text-xs font-bold text-blue-400 flex items-center justify-between" data-toggle-th-replies="${esc(t.id)}">
+              <span>展開 ${replies.length} 則回覆</span>
+              <span>▾</span>
+            </button>
+          </div>` : "")}
         </article>`;
       }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">${q ? `找不到符合「${esc(q)}」的串文` : "暫未有串文，發佈第一則吧！"}</div>`;
     }
@@ -4542,7 +4600,7 @@
       $("regHandle").addEventListener("keydown", (e) => { if (e.key === "Enter") handleRegister(); });
       $("regName").addEventListener("input", renderRegAvPrev);
       $("regImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 240, (url) => { S.regDraft.avatar = url; renderRegAvPrev(); });
+        compressImg(e.target.files[0], 512, (url) => { S.regDraft.avatar = url; renderRegAvPrev(); }, 260000);
         e.target.value = "";
       });
       $("btnRegRndGrad").addEventListener("click", () => {
@@ -4570,7 +4628,7 @@
       $("btnOpenEditProfile").addEventListener("click", openEditProfile);
       $("epName").addEventListener("input", renderEpPreview);
       $("epImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 240, (url) => { S.epDraft.avatar = url; renderEpPreview(); });
+        compressImg(e.target.files[0], 512, (url) => { S.epDraft.avatar = url; renderEpPreview(); }, 260000);
         e.target.value = "";
       });
       $("btnEpRemoveImg").addEventListener("click", () => { S.epDraft.avatar = ""; renderEpPreview(); });
@@ -4615,7 +4673,7 @@
       $("btnOpenCreateGroup").addEventListener("click", openCreateGroupModal);
       $("cgName").addEventListener("input", renderCreateGroupModal);
       $("cgImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 240, (url) => { S.cgDraft.avatar = url; renderCreateGroupModal(); });
+        compressImg(e.target.files[0], 512, (url) => { S.cgDraft.avatar = url; renderCreateGroupModal(); }, 260000);
         e.target.value = "";
       });
       $("btnCgClrImg").addEventListener("click", () => { S.cgDraft.avatar = ""; renderCreateGroupModal(); });
@@ -4651,9 +4709,9 @@
       $("btnClrQuote").addEventListener("click", () => { S.quote = null; $("chatQuoteBar").classList.add("hidden"); });
       $("btnClrImg").addEventListener("click", () => { S.chatImg = ""; $("chatImgBar").classList.add("hidden"); });
       $("chatImgInput").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 540, (url) => {
+        compressImg(e.target.files[0], 1600, (url) => {
           S.chatImg = url; $("chatImgThumb").src = url; $("chatImgBar").classList.remove("hidden");
-        });
+        }, 800000);
         e.target.value = "";
       });
 
@@ -4683,11 +4741,11 @@
 
       /* Publish Post, Story, Thread, Moment DM */
       $("postImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 600, (url) => { S.postImg = url; $("postImgPrev").src = url; $("postImgPrev").classList.remove("hidden"); });
+        compressImg(e.target.files[0], 1600, (url) => { S.postImg = url; $("postImgPrev").src = url; $("postImgPrev").classList.remove("hidden"); }, 800000);
         e.target.value = "";
       });
       $("storyImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 600, (url) => { S.storyImg = url; $("storyImgPrev").src = url; $("storyImgPrev").classList.remove("hidden"); });
+        compressImg(e.target.files[0], 1600, (url) => { S.storyImg = url; $("storyImgPrev").src = url; $("storyImgPrev").classList.remove("hidden"); }, 800000);
         e.target.value = "";
       });
       $("btnSubmitPost").addEventListener("click", () => {
@@ -4820,7 +4878,7 @@
           return;
         }
 
-        const el = e.target.closest("[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
@@ -5004,6 +5062,7 @@
             const u = getUser(uid);
             $("prevStage").style.background = u.grad || GRADS[0];
             $("prevText").textContent = `${u.name} ${u.handle}`;
+            $("prevText").classList.remove("hidden");
             if (u.avatar) { $("prevImg").src = u.avatar; $("prevImg").classList.remove("hidden"); } else $("prevImg").classList.add("hidden");
             $("modalPreview").classList.add("open");
           }
@@ -5128,6 +5187,7 @@
           if (!pv) return;
           $("prevStage").style.background = pv.grad || GRADS[0];
           $("prevText").textContent = pv.text || "";
+          $("prevText").classList.toggle("hidden", !pv.text);
           if (pv.img) { $("prevImg").src = pv.img; $("prevImg").classList.remove("hidden"); } else $("prevImg").classList.add("hidden");
           $("modalPreview").classList.add("open");
           return;
@@ -5136,6 +5196,7 @@
           const src = el.getAttribute("data-open-img");
           $("prevStage").style.background = "#0b0d14";
           $("prevText").textContent = "";
+          $("prevText").classList.add("hidden");
           $("prevImg").src = src; $("prevImg").classList.remove("hidden");
           $("modalPreview").classList.add("open");
           return;
@@ -5216,17 +5277,54 @@
           }
           return;
         }
+        if (el.hasAttribute("data-toggle-th-replies")) {
+          const tid = el.getAttribute("data-toggle-th-replies");
+          const t = S.threads[tid];
+          const qL = ($("threadSearch") && $("threadSearch").value || "").trim().toLowerCase();
+          const hasMatch = !!(t && qL && (t.replies || []).some((r) => (r.text || "").toLowerCase().includes(qL)));
+          const cur = S.expandedThreadReplies[tid] !== undefined ? !!S.expandedThreadReplies[tid] : hasMatch;
+          const next = !cur;
+          S.expandedThreadReplies[tid] = next;
+          renderAll();
+          if (next) {
+            const inProfile = $("modalUserProfile").classList.contains("open");
+            const focusEl = $(inProfile ? ("upr_" + tid) : ("tr_" + tid));
+            if (focusEl && t && (!t.replies || !t.replies.length)) setTimeout(() => focusEl.focus(), 40);
+          }
+          return;
+        }
         if (el.hasAttribute("data-reply-th")) {
-          const tid = el.getAttribute("data-reply-th"), inp = $("tr_" + tid), txt = inp ? inp.value.trim() : "", t = S.threads[tid];
+          const tid = el.getAttribute("data-reply-th");
+          const inpId = el.getAttribute("data-reply-inp") || ("tr_" + tid);
+          const inp = $(inpId) || $("tr_" + tid);
+          const txt = inp ? inp.value.trim() : "";
+          const t = S.threads[tid];
           if (t && txt) {
             if (!Array.isArray(t.replies)) t.replies = [];
             t.replies.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
-            saveAll(); cloudSet(COL.THREADS, t.id, { replies: t.replies }); renderThreads();
+            S.expandedThreadReplies[tid] = true;
+            saveAll(); cloudSet(COL.THREADS, t.id, { replies: t.replies }); renderAll();
           }
           return;
         }
         if (el.hasAttribute("data-tag")) { $("threadSearch").value = el.getAttribute("data-tag"); renderThreads(); return; }
         if (el.hasAttribute("data-topic")) { S.topicFilter = el.getAttribute("data-topic"); renderThreads(); return; }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const inp = e.target && e.target.closest ? e.target.closest("[data-reply-enter]") : null;
+        if (!inp) return;
+        e.preventDefault();
+        const tid = inp.getAttribute("data-reply-enter");
+        const txt = (inp.value || "").trim();
+        const t = S.threads[tid];
+        if (t && txt && S.me) {
+          if (!Array.isArray(t.replies)) t.replies = [];
+          t.replies.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
+          S.expandedThreadReplies[tid] = true;
+          saveAll(); cloudSet(COL.THREADS, t.id, { replies: t.replies }); renderAll();
+        }
       });
 
       /* Online Heartbeat & Midnight Refresh */
