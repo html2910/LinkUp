@@ -481,6 +481,110 @@
     .heart-burst.pop { opacity: 1; transform: scale(1.15); }
     .hl { background: rgba(245, 158, 11, 0.34); padding: 1px 4px; border-radius: 5px; font-weight: 800; color: #fde68a; }
     .htag { color: #60a5fa; font-weight: 700; cursor: pointer; }
+
+    /* Voice Message Recording & Playback */
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+    @keyframes recWave {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f43f5e;
+      box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.25);
+      animation: recPulse 1.1s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+    .rec-bar {
+      width: 3px;
+      height: 16px;
+      border-radius: 999px;
+      background: #fb7185;
+      animation: recWave 0.8s infinite ease-in-out;
+    }
+    .vmsg-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 196px;
+      max-width: 248px;
+      padding: 2px 0;
+    }
+    .vmsg-play {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+    .msg-row.recv .vmsg-play {
+      background: rgba(59, 130, 246, 0.24);
+      color: #93c5fd;
+    }
+    .vmsg-bars {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 26px;
+      cursor: pointer;
+    }
+    .vmsg-bar {
+      flex: 1;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.34);
+      transition: background 0.12s ease;
+    }
+    .vmsg-bar.played {
+      background: #fff;
+    }
+    .msg-row.recv .vmsg-bar {
+      background: rgba(148, 163, 184, 0.32);
+    }
+    .msg-row.recv .vmsg-bar.played {
+      background: #60a5fa;
+    }
+    .vmsg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+    .vmsg-rate {
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.22);
+      color: inherit;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .bubble.msg-deleted {
+      background: rgba(30, 41, 59, 0.58) !important;
+      border: 1px dashed rgba(148, 163, 184, 0.28) !important;
+      color: #94a3b8 !important;
+      font-style: italic;
+      font-size: 13px;
+      box-shadow: none !important;
+    }
+    #modalCreateGroup { z-index: 88; }
+    #modalGroupInfo { z-index: 92; }
+    #modalDeleteMsg { z-index: 96; }
   </style>
 </head>
 <body>
@@ -647,18 +751,24 @@
         <div id="threadsList"></div>
       </section>
 
-      <!-- TAB 2: 聊天 (Chat) -->
+      <!-- TAB 2: 聊天 (Chat & Groups) -->
       <section id="tab2" class="tab-view hidden">
         <div class="flex items-center justify-between mb-3 gap-2">
           <h2 class="text-xl font-extrabold text-white m-0">聊天</h2>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <button type="button" id="btnChatBell" class="lu-btn lu-btn-glass lu-btn-sm" title="鎖屏推播與通知設定">🔔</button>
+            <button type="button" id="btnOpenCreateGroup" class="lu-btn lu-btn-glass lu-btn-sm">👥 開群組</button>
             <button type="button" id="btnJumpAddFriend" class="lu-btn lu-btn-primary lu-btn-sm">＋ 加好友</button>
           </div>
         </div>
-        <div class="relative mb-3">
+        <div class="relative mb-2.5">
           <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
-          <input type="text" id="chatSearch" class="lu-inp pl-10" placeholder="搜尋對話或好友..." />
+          <input type="text" id="chatSearch" class="lu-inp pl-10" placeholder="搜尋對話、好友或群組..." />
+        </div>
+        <div id="chatFilterBar" class="flex gap-2 mb-3">
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent" data-chat-filter="all">全部</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-chat-filter="dm">私訊</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-chat-filter="group">群組</button>
         </div>
         <div id="chatList"></div>
       </section>
@@ -849,7 +959,7 @@
       </div>
     </nav>
 
-    <!-- FULL-SCREEN 1-ON-1 CHAT ROOM -->
+    <!-- FULL-SCREEN CHAT ROOM (1-ON-1 & GROUP) -->
     <div id="chatScreen" class="chat-screen">
       <div class="flex items-center gap-2.5 px-3.5 pb-3 border-b border-white/10 bg-[#0f131f]/95 backdrop-blur-xl" style="padding-top:max(12px,env(safe-area-inset-top));">
         <button type="button" id="btnCloseChat" class="lu-btn lu-btn-glass lu-btn-sm !px-3">←</button>
@@ -860,6 +970,7 @@
             <div id="chatPeerSub" class="text-[11.5px] text-slate-400 truncate"></div>
           </div>
         </div>
+        <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="群組資訊與管理">⚙️</button>
       </div>
 
       <div id="chatMsgs" class="chat-body"></div>
@@ -887,8 +998,29 @@
           <button type="button" id="btnClrImg" class="lu-btn lu-btn-glass lu-btn-sm">✕</button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <label class="lu-btn lu-btn-glass !px-3 cursor-pointer shrink-0">📷<input type="file" id="chatImgInput" accept="image/*" class="hidden" /></label>
+        <!-- Voice Message Recording Bar -->
+        <div id="chatRecBar" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-rose-500/15 border border-rose-500/35">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="rec-dot"></span>
+            <span id="chatRecTimer" class="text-sm font-extrabold text-rose-200 tabular-nums">0:00</span>
+            <div class="flex items-center gap-1 h-4">
+              <span class="rec-bar" style="animation-delay:0s"></span>
+              <span class="rec-bar" style="animation-delay:0.15s"></span>
+              <span class="rec-bar" style="animation-delay:0.3s"></span>
+              <span class="rec-bar" style="animation-delay:0.45s"></span>
+              <span class="rec-bar" style="animation-delay:0.2s"></span>
+            </div>
+            <span class="text-[11px] font-bold text-rose-200/80 hidden sm:inline">最長 60 秒</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnCancelVoice" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5">✕ 取消</button>
+            <button type="button" id="btnSendVoice" class="lu-btn lu-btn-primary lu-btn-sm !px-3">傳送語音</button>
+          </div>
+        </div>
+
+        <div id="chatInputRow" class="flex items-center gap-1.5">
+          <label class="lu-btn lu-btn-glass !px-2.5 cursor-pointer shrink-0" title="傳送圖片">📷<input type="file" id="chatImgInput" accept="image/*" class="hidden" /></label>
+          <button type="button" id="btnStartVoice" class="lu-btn lu-btn-glass !px-2.5 shrink-0" title="錄製語音訊息" aria-label="錄製語音訊息">🎤</button>
           <input type="text" id="chatInput" class="lu-inp" placeholder="輸入訊息..." autocomplete="off" />
           <button type="button" id="btnSendChat" class="w-11 h-11 min-w-[44px] rounded-full flex items-center justify-center text-white shrink-0 shadow-lg shadow-blue-900/40" style="background:var(--grad);" aria-label="發送">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -1070,6 +1202,83 @@
         </div>
       </div>
     </div>
+
+    <!-- CREATE GROUP MODAL -->
+    <div id="modalCreateGroup" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="text-base font-extrabold text-white m-0">👥 建立新群組</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalCreateGroup">✕</button>
+        </div>
+        <div id="cgErr" class="hidden p-2.5 rounded-xl mb-3 text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30"></div>
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-3">
+          <div id="cgAvPrev"></div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-bold text-slate-200 mb-1.5">群組頭像</div>
+            <div class="flex flex-wrap gap-1.5">
+              <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載相片<input type="file" id="cgImgIn" accept="image/*" class="hidden" /></label>
+              <button type="button" id="btnCgClrImg" class="lu-btn lu-btn-danger lu-btn-sm hidden">移除</button>
+            </div>
+          </div>
+        </div>
+        <div class="mb-2.5">
+          <div class="text-xs font-bold text-slate-400 mb-1.5">頭像顏色與圖示</div>
+          <div id="cgGradList" class="flex flex-wrap gap-2 mb-2"></div>
+          <div id="cgEmojiList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="mb-3">
+          <label for="cgName" class="block text-xs font-bold text-slate-300 mb-1.5">群組名稱 *</label>
+          <input type="text" id="cgName" class="lu-inp" maxlength="30" placeholder="例如：週末行山團、吹水群" />
+        </div>
+        <div class="mb-3">
+          <label for="cgDesc" class="block text-xs font-bold text-slate-300 mb-1.5">群組簡介（選填）</label>
+          <input type="text" id="cgDesc" class="lu-inp" maxlength="100" placeholder="簡單介紹群組主題..." />
+        </div>
+        <div class="mb-3">
+          <div class="text-xs font-bold text-slate-300 mb-1.5">輸入 @帳號ID 邀請成員</div>
+          <div class="flex gap-2">
+            <input type="text" id="cgAddHandle" class="lu-inp" placeholder="輸入完整 @帳號ID..." autocomplete="off" />
+            <button type="button" id="btnCgAddHandle" class="lu-btn lu-btn-glass shrink-0">加入</button>
+          </div>
+        </div>
+        <div id="cgSelectedWrap" class="hidden mb-3">
+          <div class="text-xs font-bold text-slate-400 mb-1.5">已邀請成員（點擊移除）</div>
+          <div id="cgSelectedChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="mb-4">
+          <div class="text-xs font-bold text-slate-300 mb-1.5">從好友列表選擇</div>
+          <div id="cgFriendsList" class="max-h-44 overflow-y-auto space-y-1.5"></div>
+        </div>
+        <button type="button" id="btnSubmitCreateGroup" class="lu-btn lu-btn-primary w-full">建立群組並進入聊天</button>
+      </div>
+    </div>
+
+    <!-- GROUP INFO & MANAGEMENT MODAL -->
+    <div id="modalGroupInfo" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-extrabold text-white m-0">⚙️ 群組資訊</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalGroupInfo">✕</button>
+        </div>
+        <div id="giBody"></div>
+      </div>
+    </div>
+
+    <!-- DELETE / RECALL MESSAGE MODAL -->
+    <div id="modalDeleteMsg" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-base font-extrabold text-white m-0">🗑️ 刪除訊息</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalDeleteMsg">✕</button>
+        </div>
+        <div id="delMsgPreview" class="p-3 rounded-2xl bg-[#0b0d14]/85 border border-white/10 text-xs text-slate-300 mb-3.5 break-words"></div>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="btnDelForAll" class="lu-btn lu-btn-danger w-full">🗑️ 為所有人收回訊息</button>
+          <button type="button" id="btnDelForMe" class="lu-btn lu-btn-glass w-full">🙈 僅在我裝置刪除（只為自己隱藏）</button>
+          <button type="button" class="lu-btn lu-btn-glass w-full" data-close="modalDeleteMsg">取消</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1103,7 +1312,9 @@
       POSTS: "linkup_posts",
       LEGACY_POSTS: "linkup_moments",
       STORIES: "linkup_stories",
-      THREADS: "linkup_threads"
+      THREADS: "linkup_threads",
+      GROUPS: "linkup_groups",
+      GROUP_MSGS: "linkup_group_messages"
     };
 
     const K = {
@@ -1113,7 +1324,8 @@
       WORLD: "lu_world_db_v8",
       FB_CFG: "lu_fb_cfg_v8",
       NOTIF: "lu_notif_prefs_v8",
-      READ_TS: "lu_read_ts_v8"
+      READ_TS: "lu_read_ts_v8",
+      HIDDEN: "lu_hidden_msgs_v8"
     };
 
     const GRADS = [
@@ -1126,6 +1338,7 @@
       "linear-gradient(135deg,#334155,#0f172a)"
     ];
     const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
+    const GROUP_EMOJIS = ["👥", "🔥", "🎉", "💬", "🎮", "🍜", "✈️", "🎵", "⚡", "🌈", "🏠", "💼"];
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
     const SUBS = ["限時動態與生活圈", "LinkUp 串文", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -1224,6 +1437,9 @@
       reqs: {},
       friends: {},
       msgs: {},         // keyed by canonical chatId (sorted cleanIds)
+      groups: {},       // keyed by groupId
+      groupMsgs: {},    // keyed by groupId -> sorted array
+      hiddenMsgs: {},   // local-only deleted message IDs
       posts: {},
       stories: {},
       threads: {},
@@ -1234,10 +1450,14 @@
       notifAction: null,
       notifTimer: null,
       seenMsgIds: new Set(),
+      seenGroupMsgIds: new Set(),
       seenReqStates: {},
-      initialSyncDone: { msgs: false, reqs: false },
+      initialSyncDone: { msgs: false, reqs: false, groupMsgs: false },
+      chatFilter: "all",
+      chatMode: "dm",   // "dm" | "group"
       chatId: null,
       peerId: null,
+      groupId: null,
       quote: null,
       chatImg: "",
       postImg: "",
@@ -1246,13 +1466,22 @@
       svIdx: 0,
       rmTarget: null,
       prevMap: {},
+      voiceMap: {},
+      voiceRec: { active: false, recorder: null, stream: null, chunks: [], startTs: 0, timer: null, mime: "", cancelled: false },
+      voicePlay: { msgId: null, audio: null, rate: 1, playing: false },
+      delTarget: null,
       markedRead: new Set(),
       lastTypingSent: 0,
       pendingAddParam: "",
       pendingChatParam: "",
+      pendingGroupParam: "",
       friendSearchState: { executed: false, query: "", loading: false, matchId: null, isSelf: false },
       regDraft: { grad: GRADS[0], avatar: "" },
       epDraft: { grad: GRADS[0], emoji: "", avatar: "" },
+      cgDraft: { grad: GRADS[0], emoji: "👥", avatar: "", members: [] },
+      giEditMode: false,
+      giEditDraft: { grad: GRADS[0], emoji: "👥", avatar: "" },
+      giConfirmAct: null,
       viewingId: null,
       viewingTab: "moments",
       confirmUnfriendId: null,
@@ -1491,6 +1720,71 @@
         if ((m.ts || 0) > (S.hlc[cid] || 0)) S.hlc[cid] = m.ts;
         if ((m.seq || 0) > S.seq) S.seq = m.seq;
       });
+    }
+
+    function mergeGroupMsgs(gid, list) {
+      const map = {};
+      (S.groupMsgs[gid] || []).forEach((m) => { if (m && m.id) map[m.id] = m; });
+      (list || []).forEach((m) => {
+        if (!m || !m.id) return;
+        map[m.id] = map[m.id] ? Object.assign({}, map[m.id], m) : m;
+      });
+      const arr = Object.values(map).sort(cmpMsg);
+      S.groupMsgs[gid] = arr;
+      arr.forEach((m) => {
+        if ((m.ts || 0) > (S.hlc[gid] || 0)) S.hlc[gid] = m.ts;
+        if ((m.seq || 0) > S.seq) S.seq = m.seq;
+      });
+    }
+
+    function fmtDur(sec) {
+      const s = Math.max(0, Math.round(Number(sec || 0)));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function isMsgHidden(mid) {
+      return !!(mid && S.hiddenMsgs && S.hiddenMsgs[mid]);
+    }
+
+    function hideMsgLocally(mid) {
+      if (!mid) return;
+      S.hiddenMsgs[mid] = true;
+      try { lsSet(K.HIDDEN, JSON.stringify(S.hiddenMsgs)); } catch (e) {}
+    }
+
+    function msgPreviewText(m) {
+      if (!m) return "";
+      if (m.deleted) return "🚫 訊息已收回";
+      if (m.text) return m.text;
+      if (m.voice && m.voice.data) return `🎤 語音訊息 (${fmtDur(m.voice.dur)})`;
+      if (m.img) return "📷 [圖片訊息]";
+      if (m.preview) return "✨ [動態回覆]";
+      return "新訊息";
+    }
+
+    function myGroups() {
+      if (!S.me) return [];
+      return Object.values(S.groups).filter((g) =>
+        g && g.id && Array.isArray(g.members) && g.members.map(canonicalId).includes(S.me.id)
+      );
+    }
+
+    function isGroupAdmin(g, uidRef) {
+      if (!g) return false;
+      const u = canonicalId(uidRef || (S.me && S.me.id));
+      if (!u) return false;
+      if (canonicalId(g.creatorId) === u) return true;
+      return Array.isArray(g.admins) && g.admins.map(canonicalId).includes(u);
+    }
+
+    function groupAvHtml(g, sz) {
+      const grp = g || { name: "群組", grad: GRADS[0], emoji: "👥", avatar: "" };
+      const inner = grp.avatar
+        ? `<img src="${esc(grp.avatar)}" alt="${esc(grp.name)}" onerror="this.style.display='none'" />`
+        : esc(grp.emoji || (grp.name || "G").charAt(0).toUpperCase());
+      return `<div class="avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * (grp.emoji ? 0.48 : 0.42))}px;background:${grp.grad || GRADS[0]};">${inner}</div>`;
     }
 
     /* =====================================================================
@@ -1878,7 +2172,20 @@
     function getChatUnreadCount(cid) {
       if (!S.me) return 0;
       const lastRead = getChatLastReadTs(cid);
-      return (S.msgs[cid] || []).filter((m) => canonicalId(m.to) === S.me.id && !m.read && Number(m.ts || 0) > lastRead).length;
+      return (S.msgs[cid] || []).filter((m) =>
+        canonicalId(m.to) === S.me.id && !m.read && !m.deleted && !isMsgHidden(m.id) && Number(m.ts || 0) > lastRead
+      ).length;
+    }
+
+    function getGroupUnreadCount(gid) {
+      if (!S.me || !gid) return 0;
+      const lastRead = getChatLastReadTs("g_" + gid);
+      return (S.groupMsgs[gid] || []).filter((m) => {
+        if (!m || m.deleted || isMsgHidden(m.id)) return false;
+        if (canonicalId(m.from) === S.me.id) return false;
+        if (Array.isArray(m.readBy) && m.readBy.map(canonicalId).includes(S.me.id)) return false;
+        return Number(m.ts || 0) > lastRead;
+      }).length;
     }
 
     /* =====================================================================
@@ -2080,18 +2387,18 @@
 
           if (S.me && newlyArrived.length) {
             const incoming = newlyArrived.filter((m) =>
+              !m.deleted &&
               canonicalId(m.to) === S.me.id &&
               canonicalId(m.from) !== S.me.id &&
-              (S.chatId !== m._canonChatId || document.hidden)
+              (S.chatMode !== "dm" || S.chatId !== m._canonChatId || document.hidden)
             ).sort(cmpMsg);
             const latest = incoming[incoming.length - 1];
             if (latest) {
               const sender = getUser(latest.from);
-              const preview = latest.text || (latest.img ? "📷 [圖片訊息]" : (latest.preview ? "✨ [動態回覆]" : "新訊息"));
               showForegroundBanner({
                 sender,
                 title: sender.name,
-                body: preview,
+                body: msgPreviewText(latest),
                 ts: latest.ts,
                 action: () => openChat(sender.id)
               });
@@ -2143,6 +2450,66 @@
           renderAll();
         }, onSnapErr));
 
+        /* 8. linkup_groups */
+        S.cloud.unsubs.push(db.collection(COL.GROUPS).onSnapshot((snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (raw) next[d.id] = Object.assign({ id: d.id }, raw);
+          });
+          S.groups = next;
+          if (S.chatMode === "group" && S.groupId && (!S.groups[S.groupId] || !(S.groups[S.groupId].members || []).map(canonicalId).includes(S.me && S.me.id))) {
+            closeActiveChat();
+            toast("你已不在該群組中");
+          }
+          saveWorldLocalOnly();
+          renderAll();
+        }, () => {}));
+
+        /* 9. linkup_group_messages */
+        S.cloud.unsubs.push(db.collection(COL.GROUP_MSGS).onSnapshot((snap) => {
+          markConnected();
+          const byGid = {};
+          const newlyArrived = [];
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (!raw || !raw.groupId || !raw.from) return;
+            const m = Object.assign({ id: d.id }, raw);
+            (byGid[m.groupId] = byGid[m.groupId] || []).push(m);
+            if (S.initialSyncDone.groupMsgs && !S.seenGroupMsgIds.has(m.id)) {
+              newlyArrived.push(m);
+            }
+            S.seenGroupMsgIds.add(m.id);
+          });
+          S.initialSyncDone.groupMsgs = true;
+          Object.keys(byGid).forEach((g) => mergeGroupMsgs(g, byGid[g]));
+
+          if (S.me && newlyArrived.length) {
+            const myGids = new Set(myGroups().map((g) => g.id));
+            const incoming = newlyArrived.filter((m) =>
+              !m.deleted &&
+              myGids.has(m.groupId) &&
+              canonicalId(m.from) !== S.me.id &&
+              (S.chatMode !== "group" || S.groupId !== m.groupId || document.hidden)
+            ).sort(cmpMsg);
+            const latest = incoming[incoming.length - 1];
+            if (latest) {
+              const grp = S.groups[latest.groupId];
+              const sender = getUser(latest.from);
+              showForegroundBanner({
+                sender,
+                title: grp ? grp.name : "群組訊息",
+                body: `${sender.name}：${msgPreviewText(latest)}`,
+                ts: latest.ts,
+                action: () => openGroupChat(latest.groupId)
+              });
+            }
+          }
+          saveWorldLocalOnly();
+          renderAll();
+        }, () => {}));
+
         setTimeout(() => { if (!connectedSignaled) setSyncStatus("local", "本機模式"); }, 8000);
       } catch (err) {
         S.cloud.ready = false;
@@ -2160,6 +2527,8 @@
           reqs: S.reqs,
           friends: S.friends,
           msgs: S.msgs,
+          groups: S.groups,
+          groupMsgs: S.groupMsgs,
           posts: S.posts,
           stories: S.stories,
           threads: S.threads
@@ -2182,6 +2551,10 @@
         const rt = JSON.parse(lsGet(K.READ_TS) || "{}");
         if (rt && typeof rt === "object") S.readTs = rt;
       } catch (e) {}
+      try {
+        const hm = JSON.parse(lsGet(K.HIDDEN) || "{}");
+        if (hm && typeof hm === "object") S.hiddenMsgs = hm;
+      } catch (e) {}
 
       try {
         const rawSaved = JSON.parse(lsGet(K.SAVED) || "[]");
@@ -2201,6 +2574,7 @@
         if (w.posts && !Array.isArray(w.posts)) S.posts = w.posts;
         if (w.stories && !Array.isArray(w.stories)) S.stories = w.stories;
         if (w.threads && !Array.isArray(w.threads)) S.threads = w.threads;
+        if (w.groups && !Array.isArray(w.groups)) S.groups = w.groups;
         if (w.msgs) {
           Object.keys(w.msgs).forEach((c) => {
             (w.msgs[c] || []).forEach((m) => {
@@ -2209,6 +2583,15 @@
               m._canonChatId = cid;
               S.seenMsgIds.add(m.id);
               mergeMsgs(cid, [m]);
+            });
+          });
+        }
+        if (w.groupMsgs) {
+          Object.keys(w.groupMsgs).forEach((g) => {
+            (w.groupMsgs[g] || []).forEach((m) => {
+              if (!m || !m.id || !m.groupId || !m.from) return;
+              S.seenGroupMsgIds.add(m.id);
+              mergeGroupMsgs(m.groupId, [m]);
             });
           });
         }
@@ -2314,6 +2697,11 @@
         S.pendingChatParam = "";
         switchTab(2);
         openChat(target);
+      } else if (S.pendingGroupParam) {
+        const targetG = S.pendingGroupParam;
+        S.pendingGroupParam = "";
+        switchTab(2);
+        if (S.groups[targetG]) openGroupChat(targetG);
       }
     }
 
@@ -2404,6 +2792,7 @@
       if (!S.me) return;
       let unreadMsgs = 0;
       Object.keys(S.msgs).forEach((cid) => { unreadMsgs += getChatUnreadCount(cid); });
+      myGroups().forEach((g) => { unreadMsgs += getGroupUnreadCount(g.id); });
 
       const bc = $("badgeChat");
       if (bc) {
@@ -2718,30 +3107,107 @@
     }
 
     /* =====================================================================
-       13. CHAT LIST & 1-ON-1 CHAT ROOM (Triggers Real Lock-Screen Push)
+       13. CHAT LIST, GROUP CHATS, VOICE MESSAGES & DELETE MESSAGE ENGINE
        ===================================================================== */
     function renderChats() {
       if (!S.me) return;
       const q = ($("chatSearch").value || "").trim().toLowerCase();
-      const peers = new Set(myFriends());
-      Object.values(S.msgs).forEach((arr) => {
-        (arr || []).forEach((m) => {
-          const f = canonicalId(m.from), t = canonicalId(m.to);
-          if (f === S.me.id && t) peers.add(t);
-          if (t === S.me.id && f) peers.add(f);
-        });
+
+      /* Update filter pills */
+      document.querySelectorAll("[data-chat-filter]").forEach((b) => {
+        const active = b.getAttribute("data-chat-filter") === S.chatFilter;
+        b.className = active
+          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent"
+          : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10";
       });
 
-      const list = Array.from(peers).map((pid) => {
-        const cid = cidOf(S.me.id, pid);
-        const arr = (S.msgs[cid] || []).slice().sort(cmpMsg);
-        const last = arr[arr.length - 1] || null;
-        return { u: getUser(pid), last, ts: last ? (last.ts || 0) : 0, unread: getChatUnreadCount(cid) };
-      }).filter((c) => !q || c.u.name.toLowerCase().includes(q) || c.u.handle.toLowerCase().includes(q))
-        .sort((a, b) => b.ts - a.ts);
+      const items = [];
 
-      $("chatList").innerHTML = list.length ? list.map((c) => {
-        const prev = c.last ? (c.last.text || (c.last.img ? "📷 [圖片訊息]" : "✨ [動態回覆]")) : "點擊開始即時對話";
+      /* 1-on-1 DM items */
+      if (S.chatFilter === "all" || S.chatFilter === "dm") {
+        const peers = new Set(myFriends());
+        Object.values(S.msgs).forEach((arr) => {
+          (arr || []).forEach((m) => {
+            const f = canonicalId(m.from), t = canonicalId(m.to);
+            if (f === S.me.id && t) peers.add(t);
+            if (t === S.me.id && f) peers.add(f);
+          });
+        });
+
+        Array.from(peers).forEach((pid) => {
+          const cid = cidOf(S.me.id, pid);
+          const arr = (S.msgs[cid] || []).filter((m) => !isMsgHidden(m.id)).sort(cmpMsg);
+          const last = arr[arr.length - 1] || null;
+          const u = getUser(pid);
+          if (!q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q)) {
+            items.push({
+              kind: "dm",
+              u,
+              last,
+              ts: last ? (last.ts || 0) : 0,
+              unread: getChatUnreadCount(cid)
+            });
+          }
+        });
+      }
+
+      /* Group items */
+      if (S.chatFilter === "all" || S.chatFilter === "group") {
+        myGroups().forEach((g) => {
+          const arr = (S.groupMsgs[g.id] || []).filter((m) => !isMsgHidden(m.id)).sort(cmpMsg);
+          const last = arr[arr.length - 1] || null;
+          const ts = last ? (last.ts || 0) : Number(g.updatedAt || g.createdAt || 0);
+          if (!q || (g.name || "").toLowerCase().includes(q) || (g.desc || "").toLowerCase().includes(q)) {
+            items.push({
+              kind: "group",
+              g,
+              last,
+              ts,
+              unread: getGroupUnreadCount(g.id)
+            });
+          }
+        });
+      }
+
+      items.sort((a, b) => b.ts - a.ts);
+
+      if (!items.length) {
+        const emptyMsg = S.chatFilter === "group"
+          ? "暫未加入任何群組，按右上角「👥 開群組」建立第一個群組吧！"
+          : "暫未有對話，按右上角「＋ 加好友」或「👥 開群組」開始聊天！";
+        $("chatList").innerHTML = `<div class="glass-card p-6 text-center text-xs text-slate-400">${emptyMsg}</div>`;
+        return;
+      }
+
+      $("chatList").innerHTML = items.map((c) => {
+        if (c.kind === "group") {
+          const g = c.g;
+          let prev = "群組已建立，快打聲招呼吧！";
+          if (c.last) {
+            const sender = getUser(c.last.from);
+            const prefix = canonicalId(c.last.from) === S.me.id ? "你" : sender.name;
+            prev = c.last.deleted ? "🚫 訊息已收回" : `${prefix}：${msgPreviewText(c.last)}`;
+          }
+          const mCount = Array.isArray(g.members) ? g.members.length : 1;
+          return `<div class="glass-card flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-group="${esc(g.id)}">
+            <div class="shrink-0">${groupAvHtml(g, 46)}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <strong class="text-[15px] text-white truncate">${esc(g.name)}</strong>
+                  <span class="px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-extrabold shrink-0">👥 ${mCount}</span>
+                </div>
+                <span class="text-[11px] text-slate-400 shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <span class="text-xs text-slate-400 truncate">${esc(prev)}</span>
+                ${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0">${c.unread}</span>` : ""}
+              </div>
+            </div>
+          </div>`;
+        }
+
+        const prev = c.last ? msgPreviewText(c.last) : "點擊開始即時對話";
         return `<div class="glass-card flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-chat="${esc(c.u.id)}">
           <div class="shrink-0 cursor-pointer" data-view-user="${esc(c.u.id)}">${avHtml(c.u, 46)}</div>
           <div class="flex-1 min-w-0">
@@ -2755,11 +3221,32 @@
             </div>
           </div>
         </div>`;
-      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">暫未有對話，按右上角「＋ 加好友」開始聊天！</div>`;
+      }).join("");
     }
 
     function markActiveChatRead() {
-      if (!S.chatId || !S.me) return;
+      if (!S.me) return;
+      if (S.chatMode === "group" && S.groupId) {
+        let changed = false, maxTs = Date.now();
+        (S.groupMsgs[S.groupId] || []).forEach((m) => {
+          if ((m.ts || 0) > maxTs) maxTs = m.ts;
+          if (canonicalId(m.from) !== S.me.id) {
+            const rb = Array.isArray(m.readBy) ? m.readBy.map(canonicalId) : [];
+            if (!rb.includes(S.me.id) && !S.markedRead.has("g_" + m.id)) {
+              rb.push(S.me.id);
+              m.readBy = rb;
+              S.markedRead.add("g_" + m.id);
+              changed = true;
+              cloudSet(COL.GROUP_MSGS, m.id, { readBy: rb });
+            }
+          }
+        });
+        setChatLastReadTs("g_" + S.groupId, maxTs);
+        if (changed) saveAll();
+        return;
+      }
+
+      if (!S.chatId) return;
       let changed = false, maxTs = Date.now();
       (S.msgs[S.chatId] || []).forEach((m) => {
         if ((m.ts || 0) > maxTs) maxTs = m.ts;
@@ -2774,21 +3261,68 @@
       if (changed) saveAll();
     }
 
+    function closeActiveChat() {
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      if (S.me) cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0 });
+      S.chatMode = "dm";
+      S.chatId = null;
+      S.peerId = null;
+      S.groupId = null;
+      S.quote = null;
+      S.chatImg = "";
+      $("chatQuoteBar").classList.add("hidden");
+      $("chatImgBar").classList.add("hidden");
+      $("chatScreen").classList.remove("open");
+      $("modalGroupInfo").classList.remove("open");
+      $("modalDeleteMsg").classList.remove("open");
+      $("bottomDock").classList.remove("dock-hide");
+      renderChats();
+      updateBadges();
+    }
+
     function openChat(peerRef) {
       if (!S.me || !peerRef) return;
       const pid = canonicalId(peerRef);
       if (!pid || pid === S.me.id) return;
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
       $("modalUserProfile").classList.remove("open");
+      S.chatMode = "dm";
+      S.groupId = null;
       S.peerId = pid;
       S.chatId = cidOf(S.me.id, pid);
       S.quote = null;
       S.chatImg = "";
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
+      $("btnChatGroupInfo").classList.add("hidden");
       markActiveChatRead();
       $("chatScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
-      renderChatMsgs();
+      renderChatMsgs(true);
+      updateBadges();
+    }
+
+    function openGroupChat(gid) {
+      if (!S.me || !gid || !S.groups[gid]) return;
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      $("modalCreateGroup").classList.remove("open");
+      $("modalUserProfile").classList.remove("open");
+      S.chatMode = "group";
+      S.groupId = gid;
+      S.chatId = null;
+      S.peerId = null;
+      S.quote = null;
+      S.chatImg = "";
+      $("chatQuoteBar").classList.add("hidden");
+      $("chatImgBar").classList.add("hidden");
+      $("btnChatGroupInfo").classList.remove("hidden");
+      markActiveChatRead();
+      $("chatScreen").classList.add("open");
+      $("bottomDock").classList.add("dock-hide");
+      renderChatMsgs(true);
       updateBadges();
     }
 
@@ -2806,20 +3340,308 @@
       </div>`;
     }
 
-    function renderChatMsgs() {
-      if (!S.chatId || !S.me) return;
-      markActiveChatRead();
-      const u = getUser(S.peerId);
-      $("chatPeerAv").innerHTML = avHtml(u, 38);
-      $("chatPeerName").textContent = u.name;
-      const isTyping = canonicalId(u.typingTo) === S.me.id && u.typingAt && (Date.now() - u.typingAt < 5000);
-      const isOnline = u.lastSeen && (Date.now() - u.lastSeen < 90000);
-      $("chatPeerSub").textContent = isTyping ? "正在輸入中..." : (isOnline ? `● 線上 · ${u.handle}` : u.handle);
+    /* Deterministic waveform heights for voice bubbles */
+    function voiceWaveHeights(mid) {
+      let h = 2166136261;
+      const s = String(mid || "v");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const bars = [];
+      for (let i = 0; i < 16; i++) {
+        h ^= (h << 13); h ^= (h >>> 17); h ^= (h << 5);
+        bars.push(26 + (Math.abs(h) % 70));
+      }
+      return bars;
+    }
 
-      const arr = (S.msgs[S.chatId] || []).slice().sort(cmpMsg);
+    function voiceBubbleHtml(m) {
+      if (!m || !m.voice || !m.voice.data) return "";
+      S.voiceMap[m.id] = m.voice;
+      const isPlayingThis = S.voicePlay.msgId === m.id && S.voicePlay.playing;
+      const progress = (S.voicePlay.msgId === m.id && S.voicePlay.audio && S.voicePlay.audio.duration > 0)
+        ? Math.min(1, S.voicePlay.audio.currentTime / S.voicePlay.audio.duration)
+        : 0;
+      const playedBars = Math.round(progress * 16);
+      const heights = voiceWaveHeights(m.id);
+      const rate = S.voicePlay.msgId === m.id ? S.voicePlay.rate : 1;
+      const curTime = (S.voicePlay.msgId === m.id && S.voicePlay.audio && S.voicePlay.audio.currentTime > 0)
+        ? fmtDur(S.voicePlay.audio.currentTime)
+        : fmtDur(m.voice.dur);
+
+      return `<div class="vmsg-wrap" data-vwrap="${esc(m.id)}">
+        <button type="button" class="vmsg-play" data-vplay="${esc(m.id)}" aria-label="播放語音">${isPlayingThis ? "⏸" : "▶"}</button>
+        <div class="flex-1 min-w-0">
+          <div class="vmsg-bars" data-vseek="${esc(m.id)}">
+            ${heights.map((pct, idx) => `<span class="vmsg-bar${idx < playedBars ? " played" : ""}" style="height:${pct}%;"></span>`).join("")}
+          </div>
+          <div class="vmsg-meta">
+            <span data-vdur="${esc(m.id)}">${esc(curTime)}</span>
+            <button type="button" class="vmsg-rate" data-vrate="${esc(m.id)}">${rate}x</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function syncVoicePlayerUI() {
+      const activeId = S.voicePlay.msgId;
+      document.querySelectorAll("[data-vwrap]").forEach((wrap) => {
+        const mid = wrap.getAttribute("data-vwrap");
+        const playBtn = wrap.querySelector("[data-vplay]");
+        const durEl = wrap.querySelector("[data-vdur]");
+        const rateEl = wrap.querySelector("[data-vrate]");
+        const bars = wrap.querySelectorAll(".vmsg-bar");
+        const v = S.voiceMap[mid];
+        if (mid === activeId && S.voicePlay.audio) {
+          const a = S.voicePlay.audio;
+          if (playBtn) playBtn.textContent = S.voicePlay.playing ? "⏸" : "▶";
+          const dur = (isFinite(a.duration) && a.duration > 0) ? a.duration : (v ? Number(v.dur || 1) : 1);
+          const ratio = Math.min(1, Math.max(0, (a.currentTime || 0) / dur));
+          const playedCount = Math.round(ratio * bars.length);
+          bars.forEach((b, idx) => b.classList.toggle("played", idx < playedCount));
+          if (durEl) durEl.textContent = a.currentTime > 0 ? fmtDur(a.currentTime) : fmtDur(dur);
+          if (rateEl) rateEl.textContent = S.voicePlay.rate + "x";
+        } else {
+          if (playBtn) playBtn.textContent = "▶";
+          bars.forEach((b) => b.classList.remove("played"));
+          if (durEl && v) durEl.textContent = fmtDur(v.dur);
+          if (rateEl) rateEl.textContent = "1x";
+        }
+      });
+    }
+
+    function stopVoicePlayback() {
+      if (S.voicePlay.audio) {
+        try { S.voicePlay.audio.pause(); S.voicePlay.audio.src = ""; } catch (e) {}
+      }
+      S.voicePlay = { msgId: null, audio: null, rate: 1, playing: false };
+      syncVoicePlayerUI();
+    }
+
+    function toggleVoicePlay(mid) {
+      const v = S.voiceMap[mid];
+      if (!v || !v.data) return;
+      unlockAudio();
+      if (S.voicePlay.msgId === mid && S.voicePlay.audio) {
+        if (S.voicePlay.playing) {
+          S.voicePlay.audio.pause();
+          S.voicePlay.playing = false;
+        } else {
+          S.voicePlay.audio.playbackRate = S.voicePlay.rate;
+          S.voicePlay.audio.play().catch(() => toast("無法播放此語音檔案"));
+          S.voicePlay.playing = true;
+        }
+        syncVoicePlayerUI();
+        return;
+      }
+
+      stopVoicePlayback();
+      const audio = new Audio(v.data);
+      audio.preload = "auto";
+      audio.playbackRate = 1;
+      S.voicePlay = { msgId: mid, audio, rate: 1, playing: true };
+
+      audio.addEventListener("timeupdate", () => syncVoicePlayerUI());
+      audio.addEventListener("ended", () => {
+        S.voicePlay.playing = false;
+        try { audio.currentTime = 0; } catch (e) {}
+        syncVoicePlayerUI();
+      });
+      audio.addEventListener("error", () => {
+        S.voicePlay.playing = false;
+        syncVoicePlayerUI();
+        toast("此裝置不支援該語音格式");
+      });
+
+      audio.play().then(() => {
+        syncVoicePlayerUI();
+      }).catch(() => {
+        S.voicePlay.playing = false;
+        syncVoicePlayerUI();
+        toast("請再點擊一次以播放語音");
+      });
+    }
+
+    function seekVoicePlay(mid, ratio) {
+      const clamped = Math.min(1, Math.max(0, ratio));
+      if (S.voicePlay.msgId !== mid || !S.voicePlay.audio) {
+        toggleVoicePlay(mid);
+      }
+      const a = S.voicePlay.audio;
+      const v = S.voiceMap[mid];
+      if (!a) return;
+      const dur = (isFinite(a.duration) && a.duration > 0) ? a.duration : (v ? Number(v.dur || 0) : 0);
+      if (dur > 0) {
+        try { a.currentTime = dur * clamped; } catch (e) {}
+        syncVoicePlayerUI();
+      }
+    }
+
+    function cycleVoiceRate(mid) {
+      const rates = [1, 1.5, 2];
+      if (S.voicePlay.msgId !== mid || !S.voicePlay.audio) {
+        toggleVoicePlay(mid);
+        return;
+      }
+      const next = rates[(rates.indexOf(S.voicePlay.rate) + 1) % rates.length];
+      S.voicePlay.rate = next;
+      try { S.voicePlay.audio.playbackRate = next; } catch (e) {}
+      syncVoicePlayerUI();
+    }
+
+    /* Voice Recording (iOS Safari / iPadOS PWA Friendly) */
+    function pickVoiceMime() {
+      if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+      const candidates = [
+        "audio/mp4",
+        "audio/aac",
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/ogg;codecs=opus"
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        try { if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {}
+      }
+      return "";
+    }
+
+    async function startVoiceRecording() {
+      if (S.voiceRec.active) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        toast("此瀏覽器不支援錄製語音訊息，請使用 iOS Safari 或主畫面 App");
+        return;
+      }
+      stopVoicePlayback();
+      unlockAudio();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = pickVoiceMime();
+        let recorder;
+        try {
+          const opts = { audioBitsPerSecond: 24000 };
+          if (mime) opts.mimeType = mime;
+          recorder = new MediaRecorder(stream, opts);
+        } catch (err1) {
+          recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        }
+
+        S.voiceRec = {
+          active: true,
+          recorder,
+          stream,
+          chunks: [],
+          startTs: Date.now(),
+          timer: null,
+          mime: recorder.mimeType || mime || "audio/mp4",
+          cancelled: false
+        };
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) S.voiceRec.chunks.push(ev.data);
+        };
+
+        recorder.onstop = () => {
+          const rec = S.voiceRec;
+          clearInterval(rec.timer);
+          try { if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          const wasCancelled = rec.cancelled;
+          const durSec = Math.max(1, Math.round((Date.now() - rec.startTs) / 1000));
+          const chunks = rec.chunks.slice();
+          const finalMime = rec.mime || "audio/mp4";
+
+          S.voiceRec = { active: false, recorder: null, stream: null, chunks: [], startTs: 0, timer: null, mime: "", cancelled: false };
+          $("chatRecBar").classList.add("hidden");
+          $("chatInputRow").classList.remove("hidden");
+
+          if (wasCancelled || !chunks.length) return;
+          const blob = new Blob(chunks, { type: finalMime });
+          if (blob.size < 250) { toast("錄音時間過短"); return; }
+          if (blob.size > 760000) { toast("語音檔案過大，請錄製較短語音"); return; }
+
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const dataUrl = typeof reader.result === "string" ? reader.result : "";
+            if (!dataUrl) return;
+            const voiceObj = { data: dataUrl, dur: Math.min(60, durSec), mime: finalMime };
+            if (S.chatMode === "group" && S.groupId) sendGroupMsg(voiceObj);
+            else if (S.chatId && S.peerId) sendMsg(null, null, null, voiceObj);
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        recorder.start(250);
+        $("chatRecTimer").textContent = "0:00";
+        $("chatInputRow").classList.add("hidden");
+        $("chatRecBar").classList.remove("hidden");
+
+        S.voiceRec.timer = setInterval(() => {
+          if (!S.voiceRec.active) return;
+          const elapsed = Math.floor((Date.now() - S.voiceRec.startTs) / 1000);
+          $("chatRecTimer").textContent = fmtDur(elapsed);
+          if (elapsed >= 60) {
+            stopVoiceRecording(true);
+          }
+        }, 250);
+      } catch (err) {
+        toast("無法存取麥克風，請允許 LinkUp 使用麥克風權限");
+      }
+    }
+
+    function stopVoiceRecording(shouldSend) {
+      if (!S.voiceRec.active) return;
+      S.voiceRec.cancelled = !shouldSend;
+      clearInterval(S.voiceRec.timer);
+      try {
+        if (S.voiceRec.recorder && S.voiceRec.recorder.state !== "inactive") {
+          S.voiceRec.recorder.stop();
+        } else {
+          if (S.voiceRec.stream) S.voiceRec.stream.getTracks().forEach((t) => t.stop());
+          S.voiceRec.active = false;
+          $("chatRecBar").classList.add("hidden");
+          $("chatInputRow").classList.remove("hidden");
+        }
+      } catch (e) {
+        S.voiceRec.active = false;
+        $("chatRecBar").classList.add("hidden");
+        $("chatInputRow").classList.remove("hidden");
+      }
+    }
+
+    /* Render Messages for BOTH 1-on-1 & Group Chats */
+    function renderChatMsgs(forceScroll) {
+      if (!S.me) return;
+      const isGroup = S.chatMode === "group";
+      if (isGroup && !S.groupId) return;
+      if (!isGroup && !S.chatId) return;
+
+      markActiveChatRead();
+
       const box = $("chatMsgs");
+      const nearBottom = forceScroll || (box.scrollHeight - box.scrollTop - box.clientHeight < 90);
+
+      let arr = [];
+      let grp = null;
+      if (isGroup) {
+        grp = S.groups[S.groupId];
+        if (!grp) return;
+        $("chatPeerAv").innerHTML = groupAvHtml(grp, 38);
+        $("chatPeerName").textContent = grp.name;
+        const mCount = Array.isArray(grp.members) ? grp.members.length : 1;
+        $("chatPeerSub").textContent = `👥 ${mCount} 位成員 · 點擊查看群組資訊`;
+        arr = (S.groupMsgs[S.groupId] || []).filter((m) => !isMsgHidden(m.id)).sort(cmpMsg);
+      } else {
+        const u = getUser(S.peerId);
+        $("chatPeerAv").innerHTML = avHtml(u, 38);
+        $("chatPeerName").textContent = u.name;
+        const isTyping = canonicalId(u.typingTo) === S.me.id && u.typingAt && (Date.now() - u.typingAt < 5000);
+        const isOnline = u.lastSeen && (Date.now() - u.lastSeen < 90000);
+        $("chatPeerSub").textContent = isTyping ? "正在輸入中..." : (isOnline ? `● 線上 · ${u.handle}` : u.handle);
+        arr = (S.msgs[S.chatId] || []).filter((m) => !isMsgHidden(m.id)).sort(cmpMsg);
+      }
+
       if (!arr.length) {
-        box.innerHTML = `<div class="m-auto px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-400">打聲招呼開始對話吧 👋</div>`;
+        box.innerHTML = `<div class="m-auto px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-400">${isGroup ? "群組已建立，打聲招呼開始對話吧 👋" : "打聲招呼開始對話吧 👋"}</div>`;
         return;
       }
 
@@ -2835,33 +3657,64 @@
         }
         const sent = canonicalId(m.from) === S.me.id;
         const samePrev = !newDay && i > 0 && canonicalId(arr[i - 1].from) === canonicalId(m.from);
+        const sender = getUser(m.from);
+
+        const groupSenderHeader = (isGroup && !sent && !samePrev)
+          ? `<div class="flex items-center gap-1.5 mb-1 cursor-pointer" data-view-user="${esc(sender.id)}">${avHtml(sender, 20)}<span class="text-[11px] font-bold text-slate-300">${esc(sender.name)}</span></div>`
+          : "";
+
+        let bubbleHtml = "";
+        if (m.deleted) {
+          const delLabel = m.deletedByAdmin ? "🚫 管理員已收回此訊息" : "🚫 此訊息已收回";
+          bubbleHtml = `<div class="bubble msg-deleted">${delLabel}</div>`;
+        } else {
+          bubbleHtml = `<div class="bubble">
+            ${m.preview ? visCardHtml(m.id, m.preview) : ""}
+            ${m.quote ? `<div class="px-2.5 py-1 mb-1.5 rounded-lg bg-black/25 border-l-2 border-white/80 text-xs">${esc(m.quote)}</div>` : ""}
+            ${m.voice && m.voice.data ? voiceBubbleHtml(m) : ""}
+            ${m.text ? `<div>${esc(m.text).replace(/\n/g, "<br/>")}</div>` : ""}
+            ${m.img ? `<img src="${esc(m.img)}" class="max-w-[215px] rounded-xl mt-1.5 block cursor-pointer" data-open-img="${esc(m.img)}" />` : ""}
+          </div>`;
+        }
+
+        const quoteSample = msgPreviewText(m);
+        const actionsHtml = m.deleted
+          ? `<button type="button" class="text-slate-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">移除</button>`
+          : `<button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(quoteSample)}">回覆</button>
+             <button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`;
+
         html.push(
           `<div class="msg-row ${sent ? "sent" : "recv"}${samePrev ? " seq" : ""}">
-            <div class="bubble">
-              ${m.preview ? visCardHtml(m.id, m.preview) : ""}
-              ${m.quote ? `<div class="px-2.5 py-1 mb-1.5 rounded-lg bg-black/25 border-l-2 border-white/80 text-xs">${esc(m.quote)}</div>` : ""}
-              ${m.text ? `<div>${esc(m.text).replace(/\n/g, "<br/>")}</div>` : ""}
-              ${m.img ? `<img src="${esc(m.img)}" class="max-w-[215px] rounded-xl mt-1.5 block cursor-pointer" data-open-img="${esc(m.img)}" />` : ""}
-            </div>
+            ${groupSenderHeader}
+            ${bubbleHtml}
             <div class="flex items-center gap-2 mt-1 text-[10.5px] text-slate-500">
               <span>${fmtTime(m.ts)}</span>
-              ${sent ? `<span>${m.read ? "✓✓" : "✓"}</span>` : ""}
-              <button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(m.text || "[圖片訊息]")}">回覆</button>
+              ${!isGroup && sent ? `<span>${m.read ? "✓✓" : "✓"}</span>` : ""}
+              ${actionsHtml}
             </div>
           </div>`
         );
       }
+
       box.innerHTML = html.join("");
-      box.scrollTop = box.scrollHeight;
+      if (nearBottom) box.scrollTop = box.scrollHeight;
+      if (S.voicePlay.msgId) syncVoicePlayerUI();
     }
 
-    function sendMsg(textOverride, previewObj, targetPeerRef) {
+    function sendMsg(textOverride, previewObj, targetPeerRef, voiceObj) {
+      if (!S.me) return;
+      /* If currently in group chat and called from standard chat input/send button */
+      if (S.chatMode === "group" && S.groupId && typeof textOverride !== "string" && !previewObj && !targetPeerRef) {
+        sendGroupMsg(voiceObj || null);
+        return;
+      }
+
       const peerId = canonicalId(targetPeerRef || S.peerId);
-      if (!S.me || !peerId) return;
+      if (!peerId) return;
       const cid = cidOf(S.me.id, peerId);
-      const txt = typeof textOverride === "string" ? textOverride.trim() : $("chatInput").value.trim();
-      const img = typeof textOverride === "string" ? "" : S.chatImg;
-      if (!txt && !img && !previewObj) return;
+      const txt = typeof textOverride === "string" ? textOverride.trim() : (voiceObj ? "" : $("chatInput").value.trim());
+      const img = (typeof textOverride === "string" || voiceObj) ? "" : S.chatImg;
+      if (!txt && !img && !previewObj && !voiceObj) return;
 
       const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
       S.hlc[cid] = ts;
@@ -2874,8 +3727,10 @@
         to: peerId,
         text: txt,
         img,
+        voice: voiceObj || null,
         preview: previewObj || null,
         quote: (!previewObj && S.quote) ? S.quote : null,
+        deleted: false,
         read: false,
         ts,
         seq
@@ -2894,15 +3749,418 @@
       mergeMsgs(cid, [msgObj]);
       saveAll();
       cloudSet(COL.MSGS, msgObj.id, msgObj);
-      if (S.chatId === cid) renderChatMsgs();
+      if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
 
       /* Trigger real iPhone/iPad Lock-Screen Push Notification */
-      const pushBody = txt || (img ? "[圖片訊息]" : "[動態回覆]");
       sendLockScreenPush({
         to: peerId,
         title: S.me.name || ("@" + S.me.id),
-        body: pushBody,
+        body: msgPreviewText(msgObj),
         url: APP_PUBLIC_URL + "?chat=" + encodeURIComponent(S.me.id)
+      });
+    }
+
+    function sendGroupMsg(voiceObj) {
+      if (!S.me || !S.groupId) return;
+      const grp = S.groups[S.groupId];
+      if (!grp) return;
+      const txt = voiceObj ? "" : $("chatInput").value.trim();
+      const img = voiceObj ? "" : S.chatImg;
+      if (!txt && !img && !voiceObj) return;
+
+      const gid = grp.id;
+      const ts = Math.max(Date.now(), (S.hlc[gid] || 0) + 1);
+      S.hlc[gid] = ts;
+      const seq = ++S.seq;
+      const msgObj = {
+        id: `gm_${ts}_${seq}_${Math.random().toString(36).slice(2, 6)}`,
+        groupId: gid,
+        from: S.me.id,
+        text: txt,
+        img,
+        voice: voiceObj || null,
+        quote: S.quote || null,
+        deleted: false,
+        readBy: [S.me.id],
+        ts,
+        seq
+      };
+      S.seenGroupMsgIds.add(msgObj.id);
+
+      $("chatInput").value = "";
+      S.quote = null;
+      S.chatImg = "";
+      $("chatQuoteBar").classList.add("hidden");
+      $("chatImgBar").classList.add("hidden");
+
+      mergeGroupMsgs(gid, [msgObj]);
+      grp.updatedAt = ts;
+      saveAll();
+      cloudSet(COL.GROUP_MSGS, msgObj.id, msgObj);
+      cloudSet(COL.GROUPS, gid, { updatedAt: ts });
+      if (S.chatMode === "group" && S.groupId === gid) renderChatMsgs(true);
+
+      /* Push to all other group members */
+      const targets = (grp.members || []).map(canonicalId).filter((id) => id && id !== S.me.id);
+      if (targets.length) {
+        sendLockScreenPush({
+          to: targets,
+          title: grp.name || "LinkUp 群組",
+          body: `${S.me.name || ("@" + S.me.id)}：${msgPreviewText(msgObj)}`,
+          url: APP_PUBLIC_URL + "?group=" + encodeURIComponent(gid)
+        });
+      }
+    }
+
+    /* Delete / Recall Message Modal */
+    function openDeleteMsgModal(mid) {
+      if (!S.me || !mid) return;
+      const isGroup = S.chatMode === "group";
+      const list = isGroup ? (S.groupMsgs[S.groupId] || []) : (S.msgs[S.chatId] || []);
+      const m = list.find((item) => item && item.id === mid);
+      if (!m) return;
+
+      const isOwn = canonicalId(m.from) === S.me.id;
+      const isAdmin = isGroup && isGroupAdmin(S.groups[S.groupId], S.me.id);
+      const canRecall = !m.deleted && (isOwn || isAdmin);
+
+      S.delTarget = {
+        mode: isGroup ? "group" : "dm",
+        containerId: isGroup ? S.groupId : S.chatId,
+        msgId: mid,
+        canRecall,
+        isAdminRecall: !isOwn && isAdmin
+      };
+
+      const sender = getUser(m.from);
+      $("delMsgPreview").textContent = `${sender.name}：${msgPreviewText(m)}`;
+      $("btnDelForAll").classList.toggle("hidden", !canRecall);
+      $("btnDelForAll").textContent = (!isOwn && isAdmin) ? "🗑️ 以管理員身份收回此訊息" : "🗑️ 為所有人收回訊息";
+      $("modalDeleteMsg").classList.add("open");
+    }
+
+    function execDeleteForAll() {
+      const dt = S.delTarget;
+      if (!dt || !dt.canRecall || !S.me) return;
+      if (S.voicePlay.msgId === dt.msgId) stopVoicePlayback();
+
+      const patch = {
+        deleted: true,
+        deletedBy: S.me.id,
+        deletedByAdmin: !!dt.isAdminRecall,
+        deletedAt: Date.now(),
+        text: "",
+        img: "",
+        voice: null,
+        preview: null,
+        quote: null
+      };
+
+      if (dt.mode === "group") {
+        const arr = S.groupMsgs[dt.containerId] || [];
+        const m = arr.find((x) => x.id === dt.msgId);
+        if (m) Object.assign(m, patch);
+        cloudSet(COL.GROUP_MSGS, dt.msgId, patch);
+      } else {
+        const arr = S.msgs[dt.containerId] || [];
+        const m = arr.find((x) => x.id === dt.msgId);
+        if (m) Object.assign(m, patch);
+        cloudSet(COL.MSGS, dt.msgId, patch);
+      }
+
+      S.delTarget = null;
+      $("modalDeleteMsg").classList.remove("open");
+      saveAll();
+      renderChatMsgs(false);
+      renderChats();
+      updateBadges();
+      toast("已為所有人收回訊息");
+    }
+
+    function execDeleteForMe() {
+      const dt = S.delTarget;
+      if (!dt || !dt.msgId) return;
+      if (S.voicePlay.msgId === dt.msgId) stopVoicePlayback();
+      hideMsgLocally(dt.msgId);
+      S.delTarget = null;
+      $("modalDeleteMsg").classList.remove("open");
+      renderChatMsgs(false);
+      renderChats();
+      updateBadges();
+      toast("已從你的裝置刪除訊息");
+    }
+
+    /* Create Group Modal Logic */
+    function renderCreateGroupModal() {
+      const d = S.cgDraft;
+      const name = ($("cgName").value || "群組").trim() || "群組";
+      $("cgAvPrev").innerHTML = groupAvHtml({ name, grad: d.grad, emoji: d.emoji, avatar: d.avatar }, 52);
+      $("btnCgClrImg").classList.toggle("hidden", !d.avatar);
+
+      $("cgGradList").innerHTML = GRADS.map((g, i) =>
+        `<button type="button" class="w-7 h-7 rounded-full border-2 ${d.grad === g ? "border-white scale-110" : "border-transparent"}" style="background:${g};" data-cg-grad="${i}"></button>`
+      ).join("");
+      $("cgEmojiList").innerHTML = GROUP_EMOJIS.map((em, i) =>
+        `<button type="button" class="w-8 h-8 rounded-xl border text-sm flex items-center justify-center ${d.emoji === em && !d.avatar ? "border-blue-400 bg-blue-500/20" : "border-white/10 bg-white/5"}" data-cg-emoji="${i}">${em}</button>`
+      ).join("");
+
+      const sel = d.members;
+      $("cgSelectedWrap").classList.toggle("hidden", !sel.length);
+      $("cgSelectedChips").innerHTML = sel.map((uid) => {
+        const u = getUser(uid);
+        return `<button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-600/25 border border-blue-400/35 text-xs font-bold text-blue-200" data-cg-toggle="${esc(u.id)}">${esc(u.name)} ✕</button>`;
+      }).join("");
+
+      const friends = myFriends();
+      $("cgFriendsList").innerHTML = friends.length ? friends.map((fid) => {
+        const u = getUser(fid);
+        const picked = sel.includes(fid);
+        return `<div class="flex items-center justify-between p-2.5 rounded-2xl border cursor-pointer ${picked ? "bg-blue-600/20 border-blue-500/45" : "bg-[#0b0d14]/80 border-white/5"}" data-cg-toggle="${esc(u.id)}">
+          <div class="flex items-center gap-2.5 min-w-0">${avHtml(u, 34)}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${esc(u.name)}</div>
+              <div class="text-[11px] font-bold text-blue-400 truncate">${esc(u.handle)}</div>
+            </div>
+          </div>
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${picked ? "bg-blue-500 text-white" : "bg-white/10 text-slate-400"}">${picked ? "✓" : "+"}</span>
+        </div>`;
+      }).join("") : `<div class="p-3 rounded-2xl bg-[#0b0d14]/70 text-center text-xs text-slate-400">暫未有好友，可直接在上方輸入 @帳號ID 邀請成員</div>`;
+    }
+
+    function openCreateGroupModal() {
+      if (!S.me) return;
+      S.cgDraft = { grad: GRADS[0], emoji: "👥", avatar: "", members: [] };
+      $("cgErr").classList.add("hidden");
+      $("cgName").value = "";
+      $("cgDesc").value = "";
+      $("cgAddHandle").value = "";
+      renderCreateGroupModal();
+      $("modalCreateGroup").classList.add("open");
+    }
+
+    async function handleCgAddByHandle() {
+      $("cgErr").classList.add("hidden");
+      const raw = ($("cgAddHandle").value || "").trim();
+      const target = cleanId(raw);
+      if (!target) return;
+      if (target === S.me.id) { toast("你已自動為群組建立者"); return; }
+      if (S.cgDraft.members.includes(target)) { toast("該用戶已在邀請名單中"); return; }
+
+      const btn = $("btnCgAddHandle");
+      btn.disabled = true;
+      btn.textContent = "搜尋中";
+      const found = await findCloudUserExact(target);
+      btn.disabled = false;
+      btn.textContent = "加入";
+
+      if (!found) {
+        $("cgErr").textContent = `找不到用戶 @${target}，請確認對方完整的用戶 ID`;
+        $("cgErr").classList.remove("hidden");
+        return;
+      }
+      S.cgDraft.members.push(found.id);
+      $("cgAddHandle").value = "";
+      renderCreateGroupModal();
+      toast("已加入 " + found.name);
+    }
+
+    function handleSubmitCreateGroup() {
+      $("cgErr").classList.add("hidden");
+      const name = ($("cgName").value || "").trim();
+      const desc = ($("cgDesc").value || "").trim();
+      if (!name) {
+        $("cgErr").textContent = "請輸入群組名稱";
+        $("cgErr").classList.remove("hidden");
+        return;
+      }
+      const members = Array.from(new Set([S.me.id].concat(S.cgDraft.members.map(canonicalId)))).filter(Boolean);
+      const now = Date.now();
+      const gid = `g_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const grp = {
+        id: gid,
+        name,
+        desc,
+        grad: S.cgDraft.grad || GRADS[0],
+        emoji: S.cgDraft.emoji || "👥",
+        avatar: S.cgDraft.avatar || "",
+        creatorId: S.me.id,
+        admins: [S.me.id],
+        members,
+        createdAt: now,
+        updatedAt: now
+      };
+      S.groups[gid] = grp;
+      saveAll();
+      cloudSet(COL.GROUPS, gid, grp);
+
+      const others = members.filter((id) => id !== S.me.id);
+      if (others.length) {
+        sendLockScreenPush({
+          to: others,
+          title: "LinkUp 群組邀請",
+          body: `${S.me.name || ("@" + S.me.id)} 邀請你加入群組「${name}」`,
+          url: APP_PUBLIC_URL + "?group=" + encodeURIComponent(gid)
+        });
+      }
+
+      $("modalCreateGroup").classList.remove("open");
+      renderChats();
+      openGroupChat(gid);
+      toast(`已建立群組「${name}」`);
+    }
+
+    /* Group Info & Management Modal */
+    function openGroupInfoModal() {
+      if (!S.me || !S.groupId || !S.groups[S.groupId]) return;
+      const g = S.groups[S.groupId];
+      S.giEditMode = false;
+      S.giConfirmAct = null;
+      S.giEditDraft = { grad: g.grad || GRADS[0], emoji: g.emoji || "👥", avatar: g.avatar || "" };
+      renderGroupInfoModal();
+      $("modalGroupInfo").classList.add("open");
+    }
+
+    function renderGroupInfoModal() {
+      if (!S.me || !S.groupId || !S.groups[S.groupId]) return;
+      const g = S.groups[S.groupId];
+      const amAdmin = isGroupAdmin(g, S.me.id);
+      const amCreator = canonicalId(g.creatorId) === S.me.id;
+      const members = Array.isArray(g.members) ? g.members.map(canonicalId) : [S.me.id];
+      const availableFriends = myFriends().filter((fid) => !members.includes(fid));
+
+      let headerHtml = "";
+      if (S.giEditMode && amAdmin) {
+        headerHtml = `
+          <div class="p-3.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10 mb-3.5">
+            <div class="flex items-center gap-3 mb-3">
+              ${groupAvHtml({ name: g.name, grad: S.giEditDraft.grad, emoji: S.giEditDraft.emoji, avatar: S.giEditDraft.avatar }, 56)}
+              <div class="flex flex-wrap gap-1.5">
+                <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 換頭像<input type="file" id="giImgIn" accept="image/*" class="hidden" /></label>
+                ${S.giEditDraft.avatar ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-gi-act="clr-img">移除</button>` : ""}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              ${GRADS.map((gr, i) => `<button type="button" class="w-7 h-7 rounded-full border-2 ${S.giEditDraft.grad === gr ? "border-white scale-110" : "border-transparent"}" style="background:${gr};" data-gi-grad="${i}"></button>`).join("")}
+            </div>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              ${GROUP_EMOJIS.map((em, i) => `<button type="button" class="w-8 h-8 rounded-xl border text-sm flex items-center justify-center ${S.giEditDraft.emoji === em && !S.giEditDraft.avatar ? "border-blue-400 bg-blue-500/20" : "border-white/10 bg-white/5"}" data-gi-emoji="${i}">${em}</button>`).join("")}
+            </div>
+            <input type="text" id="giEditName" class="lu-inp mb-2" maxlength="30" value="${esc(g.name || "")}" placeholder="群組名稱" />
+            <input type="text" id="giEditDesc" class="lu-inp mb-3" maxlength="100" value="${esc(g.desc || "")}" placeholder="群組簡介" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-gi-act="cancel-edit">取消</button>
+              <button type="button" class="lu-btn lu-btn-primary lu-btn-sm" data-gi-act="save-edit">儲存更改</button>
+            </div>
+          </div>`;
+      } else {
+        headerHtml = `
+          <div class="text-center mb-4">
+            <div class="flex justify-center mb-2.5">${groupAvHtml(g, 76)}</div>
+            <h2 class="text-xl font-extrabold text-white m-0">${esc(g.name)}</h2>
+            <div class="text-xs text-slate-400 mt-1">👥 ${members.length} 位成員</div>
+            ${g.desc ? `<p class="text-xs text-slate-300 mt-2 mb-0">${esc(g.desc)}</p>` : ""}
+            ${amAdmin ? `<div class="mt-3"><button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-gi-act="start-edit">✏️ 編輯群組資料</button></div>` : ""}
+          </div>`;
+      }
+
+      const inviteSection = amAdmin ? `
+        <div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/10 mb-3.5">
+          <div class="text-xs font-bold text-slate-300 mb-2">邀請新成員</div>
+          <div class="flex gap-2 mb-2.5">
+            <input type="text" id="giAddHandle" class="lu-inp" placeholder="輸入完整 @帳號ID..." autocomplete="off" />
+            <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-gi-act="add-handle">邀請</button>
+          </div>
+          ${availableFriends.length ? `<div class="flex flex-wrap gap-1.5">${availableFriends.map((fid) => {
+            const fu = getUser(fid);
+            return `<button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-200" data-gi-add="${esc(fu.id)}">＋ ${esc(fu.name)}</button>`;
+          }).join("")}</div>` : `<div class="text-[11px] text-slate-500">所有好友皆已在此群組中</div>`}
+        </div>` : "";
+
+      const membersHtml = members.map((mid) => {
+        const u = getUser(mid);
+        const isC = canonicalId(g.creatorId) === mid;
+        const isA = isGroupAdmin(g, mid);
+        const roleTag = isC
+          ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-extrabold">建立者</span>`
+          : (isA ? `<span class="px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-extrabold">管理員</span>` : "");
+
+        let ctrl = "";
+        if (amAdmin && mid !== S.me.id && !isC) {
+          ctrl = `<div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm !px-2 !text-[11px]" data-gi-toggle-admin="${esc(mid)}">${isA ? "降為成員" : "設管理員"}</button>
+            <button type="button" class="lu-btn lu-btn-danger lu-btn-sm !px-2 !text-[11px]" data-gi-kick="${esc(mid)}">移出</button>
+          </div>`;
+        }
+        return `<div class="flex items-center justify-between p-2.5 rounded-2xl bg-[#0b0d14]/75 border border-white/5 mb-1.5 gap-2">
+          <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(mid)}">
+            ${avHtml(u, 36)}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-white truncate">${esc(u.name)}</span>
+                ${roleTag}
+              </div>
+              <div class="text-[11px] text-blue-400 truncate">${esc(u.handle)}</div>
+            </div>
+          </div>
+          ${ctrl}
+        </div>`;
+      }).join("");
+
+      let dangerHtml = "";
+      if (S.giConfirmAct === "leave") {
+        dangerHtml = `<div class="grid grid-cols-2 gap-2 mt-4">
+          <button type="button" class="lu-btn lu-btn-danger" data-gi-act="confirm-leave">確認退出群組</button>
+          <button type="button" class="lu-btn lu-btn-glass" data-gi-act="cancel-danger">取消</button>
+        </div>`;
+      } else if (S.giConfirmAct === "dissolve") {
+        dangerHtml = `<div class="grid grid-cols-2 gap-2 mt-4">
+          <button type="button" class="lu-btn lu-btn-danger" data-gi-act="confirm-dissolve">確認解散群組</button>
+          <button type="button" class="lu-btn lu-btn-glass" data-gi-act="cancel-danger">取消</button>
+        </div>`;
+      } else {
+        dangerHtml = `<div class="flex flex-col gap-2 mt-4">
+          <button type="button" class="lu-btn lu-btn-danger w-full" data-gi-act="ask-leave">🚪 退出群組</button>
+          ${amCreator ? `<button type="button" class="lu-btn lu-btn-danger w-full" data-gi-act="ask-dissolve">🗑️ 解散整個群組</button>` : ""}
+        </div>`;
+      }
+
+      $("giBody").innerHTML = `
+        ${headerHtml}
+        ${inviteSection}
+        <div class="text-xs font-bold text-slate-400 mb-2">成員名單 (${members.length})</div>
+        <div>${membersHtml}</div>
+        ${dangerHtml}
+      `;
+
+      const giImg = $("giImgIn");
+      if (giImg) {
+        giImg.addEventListener("change", (e) => {
+          compressImg(e.target.files[0], 240, (url) => { S.giEditDraft.avatar = url; renderGroupInfoModal(); });
+          e.target.value = "";
+        });
+      }
+    }
+
+    async function addMemberToCurrentGroup(targetId) {
+      if (!S.me || !S.groupId || !S.groups[S.groupId]) return;
+      const g = S.groups[S.groupId];
+      const cid = canonicalId(targetId);
+      if (!cid) return;
+      const members = Array.isArray(g.members) ? g.members.map(canonicalId) : [];
+      if (members.includes(cid)) { toast("該用戶已在群組中"); return; }
+      members.push(cid);
+      g.members = members;
+      g.updatedAt = Date.now();
+      saveAll();
+      cloudSet(COL.GROUPS, g.id, { members, updatedAt: g.updatedAt });
+      renderGroupInfoModal();
+      renderChatMsgs(false);
+      toast(`已邀請 ${getUser(cid).name} 加入群組`);
+      sendLockScreenPush({
+        to: cid,
+        title: "LinkUp 群組邀請",
+        body: `${S.me.name || ("@" + S.me.id)} 已將你加入群組「${g.name}」`,
+        url: APP_PUBLIC_URL + "?group=" + encodeURIComponent(g.id)
       });
     }
 
@@ -3196,8 +4454,9 @@
         if (S.tab === 2) renderChats();
         if (S.tab === 3) renderFriends();
         if (S.tab === 4) renderProfile();
-        if (S.chatId) renderChatMsgs();
+        if ((S.chatMode === "dm" && S.chatId) || (S.chatMode === "group" && S.groupId)) renderChatMsgs(false);
         if ($("modalUserProfile").classList.contains("open") && S.viewingId) renderUserProfileModal();
+        if ($("modalGroupInfo").classList.contains("open") && S.groupId) renderGroupInfoModal();
       } catch (e) {}
     }
 
@@ -3312,26 +4571,46 @@
 
       /* Logout */
       $("btnLogout").addEventListener("click", () => {
+        if (S.voiceRec.active) stopVoiceRecording(false);
+        stopVoicePlayback();
         logoutOneSignalUser();
-        S.me = null; S.chatId = null; S.peerId = null;
+        S.me = null; S.chatMode = "dm"; S.chatId = null; S.peerId = null; S.groupId = null;
         PersistVault.saveSession(null, S.saved, S.keepIn);
         showAuth();
         toast("已安全登出帳號");
       });
 
-      /* Chat Room Events */
-      $("chatPeerHeader").addEventListener("click", () => { if (S.peerId) openUserProfile(S.peerId); });
-      $("btnCloseChat").addEventListener("click", () => {
-        if (S.me) cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0 });
-        S.chatId = null; S.peerId = null;
-        $("chatScreen").classList.remove("open");
-        $("bottomDock").classList.remove("dock-hide");
-        renderChats(); updateBadges();
+      /* Create Group & Delete Message Controls */
+      $("btnOpenCreateGroup").addEventListener("click", openCreateGroupModal);
+      $("cgName").addEventListener("input", renderCreateGroupModal);
+      $("cgImgIn").addEventListener("change", (e) => {
+        compressImg(e.target.files[0], 240, (url) => { S.cgDraft.avatar = url; renderCreateGroupModal(); });
+        e.target.value = "";
       });
+      $("btnCgClrImg").addEventListener("click", () => { S.cgDraft.avatar = ""; renderCreateGroupModal(); });
+      $("btnCgAddHandle").addEventListener("click", handleCgAddByHandle);
+      $("cgAddHandle").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); handleCgAddByHandle(); } });
+      $("btnSubmitCreateGroup").addEventListener("click", handleSubmitCreateGroup);
+
+      $("btnDelForAll").addEventListener("click", execDeleteForAll);
+      $("btnDelForMe").addEventListener("click", execDeleteForMe);
+
+      /* Voice Recording Controls */
+      $("btnStartVoice").addEventListener("click", startVoiceRecording);
+      $("btnCancelVoice").addEventListener("click", () => stopVoiceRecording(false));
+      $("btnSendVoice").addEventListener("click", () => stopVoiceRecording(true));
+
+      /* Chat Room Events */
+      $("chatPeerHeader").addEventListener("click", () => {
+        if (S.chatMode === "group" && S.groupId) openGroupInfoModal();
+        else if (S.peerId) openUserProfile(S.peerId);
+      });
+      $("btnChatGroupInfo").addEventListener("click", openGroupInfoModal);
+      $("btnCloseChat").addEventListener("click", closeActiveChat);
       $("btnSendChat").addEventListener("click", () => sendMsg());
       $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
       $("chatInput").addEventListener("input", () => {
-        if (!S.me || !S.peerId || !S.cloud.ready) return;
+        if (!S.me || S.chatMode !== "dm" || !S.peerId || !S.cloud.ready) return;
         const now = Date.now();
         if (now - S.lastTypingSent > 2000) {
           S.lastTypingSent = now;
@@ -3508,10 +4787,148 @@
           return;
         }
 
-        const el = e.target.closest("[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
+        if (el.hasAttribute("data-chat-filter")) { S.chatFilter = el.getAttribute("data-chat-filter"); renderChats(); return; }
+        if (el.hasAttribute("data-open-group")) { openGroupChat(el.getAttribute("data-open-group")); return; }
+        if (el.hasAttribute("data-vplay")) { toggleVoicePlay(el.getAttribute("data-vplay")); return; }
+        if (el.hasAttribute("data-vseek")) {
+          const rect = el.getBoundingClientRect();
+          const ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+          seekVoicePlay(el.getAttribute("data-vseek"), ratio);
+          return;
+        }
+        if (el.hasAttribute("data-vrate")) { cycleVoiceRate(el.getAttribute("data-vrate")); return; }
+        if (el.hasAttribute("data-del-msg")) { openDeleteMsgModal(el.getAttribute("data-del-msg")); return; }
+
+        if (el.hasAttribute("data-cg-grad")) { S.cgDraft.grad = GRADS[Number(el.getAttribute("data-cg-grad"))] || GRADS[0]; renderCreateGroupModal(); return; }
+        if (el.hasAttribute("data-cg-emoji")) { S.cgDraft.emoji = GROUP_EMOJIS[Number(el.getAttribute("data-cg-emoji"))] || "👥"; S.cgDraft.avatar = ""; renderCreateGroupModal(); return; }
+        if (el.hasAttribute("data-cg-toggle")) {
+          const tid = canonicalId(el.getAttribute("data-cg-toggle"));
+          const idx = S.cgDraft.members.indexOf(tid);
+          if (idx >= 0) S.cgDraft.members.splice(idx, 1); else S.cgDraft.members.push(tid);
+          renderCreateGroupModal();
+          return;
+        }
+
+        if (el.hasAttribute("data-gi-grad")) { S.giEditDraft.grad = GRADS[Number(el.getAttribute("data-gi-grad"))] || GRADS[0]; renderGroupInfoModal(); return; }
+        if (el.hasAttribute("data-gi-emoji")) { S.giEditDraft.emoji = GROUP_EMOJIS[Number(el.getAttribute("data-gi-emoji"))] || "👥"; S.giEditDraft.avatar = ""; renderGroupInfoModal(); return; }
+        if (el.hasAttribute("data-gi-add")) { addMemberToCurrentGroup(el.getAttribute("data-gi-add")); return; }
+
+        if (el.hasAttribute("data-gi-toggle-admin")) {
+          const g = S.groups[S.groupId];
+          const mid = canonicalId(el.getAttribute("data-gi-toggle-admin"));
+          if (g && isGroupAdmin(g, S.me.id) && canonicalId(g.creatorId) !== mid) {
+            const admins = Array.isArray(g.admins) ? g.admins.map(canonicalId) : [canonicalId(g.creatorId)];
+            const i = admins.indexOf(mid);
+            if (i >= 0) admins.splice(i, 1); else admins.push(mid);
+            g.admins = admins;
+            saveAll();
+            cloudSet(COL.GROUPS, g.id, { admins });
+            renderGroupInfoModal();
+            toast(i >= 0 ? "已取消管理員權限" : "已設為群組管理員");
+          }
+          return;
+        }
+
+        if (el.hasAttribute("data-gi-kick")) {
+          const g = S.groups[S.groupId];
+          const mid = canonicalId(el.getAttribute("data-gi-kick"));
+          if (g && isGroupAdmin(g, S.me.id) && canonicalId(g.creatorId) !== mid) {
+            g.members = (g.members || []).map(canonicalId).filter((x) => x !== mid);
+            g.admins = (g.admins || []).map(canonicalId).filter((x) => x !== mid);
+            saveAll();
+            cloudSet(COL.GROUPS, g.id, { members: g.members, admins: g.admins });
+            renderGroupInfoModal();
+            renderChatMsgs(false);
+            toast(`已將 ${getUser(mid).name} 移出群組`);
+          }
+          return;
+        }
+
+        if (el.hasAttribute("data-gi-act")) {
+          const ga = el.getAttribute("data-gi-act");
+          const g = S.groups[S.groupId];
+          if (!g) return;
+          if (ga === "start-edit") {
+            S.giEditDraft = { grad: g.grad || GRADS[0], emoji: g.emoji || "👥", avatar: g.avatar || "" };
+            S.giEditMode = true;
+            renderGroupInfoModal();
+          } else if (ga === "cancel-edit") {
+            S.giEditMode = false;
+            renderGroupInfoModal();
+          } else if (ga === "clr-img") {
+            S.giEditDraft.avatar = "";
+            renderGroupInfoModal();
+          } else if (ga === "save-edit") {
+            const newName = ($("giEditName") && $("giEditName").value.trim()) || "";
+            const newDesc = ($("giEditDesc") && $("giEditDesc").value.trim()) || "";
+            if (!newName) { toast("群組名稱不能為空"); return; }
+            const patch = {
+              name: newName,
+              desc: newDesc,
+              grad: S.giEditDraft.grad,
+              emoji: S.giEditDraft.emoji,
+              avatar: S.giEditDraft.avatar,
+              updatedAt: Date.now()
+            };
+            Object.assign(g, patch);
+            S.giEditMode = false;
+            saveAll();
+            cloudSet(COL.GROUPS, g.id, patch);
+            renderGroupInfoModal();
+            renderChatMsgs(false);
+            renderChats();
+            toast("已更新群組資料");
+          } else if (ga === "add-handle") {
+            const raw = ($("giAddHandle") && $("giAddHandle").value.trim()) || "";
+            const target = cleanId(raw);
+            if (!target) return;
+            findCloudUserExact(target).then((found) => {
+              if (!found) { toast(`找不到用戶 @${target}`); return; }
+              if ($("giAddHandle")) $("giAddHandle").value = "";
+              addMemberToCurrentGroup(found.id);
+            });
+          } else if (ga === "ask-leave") {
+            S.giConfirmAct = "leave";
+            renderGroupInfoModal();
+          } else if (ga === "ask-dissolve") {
+            S.giConfirmAct = "dissolve";
+            renderGroupInfoModal();
+          } else if (ga === "cancel-danger") {
+            S.giConfirmAct = null;
+            renderGroupInfoModal();
+          } else if (ga === "confirm-leave") {
+            const remain = (g.members || []).map(canonicalId).filter((x) => x !== S.me.id);
+            const remainAdmins = (g.admins || []).map(canonicalId).filter((x) => x !== S.me.id);
+            if (!remain.length) {
+              cloudDelete(COL.GROUPS, g.id);
+              delete S.groups[g.id];
+            } else {
+              const nextCreator = canonicalId(g.creatorId) === S.me.id ? remain[0] : g.creatorId;
+              if (!remainAdmins.length) remainAdmins.push(nextCreator);
+              g.members = remain;
+              g.admins = remainAdmins;
+              g.creatorId = nextCreator;
+              cloudSet(COL.GROUPS, g.id, { members: remain, admins: remainAdmins, creatorId: nextCreator });
+            }
+            saveAll();
+            closeActiveChat();
+            toast("已退出群組");
+          } else if (ga === "confirm-dissolve" && canonicalId(g.creatorId) === S.me.id) {
+            const gid = g.id;
+            (S.groupMsgs[gid] || []).forEach((m) => cloudDelete(COL.GROUP_MSGS, m.id));
+            cloudDelete(COL.GROUPS, gid);
+            delete S.groups[gid];
+            delete S.groupMsgs[gid];
+            saveAll();
+            closeActiveChat();
+            toast("已解散群組");
+          }
+          return;
+        }
         if (el.hasAttribute("data-copy-txt")) { const t = el.getAttribute("data-copy-txt"); copyText(t, "已複製 " + t); return; }
         if (el.hasAttribute("data-up-tab")) { S.viewingTab = el.getAttribute("data-up-tab"); renderUserProfileModal(); return; }
 
@@ -3784,7 +5201,7 @@
           cloudSet(COL.USERS, S.me._docId, { lastSeen: now });
         }
         const nowKey = fmtDateKey(Date.now());
-        if (nowKey !== lastDayKey) { lastDayKey = nowKey; if (S.chatId) renderChatMsgs(); }
+        if (nowKey !== lastDayKey) { lastDayKey = nowKey; if (S.chatId || S.groupId) renderChatMsgs(false); }
       }, 30000);
     }
 
@@ -3799,8 +5216,10 @@
         const params = new URLSearchParams(window.location.search);
         const addP = cleanId(params.get("add") || "");
         const chatP = cleanId(params.get("chat") || "");
+        const groupP = String(params.get("group") || "").trim();
         if (addP) S.pendingAddParam = addP;
         if (chatP) S.pendingChatParam = chatP;
+        if (groupP) S.pendingGroupParam = groupP;
       } catch (e) {}
 
       loadWorld();
