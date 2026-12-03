@@ -1,0 +1,2955 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#163F9C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LinkUp" />
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="" />
+  <link id="appAppleIcon" rel="apple-touch-icon" sizes="512x512" href="" />
+  <title>LinkUp</title>
+  <style>
+    /* =====================================================================
+       LinkUp — 100% Self-Contained Design Tokens & Mobile-First Stylesheet
+       ===================================================================== */
+    :root {
+      --bg: #F2F4F8;
+      --elev: rgba(255, 255, 255, 0.90);
+      --card: rgba(255, 255, 255, 0.96);
+      --solid: #FFFFFF;
+      --inp: #F1F5F9;
+      --txt: #0F172A;
+      --sub: #475569;
+      --mut: #94A3B8;
+      --bdr: rgba(15, 23, 42, 0.08);
+      --glass-bdr: rgba(255, 255, 255, 0.86);
+      --blue: #1D4ED8;
+      --grad: linear-gradient(135deg, #1B0D5C 0%, #163F9C 52%, #06BCD9 100%);
+      --green: #10B981;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+      --recv: #FFFFFF;
+      --shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 250, 252, 0.70));
+      --pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.92));
+    }
+    html.dark {
+      --bg: #0B1120;
+      --elev: rgba(15, 23, 42, 0.92);
+      --card: rgba(30, 41, 59, 0.90);
+      --solid: #1E293B;
+      --inp: #0F172A;
+      --txt: #F8FAFC;
+      --sub: #94A3B8;
+      --mut: #64748B;
+      --bdr: rgba(255, 255, 255, 0.09);
+      --glass-bdr: rgba(255, 255, 255, 0.14);
+      --recv: #1E293B;
+      --shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.45);
+      --dock-bg: linear-gradient(180deg, rgba(30, 41, 59, 0.86), rgba(15, 23, 42, 0.80));
+      --pill-bg: linear-gradient(180deg, rgba(51, 65, 85, 0.96), rgba(30, 41, 59, 0.90));
+    }
+
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
+      background: var(--bg); color: var(--txt);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Mobile Anti-Zoom Guarantee */
+    input, textarea, select {
+      font-size: 16px !important;
+      line-height: 1.4;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+    button { font-family: inherit; touch-action: manipulation; cursor: pointer; }
+    .hidden { display: none !important; pointer-events: none !important; }
+
+    #app {
+      position: relative; width: 100%; max-width: 520px; min-height: 100dvh;
+      margin: 0 auto; background: var(--bg); display: flex; flex-direction: column;
+    }
+
+    /* Sticky Top Header */
+    .top-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+      background: var(--elev);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid var(--bdr);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px; overflow: hidden;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(22, 63, 156, 0.28);
+    }
+    .hero-icon {
+      width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 19px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 28px -6px rgba(22, 63, 156, 0.42);
+    }
+
+    /* Live Cloud Sync Status Pill */
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px; background: var(--card); border: 1px solid var(--bdr);
+      font-size: 11.5px; font-weight: 700; color: var(--sub); white-space: nowrap; flex-shrink: 0;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mut); transition: background 0.25s; }
+    .status-pill.connected .status-dot { background: var(--green); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+    .status-pill.connecting .status-dot { background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.20); }
+    .status-pill.local .status-dot { background: var(--mut); }
+
+    /* Surfaces, Inputs & Buttons */
+    .card {
+      background: var(--card); border: 1px solid var(--glass-bdr);
+      border-radius: 20px; box-shadow: var(--shadow);
+    }
+    .inp {
+      width: 100%; padding: 11px 14px; border-radius: 14px;
+      border: 1px solid var(--bdr); background: var(--inp); color: var(--txt); outline: none;
+    }
+    .inp:focus {
+      border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+      background: var(--solid);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 15px; border-radius: 14px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 700; transition: transform 0.12s ease; user-select: none;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(22, 63, 156, 0.25); }
+    .btn-glass { background: var(--card); color: var(--txt); border-color: var(--bdr); }
+    .btn-green { background: linear-gradient(135deg, #10B981, #059669); color: #fff; }
+    .btn-danger { background: rgba(244, 63, 94, 0.12); color: #E11D48; border-color: rgba(244, 63, 94, 0.22); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 11px; }
+
+    /* Circular Pure-Icon Send Button (Paper Plane SVG) */
+    .send-icon-btn {
+      width: 44px; height: 44px; min-width: 44px; border-radius: 50%; border: none;
+      background: var(--grad); color: #fff; display: inline-flex; align-items: center;
+      justify-content: center; flex-shrink: 0; box-shadow: 0 6px 14px rgba(22, 63, 156, 0.30);
+    }
+    .send-icon-btn:active { transform: scale(0.92); }
+
+    /* Avatars & Swatches */
+    .avatar {
+      position: relative; border-radius: 50%; display: inline-flex; align-items: center;
+      justify-content: center; color: #fff; font-weight: 800; flex-shrink: 0; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .dot-online {
+      position: absolute; bottom: 1px; right: 1px; width: 10px; height: 10px;
+      border-radius: 50%; background: var(--green); border: 2px solid var(--solid);
+    }
+    .avatar-edit-btn {
+      position: relative; display: inline-flex; padding: 0; border: none; background: none;
+    }
+    .avatar-cam-badge {
+      position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px;
+      border-radius: 50%; background: var(--blue); color: #fff; border: 2.5px solid var(--solid);
+      display: flex; align-items: center; justify-content: center; font-size: 12px;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+    }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .grad-swatch {
+      width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid transparent; padding: 0;
+    }
+    .grad-swatch.active { border-color: var(--txt); transform: scale(1.1); }
+    .emoji-swatch {
+      width: 36px; height: 36px; border-radius: 12px; border: 1.5px solid var(--bdr);
+      background: var(--inp); color: var(--txt); font-size: 16px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .emoji-swatch.active { border-color: var(--blue); background: rgba(29, 78, 216, 0.14); }
+
+    /* Standalone Full-Width @Handle Box (Never Overlapped on Mobile) */
+    .handle-box {
+      margin-top: 10px; padding: 10px 13px; border-radius: 14px;
+      background: var(--inp); border: 1px solid var(--bdr); width: 100%;
+    }
+    .handle-val {
+      font-size: 15px; font-weight: 800; color: var(--blue);
+      word-break: break-all; user-select: all; -webkit-user-select: all;
+    }
+
+    /* @Handle Input Row */
+    .handle-inp-wrap {
+      display: flex; align-items: center; border-radius: 14px;
+      border: 1px solid var(--bdr); background: var(--inp); overflow: hidden;
+    }
+    .handle-inp-wrap:focus-within {
+      border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); background: var(--solid);
+    }
+    .handle-prefix {
+      padding: 0 4px 0 13px; font-size: 16px; font-weight: 800; color: var(--blue); user-select: none;
+    }
+    .handle-inp-wrap input {
+      border: none; background: transparent; padding: 11px 12px 11px 2px;
+      width: 100%; color: var(--txt); outline: none;
+    }
+    .field-hint { font-size: 12px; font-weight: 700; margin-top: 5px; min-height: 17px; }
+    .field-hint.ok { color: var(--green); }
+    .field-hint.err { color: var(--rose); }
+    .field-hint.sub { color: var(--sub); }
+
+    /* Interactive 220x220 Avatar Cropper */
+    .crop-stage-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 6px 0 14px;
+    }
+    .crop-stage {
+      position: relative; width: 220px; height: 220px; border-radius: 18px;
+      overflow: hidden; background: #0F172A; touch-action: none; user-select: none;
+      cursor: grab; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+    }
+    .crop-stage:active { cursor: grabbing; }
+    .crop-stage img {
+      position: absolute; top: 50%; left: 50%; transform-origin: center center;
+      pointer-events: none; user-select: none; -webkit-user-drag: none; max-width: none;
+    }
+    .crop-mask {
+      position: absolute; inset: 0; pointer-events: none; border-radius: 50%;
+      box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.58);
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+    }
+    .crop-ring-inner {
+      position: absolute; inset: 10px; border-radius: 50%; pointer-events: none;
+      border: 1px dashed rgba(255, 255, 255, 0.36);
+    }
+    .crop-controls { width: 100%; display: flex; align-items: center; gap: 8px; }
+    .crop-slider { flex: 1; accent-color: var(--blue); height: 6px; cursor: pointer; }
+
+    /* Toggle Switch */
+    .sw { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .sw-track {
+      position: absolute; inset: 0; border-radius: 999px; background: rgba(148, 163, 184, 0.42);
+      transition: background 0.2s; cursor: pointer;
+    }
+    .sw-track::before {
+      content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #fff;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sw input:checked + .sw-track { background: var(--green); }
+    .sw input:checked + .sw-track::before { transform: translateX(20px); }
+
+    /* Auth Screen */
+    .auth-wrap { flex: 1; padding: 20px 16px 36px; display: flex; flex-direction: column; justify-content: center; }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px;
+      border-radius: 15px; background: var(--inp); margin-bottom: 14px;
+    }
+    .auth-tab {
+      padding: 10px; border-radius: 11px; border: none; background: transparent;
+      color: var(--sub); font-size: 14px; font-weight: 800;
+    }
+    .auth-tab.active { background: var(--solid); color: var(--txt); box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08); }
+    .auth-err {
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px; font-weight: 700;
+      background: rgba(244, 63, 94, 0.12); color: #E11D48; border: 1px solid rgba(244, 63, 94, 0.25);
+    }
+    .auth-err.ok { background: rgba(16, 185, 129, 0.12); color: #059669; border-color: rgba(16, 185, 129, 0.25); }
+    .fg { margin-bottom: 12px; }
+    .fl { display: block; font-size: 12.5px; font-weight: 700; color: var(--sub); margin-bottom: 5px; }
+
+    /* Main Content & Tabs */
+    .main { flex: 1; padding: 14px 16px 116px; display: flex; flex-direction: column; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .sec-head h2 { margin: 0; font-size: 20px; font-weight: 800; }
+    .sub-lbl { font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 8px; }
+    .rail { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+    .rail::-webkit-scrollbar { display: none; }
+
+    /* Apple iOS 26 Liquid Glass Floating Bottom Dock */
+    .dock-wrap {
+      position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%); width: min(calc(100% - 24px), 472px); z-index: 45;
+      transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s;
+    }
+    .dock-wrap.dock-hide { transform: translate(-50%, 150%); opacity: 0; pointer-events: none; }
+    .dock {
+      position: relative; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+      padding: 6px; border-radius: 34px; background: var(--dock-bg);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-bdr);
+      box-shadow: 0 18px 40px -8px rgba(15, 23, 42, 0.22), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+    }
+    .dock-pill {
+      position: absolute; top: 6px; left: 6px; width: calc((100% - 12px) / 5); height: calc(100% - 12px);
+      border-radius: 28px; background: var(--pill-bg); border: 1px solid var(--glass-bdr);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none; z-index: 1;
+    }
+    .nav-btn {
+      position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+      gap: 3px; padding: 7px 2px; border: none; background: transparent; color: var(--sub);
+    }
+    .nav-btn.active { color: var(--blue); }
+    .nav-btn svg { width: 22px; height: 22px; stroke-width: 2.1; }
+    .nav-btn span.lbl { font-size: 10.5px; font-weight: 700; }
+    .nav-badge {
+      position: absolute; top: 2px; right: 12px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--rose); color: #fff; font-size: 10px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Search Field */
+    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-wrap .inp { padding-left: 36px; padding-right: 34px; }
+    .search-ico { position: absolute; left: 12px; color: var(--mut); pointer-events: none; }
+    .search-clr {
+      position: absolute; right: 9px; width: 24px; height: 24px; border-radius: 50%; border: none;
+      background: var(--bdr); color: var(--sub); font-size: 12px;
+      display: none; align-items: center; justify-content: center;
+    }
+    .search-clr.show { display: inline-flex; }
+
+    /* Stories & Archive */
+    .story-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      min-width: 68px; background: none; border: none; padding: 0; color: var(--txt);
+    }
+    .story-ring {
+      position: relative; padding: 2.5px; border-radius: 50%;
+      background: linear-gradient(135deg, #3B82F6, #EC4899, #F59E0B);
+    }
+    .story-ring.add { background: transparent; border: 1.5px dashed var(--blue); }
+    .story-ring.arch { background: linear-gradient(135deg, #64748B, #94A3B8); }
+    .story-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .story-card {
+      position: relative; aspect-ratio: 9 / 14; border-radius: 16px; overflow: hidden;
+      padding: 9px; display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff; cursor: pointer;
+    }
+    .story-card img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .story-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.65)); }
+    .story-tag {
+      position: relative; z-index: 2; padding: 3px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center;
+    }
+    .story-tag.live { background: rgba(16, 185, 129, 0.92); }
+    .story-tag.arch { background: rgba(15, 23, 42, 0.78); }
+
+    /* Moments Double-Tap Heart */
+    .post-media { position: relative; margin-top: 10px; border-radius: 14px; overflow: hidden; cursor: pointer; user-select: none; }
+    .post-media img { width: 100%; max-height: 320px; object-fit: cover; display: block; }
+    .heart-burst {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 64px; opacity: 0; pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease; transform: scale(0.5);
+    }
+    .heart-burst.pop { opacity: 1; transform: scale(1.15); }
+
+    /* Threads */
+    .pill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--bdr);
+      background: var(--card); color: var(--sub); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill.active { background: var(--grad); color: #fff; border-color: transparent; }
+    .hl { background: rgba(245, 158, 11, 0.32); padding: 1px 3px; border-radius: 5px; font-weight: 800; }
+    .htag { color: var(--blue); font-weight: 700; cursor: pointer; }
+
+    /* Full-Screen 1-on-1 Chat Room with Subtle Doodle Background */
+    .chat-screen {
+      position: fixed; inset: 0; z-index: 60; max-width: 520px; margin: 0 auto;
+      background: var(--bg); display: none; pointer-events: none; flex-direction: column;
+    }
+    .chat-screen.open { display: flex; pointer-events: auto; }
+    .chat-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      background: var(--elev); border-bottom: 1px solid var(--bdr);
+    }
+    .chat-body {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column;
+      background-color: #EFEAE2;
+      background-image:
+        radial-gradient(rgba(15, 23, 42, 0.055) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(22, 63, 156, 0.025) 25%, transparent 25%);
+      background-size: 26px 26px, 18px 18px, 44px 44px;
+      background-position: 0 0, 12px 12px, 0 0;
+    }
+    html.dark .chat-body {
+      background-color: #0B141A;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.045) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 26px 26px, 18px 18px;
+    }
+    .date-row { display: flex; justify-content: center; margin: 12px 0 8px; }
+    .date-pill {
+      background: rgba(24, 28, 34, 0.88); color: #fff; font-size: 12px; font-weight: 700;
+      padding: 4px 13px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; margin-top: 10px; }
+    .msg-row.seq { margin-top: 4px; }
+    .msg-row.sent { align-self: flex-end; align-items: flex-end; }
+    .msg-row.recv { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 10px 13px; border-radius: 19px; font-size: 15px; line-height: 1.45;
+      word-break: break-word; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .msg-row.sent .bubble { background: var(--grad); color: #fff; border-bottom-right-radius: 5px; }
+    .msg-row.recv .bubble { background: var(--recv); color: var(--txt); border: 1px solid var(--bdr); border-bottom-left-radius: 5px; }
+    .msg-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 10.5px; color: var(--mut); }
+    .chat-foot {
+      padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+      background: var(--elev); border-top: 1px solid var(--bdr);
+    }
+    .quick-emojis { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 7px; scrollbar-width: none; }
+    .quick-emojis::-webkit-scrollbar { display: none; }
+    .q-emoji {
+      border: 1px solid var(--bdr); background: var(--card); border-radius: 999px;
+      padding: 4px 9px; font-size: 15px; flex-shrink: 0;
+    }
+
+    /* Visual Story/Moment Reply Card (ZERO "回覆動態" text) */
+    .vis-card {
+      position: relative; border-radius: 13px; overflow: hidden; margin-bottom: 7px;
+      cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .vis-card.story {
+      width: 120px; aspect-ratio: 9 / 16; display: flex; align-items: center;
+      justify-content: center; text-align: center; color: #fff;
+    }
+    .vis-card.moment { width: 196px; max-width: 100%; background: rgba(15, 23, 42, 0.16); }
+    .vis-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Full-Screen Story Viewer */
+    .sv-screen {
+      position: fixed; inset: 0; z-index: 70; max-width: 520px; margin: 0 auto;
+      background: #090D16; color: #fff; display: none; pointer-events: none; flex-direction: column;
+    }
+    .sv-screen.open { display: flex; pointer-events: auto; }
+
+    /* Modals (Guaranteed display:none & pointer-events:none when closed) */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 85; background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; pointer-events: none; align-items: flex-end; justify-content: center; padding: 14px;
+    }
+    .modal-overlay.open { display: flex; pointer-events: auto; }
+    #modalCropper { z-index: 95; align-items: center; }
+    #modalPreview { align-items: center; }
+    .sheet {
+      width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto;
+      background: var(--solid); color: var(--txt); border-radius: 24px; padding: 18px;
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.32);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%;
+      transform: translate(-50%, -160%); z-index: 110; padding: 10px 18px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94); color: #fff; font-size: 13px; font-weight: 700;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="app">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div id="topBrandIcon" class="brand-icon" aria-label="LinkUp"></div>
+        <div style="min-width:0;">
+          <div style="font-size:17px;font-weight:800;line-height:1.15;">LinkUp</div>
+          <div id="hdrSub" style="font-size:11.5px;font-weight:600;color:var(--sub);">歡迎使用 LinkUp</div>
+        </div>
+      </div>
+      <button type="button" id="syncBadge" class="status-pill connecting" title="雲端同步狀態">
+        <span class="status-dot"></span>
+        <span id="syncText">連線中...</span>
+      </button>
+    </header>
+
+    <!-- AUTH SCREEN (Visible immediately before JS boots to guarantee zero blank screen) -->
+    <section id="authScreen" class="auth-wrap">
+      <div style="text-align:center;margin-bottom:16px;">
+        <div id="authHeroIcon" class="hero-icon" aria-label="LinkUp"></div>
+        <h1 style="margin:0;font-size:24px;font-weight:800;">LinkUp</h1>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--sub);">即時聊天、生活動態與串文分享</p>
+      </div>
+
+      <div class="card" style="padding:18px;">
+        <div class="auth-tabs">
+          <button type="button" id="btnTabLogin" class="auth-tab active">登入帳號</button>
+          <button type="button" id="btnTabRegister" class="auth-tab">註冊新帳號</button>
+        </div>
+
+        <div id="authError" class="auth-err hidden"></div>
+
+        <!-- One-Tap Saved Accounts -->
+        <div id="savedAccBox" class="hidden" style="margin-bottom:14px;">
+          <div class="fl">已儲存帳號（點擊一鍵登入）</div>
+          <div id="savedAccList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- Login Panel -->
+        <div id="loginPanel">
+          <div class="fg">
+            <label class="fl" for="loginHandle">用戶 ID（例如 @elton_hk）</label>
+            <input type="text" id="loginHandle" class="inp" placeholder="@your_id" autocomplete="username" />
+          </div>
+          <div class="fg">
+            <label class="fl" for="loginPass">密碼或 PIN（選填）</label>
+            <input type="password" id="loginPass" class="inp" placeholder="如未設定可留空" autocomplete="current-password" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--inp);margin-bottom:14px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:800;">保持登入狀態</div>
+              <div style="font-size:11.5px;color:var(--sub);">重開瀏覽器後自動維持登入</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="keepLoginA" checked /><span class="sw-track"></span></label>
+          </div>
+          <button type="button" id="btnSubmitLogin" class="btn btn-primary" style="width:100%;">登入帳號</button>
+        </div>
+
+        <!-- Register Panel -->
+        <div id="registerPanel" class="hidden">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;border-radius:14px;background:var(--inp);">
+            <div id="regAvPrev"></div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">設定頭像（選填，支援調整位置）</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <label class="btn btn-glass btn-sm" style="cursor:pointer;">📷 上傳相片<input type="file" id="regImgIn" accept="image/*" style="display:none;" /></label>
+                <button type="button" id="btnRegReposition" class="btn btn-glass btn-sm hidden">📐 調整位置</button>
+                <button type="button" id="btnRegRndGrad" class="btn btn-glass btn-sm">🎨 換色</button>
+                <button type="button" id="btnRegClrImg" class="btn btn-glass btn-sm hidden">移除</button>
+              </div>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="fl" for="regName">顯示名稱 *</label>
+            <input type="text" id="regName" class="inp" maxlength="24" placeholder="例如：Elton / 陳大文" autocomplete="name" />
+          </div>
+          <div class="fg">
+            <label class="fl" for="regHandle">專屬用戶 ID（英數、底線、點，2–24 字）*</label>
+            <input type="text" id="regHandle" class="inp" placeholder="例如：@elton_hk" autocomplete="username" />
+          </div>
+          <div class="fg">
+            <label class="fl" for="regPass">密碼或 PIN（選填）</label>
+            <input type="password" id="regPass" class="inp" placeholder="可留空或設定密碼" autocomplete="new-password" />
+          </div>
+          <div class="fg">
+            <label class="fl" for="regBio">個人簡介（選填）</label>
+            <input type="text" id="regBio" class="inp" placeholder="寫一句介紹自己..." />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:var(--inp);margin-bottom:14px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:800;">保持登入狀態</div>
+              <div style="font-size:11.5px;color:var(--sub);">重開瀏覽器後自動維持登入</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="keepLoginB" checked /><span class="sw-track"></span></label>
+          </div>
+          <button type="button" id="btnSubmitRegister" class="btn btn-primary" style="width:100%;">立即註冊並進入 LinkUp</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN AUTHENTICATED SHELL -->
+    <main id="mainShell" class="main hidden">
+      <!-- TAB 0: 聊天 -->
+      <section id="tab0" class="tab-view active">
+        <div class="sec-head">
+          <h2>聊天</h2>
+          <button type="button" id="btnJumpAddFriend" class="btn btn-primary btn-sm">＋ 加好友</button>
+        </div>
+        <div class="search-wrap" style="margin-bottom:12px;">
+          <span class="search-ico">🔍</span>
+          <input type="text" id="chatSearch" class="inp" placeholder="搜尋對話或好友..." />
+        </div>
+        <div id="chatList"></div>
+      </section>
+
+      <!-- TAB 1: 動態 -->
+      <section id="tab1" class="tab-view">
+        <div class="sec-head">
+          <h2>動態</h2>
+          <button type="button" id="btnOpenPost" class="btn btn-primary btn-sm">＋ 發佈動態</button>
+        </div>
+        <div class="card" style="padding:12px 12px 6px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span class="sub-lbl" style="margin:0;">限時動態</span>
+            <button type="button" id="btnOpenMyStories" class="btn btn-glass btn-sm">🗂️ 我的限時動態 (0)</button>
+          </div>
+          <div id="storiesRail" class="rail"></div>
+        </div>
+        <div id="feedList"></div>
+      </section>
+
+      <!-- TAB 2: 串文 -->
+      <section id="tab2" class="tab-view">
+        <div class="sec-head">
+          <h2>串文</h2>
+          <span id="threadsCount" style="font-size:12px;font-weight:700;color:var(--sub);">0 則</span>
+        </div>
+        <div class="search-wrap" style="margin-bottom:10px;">
+          <span class="search-ico">🔍</span>
+          <input type="text" id="threadSearch" class="inp" placeholder="搜尋串文、#標籤、話題、作者或回覆..." />
+          <button type="button" id="btnClrThreadSearch" class="search-clr">✕</button>
+        </div>
+        <div class="card" style="padding:13px;margin-bottom:10px;">
+          <textarea id="threadText" class="inp" rows="2" placeholder="分享想法...（可加 #標籤 方便搜尋）" style="resize:none;"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+            <select id="threadTopic" class="inp" style="width:auto;padding:7px 10px;">
+              <option value="日常">日常</option>
+              <option value="美食">美食</option>
+              <option value="香港好去處">香港好去處</option>
+              <option value="科技">科技</option>
+              <option value="音樂電影">音樂電影</option>
+            </select>
+            <button type="button" id="btnPublishThread" class="btn btn-primary btn-sm">發佈串文</button>
+          </div>
+        </div>
+        <div id="threadTopicsRail" class="rail" style="margin-bottom:4px;"></div>
+        <div id="threadTagsRail" class="rail" style="margin-bottom:8px;"></div>
+        <div id="threadsList"></div>
+      </section>
+
+      <!-- TAB 3: 好友 -->
+      <section id="tab3" class="tab-view">
+        <div class="sec-head">
+          <h2>搜尋並加朋友</h2>
+          <span id="friendsCount" style="font-size:12px;font-weight:700;color:var(--sub);">0 位好友</span>
+        </div>
+        <div class="card" style="padding:15px;margin-bottom:14px;">
+          <div class="sub-lbl">我的好友名片</div>
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div id="fcAvatar"></div>
+            <div style="min-width:0;flex:1;">
+              <div id="fcName" style="font-size:16px;font-weight:800;"></div>
+              <div style="font-size:12px;color:var(--green);font-weight:700;">● 可被搜尋加入好友</div>
+            </div>
+          </div>
+          <!-- Dedicated Full-Width Handle Row -->
+          <div class="handle-box">
+            <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px;">我的專屬用戶 ID</div>
+            <div id="fcHandle" class="handle-val"></div>
+          </div>
+          <!-- Action Buttons on Separate Row -->
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-glass btn-sm" style="flex:1;" data-act="copy-id">📋 複製 ID</button>
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-act="share-invite">📤 分享邀請</button>
+          </div>
+        </div>
+
+        <div class="search-wrap" style="margin-bottom:12px;">
+          <span class="search-ico">🔍</span>
+          <input type="text" id="friendSearch" class="inp" placeholder="輸入 @帳號ID 或顯示名稱搜尋..." />
+          <button type="button" id="btnClrFriendSearch" class="search-clr">✕</button>
+        </div>
+
+        <div id="friendSearchRes" style="margin-bottom:14px;"></div>
+        <div id="incomingReqs" style="margin-bottom:14px;"></div>
+        <div id="outgoingReqs" style="margin-bottom:14px;"></div>
+        <div class="sub-lbl">好友列表</div>
+        <div id="myFriendsList" style="margin-bottom:14px;"></div>
+        <div class="sub-lbl">已加入的用戶</div>
+        <div id="allUsersList"></div>
+      </section>
+
+      <!-- TAB 4: 我的 -->
+      <section id="tab4" class="tab-view">
+        <div class="card" style="padding:18px;text-align:center;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:12px;">
+            <span id="profBrandBadge" style="display:inline-flex;width:22px;height:22px;border-radius:6px;overflow:hidden;"></span>
+            <span style="font-size:12px;font-weight:800;letter-spacing:0.3px;color:var(--sub);">LinkUp 個人名片</span>
+          </div>
+          <div style="display:flex;justify-content:center;margin-bottom:10px;">
+            <button type="button" id="btnProfAvEdit" class="avatar-edit-btn" aria-label="更改頭像">
+              <div id="profAvatar"></div>
+              <span class="avatar-cam-badge">📷</span>
+            </button>
+          </div>
+          <h2 id="profName" style="margin:0;font-size:20px;font-weight:800;"></h2>
+          <!-- Dedicated Full-Width Handle Row -->
+          <div class="handle-box" style="text-align:center;">
+            <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:2px;">我的專屬用戶 ID</div>
+            <div id="profHandle" class="handle-val"></div>
+          </div>
+          <p id="profBio" style="margin:10px 0 0;font-size:13px;color:var(--sub);"></p>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            <button type="button" id="btnOpenEditProfile" class="btn btn-glass btn-sm" style="flex:1;">✏️ 編輯個人資料</button>
+            <button type="button" class="btn btn-glass btn-sm" style="flex:1;" data-act="copy-id">📋 複製 ID</button>
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-act="share-invite">📤 分享邀請</button>
+          </div>
+        </div>
+
+        <!-- My Stories Gallery -->
+        <div class="card" style="padding:14px 14px 8px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div style="font-size:14.5px;font-weight:800;">我的限時動態記錄</div>
+            <button type="button" id="btnProfStoriesAll" class="btn btn-glass btn-sm">查看全部</button>
+          </div>
+          <div id="profStoriesRail" class="rail"></div>
+        </div>
+
+        <!-- Settings, Cloud Config & Logout -->
+        <div class="card" style="padding:15px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:14.5px;font-weight:800;">保持登入狀態</div>
+              <div style="font-size:12px;color:var(--sub);">只有按「登出目前帳號」才會結束登入</div>
+            </div>
+            <label class="sw"><input type="checkbox" id="keepLoginProf" checked /><span class="sw-track"></span></label>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <button type="button" id="btnToggleTheme" class="btn btn-glass btn-sm" style="flex:1;">🌓 切換主題</button>
+            <button type="button" id="btnOpenCloudCfg" class="btn btn-glass btn-sm" style="flex:1;">☁️ 雲端設定</button>
+          </div>
+          <button type="button" id="btnLogout" class="btn btn-danger btn-sm" style="width:100%;">🚪 登出目前帳號</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Apple iOS 26 Liquid Glass Floating Bottom Dock -->
+    <nav id="bottomDock" class="dock-wrap dock-hide hidden" aria-label="導覽列">
+      <div class="dock">
+        <div id="dockPill" class="dock-pill"></div>
+        <button type="button" class="nav-btn active" data-tab="0">
+          <span id="badgeChat" class="nav-badge hidden">0</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span class="lbl">聊天</span>
+        </button>
+        <!-- Dual-Sparkle Geometric Icon (Distinct from Instagram) -->
+        <button type="button" class="nav-btn" data-tab="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 4.9L17.7 9.7l-4.9 1.8L11 16.4l-1.8-4.9L4.3 9.7l4.9-1.8L11 3z"/><path d="M18.5 14.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg>
+          <span class="lbl">動態</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+          <span class="lbl">串文</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="3">
+          <span id="badgeFriend" class="nav-badge hidden">0</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="lbl">好友</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="4">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="lbl">我的</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- FULL-SCREEN 1-ON-1 CHAT ROOM -->
+    <div id="chatScreen" class="chat-screen">
+      <div class="chat-head">
+        <button type="button" id="btnCloseChat" class="btn btn-glass btn-sm">←</button>
+        <div id="chatPeerAv"></div>
+        <div style="flex:1;min-width:0;">
+          <div id="chatPeerName" style="font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="chatPeerSub" style="font-size:11.5px;color:var(--sub);"></div>
+        </div>
+      </div>
+      <div id="chatMsgs" class="chat-body"></div>
+      <div class="chat-foot">
+        <div class="quick-emojis">
+          <button type="button" class="q-emoji" data-qemoji="😂">😂</button>
+          <button type="button" class="q-emoji" data-qemoji="❤️">❤️</button>
+          <button type="button" class="q-emoji" data-qemoji="👍">👍</button>
+          <button type="button" class="q-emoji" data-qemoji="🔥">🔥</button>
+          <button type="button" class="q-emoji" data-qemoji="🎉">🎉</button>
+          <button type="button" class="q-emoji" data-qemoji="😍">😍</button>
+          <button type="button" class="q-emoji" data-qemoji="🙏">🙏</button>
+          <button type="button" class="q-emoji" data-qemoji="👌">👌</button>
+        </div>
+        <div id="chatQuoteBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;margin-bottom:7px;border-radius:10px;background:var(--inp);border-left:3px solid var(--blue);font-size:12px;">
+          <div id="chatQuoteText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <button type="button" id="btnClrQuote" class="btn btn-glass btn-sm">✕</button>
+        </div>
+        <div id="chatImgBar" class="hidden" style="display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:7px;border-radius:10px;background:var(--inp);">
+          <img id="chatImgThumb" src="" alt="" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" />
+          <span style="flex:1;font-size:12px;font-weight:700;">已選取圖片</span>
+          <button type="button" id="btnClrImg" class="btn btn-glass btn-sm">✕</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label class="btn btn-glass" style="padding:10px 12px;cursor:pointer;">📷<input type="file" id="chatImgInput" accept="image/*" style="display:none;" /></label>
+          <input type="text" id="chatInput" class="inp" placeholder="輸入訊息..." autocomplete="off" />
+          <button type="button" id="btnSendChat" class="send-icon-btn" aria-label="發送">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL-SCREEN STORY VIEWER -->
+    <div id="svScreen" class="sv-screen">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) 14px 10px;">
+        <div>
+          <div id="svAuthor" style="font-size:14.5px;font-weight:800;"></div>
+          <div id="svTime" style="font-size:11.5px;opacity:.75;"></div>
+        </div>
+        <button type="button" id="btnCloseSV" class="btn btn-glass btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:none;">✕</button>
+      </div>
+      <div id="svStage" style="flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;cursor:pointer;">
+        <img id="svImg" src="" alt="" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.88;" />
+        <div id="svCaption" style="position:relative;z-index:2;padding:14px 18px;border-radius:18px;background:rgba(0,0,0,.46);font-size:18px;font-weight:700;line-height:1.5;max-width:90%;"></div>
+      </div>
+      <div id="svReplyRow" style="display:flex;align-items:center;gap:8px;padding:12px 14px max(14px,env(safe-area-inset-bottom));background:rgba(0,0,0,.68);">
+        <input type="text" id="svReplyInput" class="inp" style="background:rgba(255,255,255,.95);color:#0F172A;" placeholder="傳送訊息..." />
+        <button type="button" id="btnSendSVReply" class="send-icon-btn" aria-label="發送">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- MODALS -->
+    <!-- Create Moment Post -->
+    <div id="modalPost" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:17px;">發佈動態</h3>
+          <button type="button" class="btn btn-glass btn-sm" data-close="modalPost">✕</button>
+        </div>
+        <div class="fg"><textarea id="postCap" class="inp" rows="3" placeholder="寫下此刻心情..."></textarea></div>
+        <div class="fg">
+          <select id="postLoc" class="inp">
+            <option value="">📍 不標註地點</option>
+            <option value="📍 中環 Central">📍 中環 Central</option>
+            <option value="📍 尖沙咀 Tsim Sha Tsui">📍 尖沙咀 Tsim Sha Tsui</option>
+            <option value="📍 銅鑼灣 Causeway Bay">📍 銅鑼灣 Causeway Bay</option>
+            <option value="📍 旺角 Mong Kok">📍 旺角 Mong Kok</option>
+            <option value="📍 西九文化區 West Kowloon">📍 西九文化區 West Kowloon</option>
+            <option value="📍 啟德 Kai Tak">📍 啟德 Kai Tak</option>
+            <option value="📍 屯門 Tuen Mun">📍 屯門 Tuen Mun</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="btn btn-glass btn-sm" style="cursor:pointer;">🖼️ 上載相片（選填）<input type="file" id="postImgIn" accept="image/*" style="display:none;" /></label>
+          <img id="postImgPrev" src="" alt="" class="hidden" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-top:8px;" />
+        </div>
+        <button type="button" id="btnSubmitPost" class="btn btn-primary" style="width:100%;">發佈</button>
+      </div>
+    </div>
+
+    <!-- Create Story -->
+    <div id="modalStory" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:17px;">發佈限時動態</h3>
+          <button type="button" class="btn btn-glass btn-sm" data-close="modalStory">✕</button>
+        </div>
+        <div class="fg"><input type="text" id="storyCap" class="inp" placeholder="分享此刻瞬間..." /></div>
+        <div class="fg">
+          <label class="btn btn-glass btn-sm" style="cursor:pointer;">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" style="display:none;" /></label>
+          <img id="storyImgPrev" src="" alt="" class="hidden" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;" />
+        </div>
+        <button type="button" id="btnSubmitStory" class="btn btn-primary" style="width:100%;">發佈限時動態</button>
+      </div>
+    </div>
+
+    <!-- My Stories Archive -->
+    <div id="modalMyStories" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:17px;">我的限時動態記錄</h3>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btnNewStoryFromArch" class="btn btn-primary btn-sm">＋ 發佈</button>
+            <button type="button" class="btn btn-glass btn-sm" data-close="modalMyStories">✕</button>
+          </div>
+        </div>
+        <div id="myStoriesGrid"></div>
+      </div>
+    </div>
+
+    <!-- DM Reply to Moment -->
+    <div id="modalReplyMoment" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div id="rmAuthor" style="font-size:15px;font-weight:800;"></div>
+          <button type="button" class="btn btn-glass btn-sm" data-close="modalReplyMoment">✕</button>
+        </div>
+        <div id="rmPreview" style="margin-bottom:12px;"></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="text" id="rmInput" class="inp" placeholder="輸入私訊內容..." />
+          <button type="button" id="btnSendRM" class="send-icon-btn" aria-label="發送">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full Preview Modal (Tapping Visual Card in Chat) -->
+    <div id="modalPreview" class="modal-overlay">
+      <div class="sheet" style="padding:0;overflow:hidden;max-width:390px;">
+        <div id="prevStage" style="position:relative;min-height:340px;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;color:#fff;background:var(--grad);">
+          <button type="button" class="btn btn-glass btn-sm" style="position:absolute;top:10px;right:10px;z-index:5;background:rgba(0,0,0,.55);color:#fff;border:none;" data-close="modalPreview">✕</button>
+          <img id="prevImg" src="" alt="" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+          <div id="prevText" style="position:relative;z-index:2;padding:12px 16px;border-radius:16px;background:rgba(0,0,0,.46);font-size:16px;font-weight:700;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Profile Modal (Avatar + Position, Editable @Handle, Display Name & Bio) -->
+    <div id="modalEditProfile" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:17px;">編輯個人資料</h3>
+          <button type="button" class="btn btn-glass btn-sm" data-close="modalEditProfile">✕</button>
+        </div>
+        <div id="epErr" class="auth-err hidden"></div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:14px;">
+          <div id="epAvatarPreview"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">📷 上傳頭像相片<input type="file" id="epImgIn" accept="image/*" style="display:none;" /></label>
+            <button type="button" id="btnEpReposition" class="btn btn-glass btn-sm hidden">📐 重新調整位置</button>
+            <button type="button" id="btnEpRemoveImg" class="btn btn-danger btn-sm hidden">移除相片</button>
+          </div>
+        </div>
+
+        <div class="fg">
+          <div class="fl">頭像背景漸層</div>
+          <div id="epGradList" class="swatch-row"></div>
+        </div>
+        <div class="fg">
+          <div class="fl">頭像圖示（無相片時顯示）</div>
+          <div id="epEmojiList" class="swatch-row"></div>
+        </div>
+        <div class="fg">
+          <label class="fl" for="epHandleInput">專屬用戶 ID（英數、底線、點，2–24 字）*</label>
+          <div class="handle-inp-wrap">
+            <span class="handle-prefix">@</span>
+            <input type="text" id="epHandleInput" maxlength="24" placeholder="your_id" autocomplete="off" />
+          </div>
+          <div id="epHandleHint" class="field-hint sub">可隨時更改，好友及對話記錄會自動保留</div>
+        </div>
+        <div class="fg">
+          <label class="fl" for="epName">顯示名稱（1–24 字）*</label>
+          <input type="text" id="epName" class="inp" maxlength="24" placeholder="輸入新的顯示名稱..." />
+        </div>
+        <div class="fg">
+          <label class="fl" for="epBio">個人簡介</label>
+          <input type="text" id="epBio" class="inp" maxlength="80" placeholder="寫一句介紹自己..." />
+        </div>
+        <button type="button" id="btnSaveProfile" class="btn btn-primary" style="width:100%;">儲存變更</button>
+      </div>
+    </div>
+
+    <!-- Interactive 220x220 Avatar Position & Zoom Cropper -->
+    <div id="modalCropper" class="modal-overlay">
+      <div class="sheet" style="max-width:360px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;font-size:17px;">調整頭像相片位置</h3>
+          <button type="button" id="btnCancelCrop" class="btn btn-glass btn-sm">✕</button>
+        </div>
+        <div style="font-size:12px;color:var(--sub);margin-bottom:10px;">拖曳相片以自由決定位置，可使用雙指捏合或滑桿縮放</div>
+
+        <div class="crop-stage-wrap">
+          <div id="cropStage" class="crop-stage">
+            <img id="cropImg" src="" alt="頭像預覽" />
+            <div class="crop-mask"></div>
+            <div class="crop-ring-inner"></div>
+          </div>
+
+          <div class="crop-controls">
+            <button type="button" id="btnCropZoomOut" class="btn btn-glass btn-sm" style="min-width:36px;">−</button>
+            <input type="range" id="cropZoomSlider" class="crop-slider" min="1" max="3" step="0.02" value="1" />
+            <button type="button" id="btnCropZoomIn" class="btn btn-glass btn-sm" style="min-width:36px;">＋</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+            <span id="cropZoomVal" style="font-size:12px;font-weight:700;color:var(--sub);">縮放：1.00x</span>
+            <button type="button" id="btnCropReset" class="btn btn-glass btn-sm">重設位置</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnCancelCrop2" class="btn btn-glass" style="flex:1;">取消</button>
+          <button type="button" id="btnApplyCrop" class="btn btn-primary" style="flex:1.5;">套用頭像位置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editable Firebase Cloud Config Modal -->
+    <div id="modalCloudCfg" class="modal-overlay">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:17px;">☁️ Firebase 雲端設定</h3>
+          <button type="button" class="btn btn-glass btn-sm" data-close="modalCloudCfg">✕</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--sub);margin-bottom:10px;">
+          目前已預設連接專案 <strong>linkup-2910</strong>。如需切換其他 Firebase Firestore 專案，可在此編輯 JSON 設定。
+        </div>
+        <div id="cloudCfgErr" class="auth-err hidden"></div>
+        <div class="fg">
+          <textarea id="cloudCfgJson" class="inp" rows="9" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px !important;"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnResetCloudCfg" class="btn btn-glass" style="flex:1;">重設預設</button>
+          <button type="button" id="btnSaveCloudCfg" class="btn btn-primary" style="flex:1.5;">儲存並重新連線</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* =====================================================================
+       1. HARDCODED DEFAULT FIREBASE CONFIG (linkup-2910) & CONSTANTS
+       ===================================================================== */
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBi_HZJ1yHP9_wFLxLgFzrXQoHS71LRhJs",
+      authDomain: "linkup-2910.firebaseapp.com",
+      projectId: "linkup-2910",
+      storageBucket: "linkup-2910.firebasestorage.app",
+      messagingSenderId: "324662583606",
+      appId: "1:324662583606:web:3c3f26fae84aa7a7b45397",
+      measurementId: "G-Q4G9Q4LZLL"
+    };
+
+    const K = {
+      USER: "lu_active_u_v8",
+      SAVED: "lu_saved_u_v8",
+      KEEP: "lu_keep_in_v8",
+      WORLD: "lu_world_db_v8",
+      THEME: "lu_theme_v8",
+      FB_CFG: "lu_fb_cfg_v8"
+    };
+
+    const COL = {
+      USERS: "linkup_users",
+      REQS: "linkup_requests",
+      FRIENDS: "linkup_friendships",
+      MSGS: "linkup_messages",
+      STORIES: "linkup_stories",
+      MOMENTS: "linkup_moments",
+      THREADS: "linkup_threads"
+    };
+
+    const GRADS = [
+      "linear-gradient(135deg,#1B0D5C,#163F9C,#06BCD9)",
+      "linear-gradient(135deg,#2563EB,#6366F1)",
+      "linear-gradient(135deg,#EC4899,#F43F5E)",
+      "linear-gradient(135deg,#10B981,#059669)",
+      "linear-gradient(135deg,#F59E0B,#EA580C)",
+      "linear-gradient(135deg,#8B5CF6,#D946EF)",
+      "linear-gradient(135deg,#1E293B,#475569)"
+    ];
+    const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
+    const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const SUBS = ["即時聊天", "限時動態與生活圈", "LinkUp 串文", "搜尋並加朋友", "個人主頁"];
+    const DAY_MS = 86400000;
+
+    /* =====================================================================
+       2. 4-LAYER "保持登入" PERSISTENCE VAULT
+       ===================================================================== */
+    const mem = {};
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+    function lsSet(k, v) { mem[k] = String(v); try { localStorage.setItem(k, String(v)); } catch (e) {} }
+    function lsDel(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+
+    const PersistVault = {
+      idbSet(key, val) {
+        try {
+          const req = indexedDB.open("LinkUpPersistDB", 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains("sessionStore")) db.createObjectStore("sessionStore");
+          };
+          req.onsuccess = (e) => {
+            try {
+              const tx = e.target.result.transaction("sessionStore", "readwrite");
+              tx.objectStore("sessionStore").put(val, key);
+            } catch (err) {}
+          };
+        } catch (e) {}
+      },
+      idbGet(key, cb) {
+        try {
+          const req = indexedDB.open("LinkUpPersistDB", 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains("sessionStore")) db.createObjectStore("sessionStore");
+          };
+          req.onsuccess = (e) => {
+            try {
+              const tx = e.target.result.transaction("sessionStore", "readonly");
+              const g = tx.objectStore("sessionStore").get(key);
+              g.onsuccess = () => cb(g.result || null);
+              g.onerror = () => cb(null);
+            } catch (err) { cb(null); }
+          };
+          req.onerror = () => cb(null);
+        } catch (e) { cb(null); }
+      },
+      setCookie(name, val) {
+        try {
+          const exp = new Date(Date.now() + 365 * DAY_MS).toUTCString();
+          document.cookie = `${name}=${encodeURIComponent(val || "")}; expires=${exp}; path=/; SameSite=Lax`;
+        } catch (e) {}
+      },
+      getCookie(name) {
+        try {
+          const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+          return m ? decodeURIComponent(m[1]) : "";
+        } catch (e) { return ""; }
+      },
+      saveSession(user, saved, keepIn) {
+        lsSet(K.KEEP, keepIn ? "1" : "0");
+        try { lsSet(K.SAVED, JSON.stringify(saved || [])); } catch (e) {}
+        if (user && keepIn) {
+          try { lsSet(K.USER, JSON.stringify(user)); } catch (e) {}
+          this.idbSet("activeUser", user);
+          this.setCookie("linkup_uid", user.uid);
+          try { window.name = "LU_SESS:" + user.uid; } catch (e) {}
+        } else {
+          lsDel(K.USER);
+          this.idbSet("activeUser", null);
+          this.setCookie("linkup_uid", "");
+          try { if (String(window.name || "").startsWith("LU_SESS:")) window.name = ""; } catch (e) {}
+        }
+      },
+      readSyncSession() {
+        let u = null;
+        try { u = JSON.parse(lsGet(K.USER) || "null"); } catch (e) {}
+        if (u && u.uid) return u;
+        let uid = this.getCookie("linkup_uid");
+        if (!uid && String(window.name || "").startsWith("LU_SESS:")) uid = window.name.slice(8);
+        return uid ? { uid, _partial: true } : null;
+      }
+    };
+
+    /* =====================================================================
+       3. APPLICATION STATE (Permanent UID Primary Key)
+       ===================================================================== */
+    const S = {
+      me: null,
+      saved: [],
+      keepIn: true,
+      tab: 0,
+      topicFilter: "全部",
+      users: {},       // uid -> user
+      reqs: {},        // reqId -> { id, from, to, status, createdAt }
+      friends: {},     // cid(uidA, uidB) -> { id, users:[uidA, uidB], createdAt }
+      msgs: {},        // cid -> [msg]
+      posts: {},       // postId -> moment
+      stories: {},     // storyId -> story
+      threads: {},     // threadId -> thread
+      hlc: {},
+      seq: 0,
+      chatId: null,
+      peerUid: null,
+      quote: null,
+      chatImg: "",
+      postImg: "",
+      storyImg: "",
+      svQueue: [],
+      svIdx: 0,
+      rmTarget: null,
+      prevMap: {},
+      markedRead: new Set(),
+      lastTypingSent: 0,
+      regDraft: { grad: GRADS[0], avatarImg: "", rawImg: "" },
+      epDraft: { grad: GRADS[0], emoji: "", avatarImg: "", rawImg: "" },
+      cloud: {
+        db: null,
+        api: null,
+        ready: false,
+        unsubs: [],
+        appCount: 0
+      }
+    };
+
+    /* =====================================================================
+       4. HELPERS & OFFICIAL LINKUP VECTOR ICON
+       ===================================================================== */
+    const $ = (id) => document.getElementById(id);
+
+    function renderLinkUpIcon(size, uid) {
+      const s = Number(size) || 32;
+      const p = uid || ("lu_" + Math.random().toString(36).slice(2, 6));
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 512 512" style="display:block;width:100%;height:100%;">
+        <defs>
+          <linearGradient id="${p}_bg" x1="6%" y1="4%" x2="94%" y2="96%">
+            <stop offset="0%" stop-color="#1B0D5C"/>
+            <stop offset="52%" stop-color="#163F9C"/>
+            <stop offset="100%" stop-color="#06BCD9"/>
+          </linearGradient>
+          <filter id="${p}_glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="10" result="b"/>
+            <feFlood flood-color="#7DF9FF" flood-opacity="0.54" result="c"/>
+            <feComposite in="c" in2="b" operator="in" result="g"/>
+            <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <linearGradient id="${p}_sh" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#163F9C" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="512" height="512" rx="115" fill="url(#${p}_bg)"/>
+        <g filter="url(#${p}_glow)">
+          <path d="M 244 196 C 228 166 196 150 162 156 C 110 165 78 214 88 266 C 98 318 148 350 200 340 C 234 333 255 305 262 252 C 269 199 294 166 336 158 C 388 148 432 188 432 246 C 432 302 388 342 336 342 C 318 342 302 337 288 329" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 284 314 C 296 322 306 332 306 346 L 296 382 C 295 386 299 389 303 387 L 352 356 C 362 350 366 338 358 328 Z" fill="#FFFFFF"/>
+          <path d="M 222 178 C 236 186 247 200 254 220" fill="none" stroke="url(#${p}_sh)" stroke-width="44" stroke-linecap="round"/>
+        </g>
+      </svg>`;
+    }
+
+    function installAppIcons() {
+      const topEl = $("topBrandIcon"), heroEl = $("authHeroIcon"), profEl = $("profBrandBadge");
+      if (topEl) topEl.innerHTML = renderLinkUpIcon(30, "top");
+      if (heroEl) heroEl.innerHTML = renderLinkUpIcon(78, "hero");
+      if (profEl) profEl.innerHTML = renderLinkUpIcon(22, "prof");
+      const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderLinkUpIcon(512, "fav"));
+      const fav = $("appFavicon");
+      if (fav) fav.href = svgUrl;
+      /* Generate 512x512 PNG for iOS apple-touch-icon */
+      try {
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement("canvas");
+          cv.width = 512; cv.height = 512;
+          cv.getContext("2d").drawImage(img, 0, 0, 512, 512);
+          const appleEl = $("appAppleIcon");
+          if (appleEl) appleEl.href = cv.toDataURL("image/png");
+        };
+        img.src = svgUrl;
+      } catch (e) {}
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function sanitizeDoc(obj) {
+      if (obj === null || typeof obj !== "object") return obj;
+      if (Array.isArray(obj)) return obj.map(sanitizeDoc).filter((v) => v !== undefined);
+      const out = {};
+      Object.keys(obj).forEach((k) => {
+        if (obj[k] !== undefined) out[k] = sanitizeDoc(obj[k]);
+      });
+      return out;
+    }
+    function makeUid() { return "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7); }
+    function cleanHandleBody(raw) { return String(raw || "").trim().replace(/^@+/, "").toLowerCase(); }
+    function validateHandle(raw) {
+      const body = cleanHandleBody(raw);
+      if (body.length < 2 || body.length > 24) return { ok: false, msg: "用戶 ID 必須為 2 至 24 個字元", handle: "" };
+      if (!/^[a-z0-9_.]+$/.test(body)) return { ok: false, msg: "只可使用英文字母 (a-z)、數字 (0-9)、底線 (_) 或點 (.)", handle: "" };
+      return { ok: true, msg: "", handle: "@" + body };
+    }
+    function normHandle(raw) { const v = validateHandle(raw); return v.ok ? v.handle : ""; }
+    function cidOf(a, b) { return [String(a || ""), String(b || "")].sort().join("__"); }
+
+    function findUserByHandle(handle) {
+      const h = normHandle(handle);
+      if (!h) return null;
+      const list = Object.values(S.users);
+      for (const u of list) { if (u && u.handle === h) return u; }
+      for (const u of S.saved) { if (u && u.handle === h) return u; }
+      return null;
+    }
+    function isHandleTaken(handle, excludeUid) {
+      const h = normHandle(handle);
+      if (!h) return false;
+      for (const u of Object.values(S.users)) {
+        if (u && u.handle === h && u.uid !== excludeUid) return true;
+      }
+      for (const u of S.saved) {
+        if (u && u.handle === h && u.uid !== excludeUid) return true;
+      }
+      return false;
+    }
+
+    function toast(msg) {
+      const el = $("toast"); if (!el) return;
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+    function copyText(txt, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast(msg || "已複製"); } catch (e) { toast("請手動複製"); }
+      document.body.removeChild(ta);
+    }
+    function compressImg(file, max, cb) {
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > max || h > max) {
+            if (w > h) { h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          cb(cv.toDataURL("image/jpeg", 0.7));
+        };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function liveUser(uOrUid) {
+      if (!uOrUid) return { uid: "", handle: "", displayName: "?", grad: GRADS[0], emoji: "", avatarImg: "" };
+      const uid = typeof uOrUid === "string" ? uOrUid : uOrUid.uid;
+      if (uid && S.users[uid]) return S.users[uid];
+      if (typeof uOrUid === "object") return uOrUid;
+      return { uid, handle: uid, displayName: uid, grad: GRADS[0], emoji: "", avatarImg: "" };
+    }
+    function avHtml(uOrUid, sz) {
+      const usr = liveUser(uOrUid);
+      const name = usr.displayName || "?";
+      const grad = usr.grad || GRADS[0];
+      const online = usr.lastSeen && (Date.now() - usr.lastSeen < 90000);
+      const inner = usr.avatarImg
+        ? `<img src="${esc(usr.avatarImg)}" alt="${esc(name)}" />`
+        : esc(usr.emoji || name.charAt(0).toUpperCase());
+      return `<div class="avatar" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * (usr.emoji ? 0.5 : 0.44))}px;background:${grad};">${inner}${online ? '<span class="dot-online"></span>' : ''}</div>`;
+    }
+    function fmtTime(ts) {
+      const d = new Date(ts || Date.now());
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function fmtDateKey(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function fmtDatePill(ts) {
+      const t = new Date(ts || Date.now()), n = new Date();
+      const diff = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / DAY_MS);
+      if (diff === 0) return "Today";
+      if (diff === 1) return "Yesterday";
+      return `${DAYS[t.getDay()]}, ${MONS[t.getMonth()]} ${t.getDate()}`;
+    }
+
+    /* Strict Chronological Comparator (ABBAAA guarantee) */
+    function cmpMsg(a, b) {
+      const ta = Number(a.ts || a.createdAt || 0), tb = Number(b.ts || b.createdAt || 0);
+      if (ta !== tb) return ta - tb;
+      const sa = Number(a.seq || 0), sb = Number(b.seq || 0);
+      if (sa !== sb) return sa - sb;
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    }
+    function mergeMsgs(cid, list) {
+      const map = {};
+      (S.msgs[cid] || []).forEach((m) => { if (m && m.id) map[m.id] = m; });
+      (list || []).forEach((m) => {
+        if (!m || !m.id) return;
+        map[m.id] = map[m.id]
+          ? Object.assign({}, map[m.id], m, { ts: map[m.id].ts || m.ts, seq: map[m.id].seq || m.seq })
+          : m;
+      });
+      const arr = Object.values(map).sort(cmpMsg);
+      S.msgs[cid] = arr;
+      arr.forEach((m) => {
+        if ((m.ts || 0) > (S.hlc[cid] || 0)) S.hlc[cid] = m.ts;
+        if ((m.seq || 0) > S.seq) S.seq = m.seq;
+      });
+    }
+
+    /* =====================================================================
+       5. NON-BLOCKING FIREBASE v11 ES MODULE CLOUD SYNC (Test Mode Ready)
+       ===================================================================== */
+    function getActiveFirebaseConfig() {
+      try {
+        const raw = lsGet(K.FB_CFG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
+      } catch (e) {}
+      return Object.assign({}, DEFAULT_FIREBASE_CONFIG);
+    }
+
+    function setSyncStatus(mode, label) {
+      const pill = $("syncBadge"), txt = $("syncText");
+      if (!pill || !txt) return;
+      pill.className = "status-pill " + mode;
+      txt.textContent = label;
+    }
+
+    function cloudSet(colName, docId, data) {
+      if (!S.cloud.ready || !S.cloud.db || !S.cloud.api || !docId) return;
+      try {
+        const { doc, setDoc } = S.cloud.api;
+        setDoc(doc(S.cloud.db, colName, String(docId)), sanitizeDoc(data), { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function cloudDelete(colName, docId) {
+      if (!S.cloud.ready || !S.cloud.db || !S.cloud.api || !docId) return;
+      try {
+        const { doc, deleteDoc } = S.cloud.api;
+        deleteDoc(doc(S.cloud.db, colName, String(docId))).catch(() => {});
+      } catch (e) {}
+    }
+
+    async function initCloudSync() {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        setSyncStatus("local", "本機模式");
+        return;
+      }
+      setSyncStatus("connecting", "連線中...");
+      /* Clean up previous listeners if reconnecting */
+      S.cloud.unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
+      S.cloud.unsubs = [];
+      S.cloud.ready = false;
+
+      try {
+        const [appMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
+        ]);
+
+        const appName = "linkup_" + (++S.cloud.appCount);
+        const app = appMod.initializeApp(cfg, appName);
+        const db = fsMod.getFirestore(app);
+        S.cloud.db = db;
+        S.cloud.api = fsMod;
+        S.cloud.ready = true;
+
+        const { collection, onSnapshot } = fsMod;
+        let connectedSignaled = false;
+        const markConnected = () => {
+          if (!connectedSignaled) {
+            connectedSignaled = true;
+            setSyncStatus("connected", "雲端已連線");
+            /* Push current user profile once upon first successful connection */
+            if (S.me && S.me.uid) cloudSet(COL.USERS, S.me.uid, Object.assign({}, liveUser(S.me), { lastSeen: Date.now() }));
+          }
+        };
+        const onSnapErr = () => {
+          if (!connectedSignaled) setSyncStatus("local", "本機模式");
+        };
+
+        /* 1. Users Listener (Read-only update) */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.USERS), (snap) => {
+          markConnected();
+          snap.forEach((d) => {
+            const u = d.data();
+            if (u && u.uid) {
+              S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
+              if (S.me && S.me.uid === u.uid) S.me = S.users[u.uid];
+            }
+          });
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 2. Friend Requests Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.REQS), (snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => { const r = d.data(); if (r && r.id) next[r.id] = r; });
+          S.reqs = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 3. Friendships Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.FRIENDS), (snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => { const f = d.data(); if (f && f.id) next[f.id] = f; });
+          S.friends = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 4. Messages Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.MSGS), (snap) => {
+          markConnected();
+          const byCid = {};
+          snap.forEach((d) => {
+            const m = d.data();
+            if (m && m.chatId && m.id) (byCid[m.chatId] = byCid[m.chatId] || []).push(m);
+          });
+          Object.keys(byCid).forEach((c) => mergeMsgs(c, byCid[c]));
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 5. Stories Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.STORIES), (snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => { const s = d.data(); if (s && s.id) next[s.id] = s; });
+          S.stories = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 6. Moments Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.MOMENTS), (snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => { const p = d.data(); if (p && p.id) next[p.id] = p; });
+          S.posts = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* 7. Threads Listener */
+        S.cloud.unsubs.push(onSnapshot(collection(db, COL.THREADS), (snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => { const t = d.data(); if (t && t.id) next[t.id] = t; });
+          S.threads = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, onSnapErr));
+
+        /* Fallback to local badge if Firestore hasn't responded in 6 seconds */
+        setTimeout(() => {
+          if (!connectedSignaled) setSyncStatus("local", "本機模式");
+        }, 6000);
+
+      } catch (err) {
+        S.cloud.ready = false;
+        setSyncStatus("local", "本機模式");
+      }
+    }
+
+    /* =====================================================================
+       6. LOCAL PERSISTENCE & CROSS-TAB SYNC (BroadcastChannel + storage)
+       ===================================================================== */
+    let bc = null;
+    try {
+      bc = new BroadcastChannel("linkup_rt_v8");
+      bc.onmessage = () => { loadWorld(); renderAll(); };
+    } catch (e) {}
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === K.WORLD || e.key === K.SAVED) { loadWorld(); renderAll(); }
+    });
+
+    function saveWorldLocalOnly() {
+      try {
+        lsSet(K.WORLD, JSON.stringify({
+          users: S.users, reqs: S.reqs, friends: S.friends,
+          msgs: S.msgs, posts: S.posts, stories: S.stories, threads: S.threads
+        }));
+      } catch (e) {}
+    }
+
+    function saveAll(broadcast) {
+      try {
+        PersistVault.saveSession(S.me, S.saved, S.keepIn);
+        saveWorldLocalOnly();
+        if (broadcast && bc) bc.postMessage(1);
+      } catch (e) {}
+    }
+
+    function loadWorld() {
+      S.keepIn = lsGet(K.KEEP) !== "0";
+      try { S.saved = JSON.parse(lsGet(K.SAVED) || "[]") || []; } catch (e) { S.saved = []; }
+      try {
+        const w = JSON.parse(lsGet(K.WORLD) || "{}");
+        if (w.users) S.users = Object.assign({}, S.users, w.users);
+        if (w.reqs && !Array.isArray(w.reqs)) S.reqs = Object.assign({}, S.reqs, w.reqs);
+        if (w.friends && !Array.isArray(w.friends)) S.friends = Object.assign({}, S.friends, w.friends);
+        if (w.posts && !Array.isArray(w.posts)) S.posts = Object.assign({}, S.posts, w.posts);
+        if (w.stories && !Array.isArray(w.stories)) S.stories = Object.assign({}, S.stories, w.stories);
+        if (w.threads && !Array.isArray(w.threads)) S.threads = Object.assign({}, S.threads, w.threads);
+        if (w.msgs) Object.keys(w.msgs).forEach((c) => mergeMsgs(c, w.msgs[c]));
+      } catch (e) {}
+      S.saved.forEach((u) => {
+        if (u && u.uid) S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
+      });
+    }
+
+    /* =====================================================================
+       7. INTERACTIVE 220x220 AVATAR CROPPER (Outputs 180x180 JPEG)
+       ===================================================================== */
+    const CROP = {
+      VIEW: 220, OUT: 180,
+      imgObj: null, baseScale: 1, zoom: 1, ox: 0, oy: 0,
+      pointers: new Map(), lastPinchDist: 0, lastX: 0, lastY: 0, onApply: null
+    };
+
+    function clampCrop() {
+      if (!CROP.imgObj) return;
+      const w = CROP.imgObj.naturalWidth * CROP.baseScale * CROP.zoom;
+      const h = CROP.imgObj.naturalHeight * CROP.baseScale * CROP.zoom;
+      const maxX = Math.max(0, (w - CROP.VIEW) / 2);
+      const maxY = Math.max(0, (h - CROP.VIEW) / 2);
+      CROP.ox = Math.max(-maxX, Math.min(maxX, CROP.ox));
+      CROP.oy = Math.max(-maxY, Math.min(maxY, CROP.oy));
+    }
+
+    function updateCropTransform() {
+      if (!CROP.imgObj) return;
+      clampCrop();
+      const s = CROP.baseScale * CROP.zoom;
+      const el = $("cropImg");
+      el.style.width = CROP.imgObj.naturalWidth + "px";
+      el.style.height = CROP.imgObj.naturalHeight + "px";
+      el.style.transform = `translate(-50%, -50%) translate(${CROP.ox.toFixed(2)}px, ${CROP.oy.toFixed(2)}px) scale(${s.toFixed(4)})`;
+      $("cropZoomSlider").value = CROP.zoom.toFixed(2);
+      $("cropZoomVal").textContent = "縮放：" + CROP.zoom.toFixed(2) + "x";
+    }
+
+    function openAvatarCropper(srcDataUrl, onApplyCb) {
+      const img = new Image();
+      img.onload = () => {
+        CROP.imgObj = img;
+        CROP.baseScale = Math.max(CROP.VIEW / img.naturalWidth, CROP.VIEW / img.naturalHeight);
+        CROP.zoom = 1; CROP.ox = 0; CROP.oy = 0;
+        CROP.pointers.clear(); CROP.lastPinchDist = 0;
+        CROP.onApply = onApplyCb;
+        $("cropImg").src = srcDataUrl;
+        updateCropTransform();
+        $("modalCropper").classList.add("open");
+      };
+      img.src = srcDataUrl;
+    }
+
+    function applyAvatarCrop() {
+      if (!CROP.imgObj) return;
+      const cv = document.createElement("canvas");
+      cv.width = CROP.OUT; cv.height = CROP.OUT;
+      const ctx = cv.getContext("2d");
+      const ratio = CROP.OUT / CROP.VIEW;
+      const s = CROP.baseScale * CROP.zoom * ratio;
+      const drawW = CROP.imgObj.naturalWidth * s;
+      const drawH = CROP.imgObj.naturalHeight * s;
+      const cx = CROP.OUT / 2 + CROP.ox * ratio;
+      const cy = CROP.OUT / 2 + CROP.oy * ratio;
+      ctx.fillStyle = "#0F172A";
+      ctx.fillRect(0, 0, CROP.OUT, CROP.OUT);
+      ctx.drawImage(CROP.imgObj, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+      const outUrl = cv.toDataURL("image/jpeg", 0.78);
+      $("modalCropper").classList.remove("open");
+      if (typeof CROP.onApply === "function") CROP.onApply(outUrl);
+    }
+
+    function readRawFile(file, cb) {
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (e) => cb(e.target.result);
+      r.readAsDataURL(file);
+    }
+
+    function bindCropperEvents() {
+      const stage = $("cropStage");
+      stage.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stage.setPointerCapture(e.pointerId);
+        CROP.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (CROP.pointers.size === 1) {
+          CROP.lastX = e.clientX; CROP.lastY = e.clientY;
+        } else if (CROP.pointers.size === 2) {
+          const pts = Array.from(CROP.pointers.values());
+          CROP.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (!CROP.pointers.has(e.pointerId)) return;
+        e.preventDefault();
+        CROP.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (CROP.pointers.size === 1) {
+          CROP.ox += (e.clientX - CROP.lastX);
+          CROP.oy += (e.clientY - CROP.lastY);
+          CROP.lastX = e.clientX; CROP.lastY = e.clientY;
+          updateCropTransform();
+        } else if (CROP.pointers.size === 2) {
+          const pts = Array.from(CROP.pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (CROP.lastPinchDist > 0) {
+            CROP.zoom = Math.max(1, Math.min(3, CROP.zoom * (dist / CROP.lastPinchDist)));
+            updateCropTransform();
+          }
+          CROP.lastPinchDist = dist;
+        }
+      });
+      const endPtr = (e) => {
+        CROP.pointers.delete(e.pointerId);
+        if (CROP.pointers.size === 1) {
+          const pt = Array.from(CROP.pointers.values())[0];
+          CROP.lastX = pt.x; CROP.lastY = pt.y;
+        }
+        if (CROP.pointers.size < 2) CROP.lastPinchDist = 0;
+      };
+      stage.addEventListener("pointerup", endPtr);
+      stage.addEventListener("pointercancel", endPtr);
+
+      $("cropZoomSlider").addEventListener("input", (e) => {
+        CROP.zoom = Math.max(1, Math.min(3, parseFloat(e.target.value) || 1));
+        updateCropTransform();
+      });
+      $("btnCropZoomOut").addEventListener("click", () => { CROP.zoom = Math.max(1, +(CROP.zoom - 0.15).toFixed(2)); updateCropTransform(); });
+      $("btnCropZoomIn").addEventListener("click", () => { CROP.zoom = Math.min(3, +(CROP.zoom + 0.15).toFixed(2)); updateCropTransform(); });
+      $("btnCropReset").addEventListener("click", () => { CROP.zoom = 1; CROP.ox = 0; CROP.oy = 0; updateCropTransform(); });
+      $("btnCancelCrop").addEventListener("click", () => $("modalCropper").classList.remove("open"));
+      $("btnCancelCrop2").addEventListener("click", () => $("modalCropper").classList.remove("open"));
+      $("btnApplyCrop").addEventListener("click", applyAvatarCrop);
+    }
+
+    /* =====================================================================
+       8. AUTH FLOW (Instant Optimistic Transition + Multi-Device Support)
+       ===================================================================== */
+    function showAuthError(text, isOk, showRegBtn) {
+      const el = $("authError");
+      if (!text) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      el.className = "auth-err" + (isOk ? " ok" : "");
+      el.innerHTML = esc(text) + (showRegBtn ? ' <button type="button" id="btnQuickSwitchReg" class="btn btn-primary btn-sm" style="margin-left:6px;padding:4px 9px;">前往註冊</button>' : "");
+      if (showRegBtn) {
+        const b = $("btnQuickSwitchReg");
+        if (b) b.addEventListener("click", () => setAuthMode("register"));
+      }
+    }
+
+    function setAuthMode(mode) {
+      showAuthError("");
+      const isLogin = mode === "login";
+      $("btnTabLogin").classList.toggle("active", isLogin);
+      $("btnTabRegister").classList.toggle("active", !isLogin);
+      $("loginPanel").classList.toggle("hidden", !isLogin);
+      $("registerPanel").classList.toggle("hidden", isLogin);
+      if (!isLogin) renderRegAvPrev();
+    }
+
+    function renderRegAvPrev() {
+      const name = ($("regName").value || "L").trim() || "L";
+      $("regAvPrev").innerHTML = avHtml({ displayName: name, grad: S.regDraft.grad, avatarImg: S.regDraft.avatarImg }, 48);
+      $("btnRegClrImg").classList.toggle("hidden", !S.regDraft.avatarImg);
+      $("btnRegReposition").classList.toggle("hidden", !(S.regDraft.rawImg || S.regDraft.avatarImg));
+    }
+
+    function syncKeepToggles() {
+      $("keepLoginA").checked = S.keepIn;
+      $("keepLoginB").checked = S.keepIn;
+      $("keepLoginProf").checked = S.keepIn;
+    }
+
+    function renderSavedAccounts() {
+      const box = $("savedAccBox"), list = $("savedAccList");
+      if (!S.saved.length) { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      list.innerHTML = S.saved.map((u) => {
+        const live = liveUser(u);
+        return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;gap:8px;">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">${avHtml(live, 34)}
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;">${esc(live.displayName)}</div>
+              <div style="font-size:11.5px;color:var(--blue);font-weight:700;">${esc(live.handle)}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-quick-login="${esc(live.uid)}">一鍵登入</button>
+        </div>`;
+      }).join("");
+    }
+
+    function enterApp(user) {
+      if (!user.uid) user.uid = makeUid();
+      const merged = Object.assign({}, S.users[user.uid] || {}, user, { lastSeen: Date.now() });
+      S.me = merged;
+      S.users[merged.uid] = merged;
+      const idx = S.saved.findIndex((a) => a.uid === merged.uid);
+      if (idx >= 0) S.saved[idx] = merged; else S.saved.push(merged);
+      saveAll(true);
+
+      $("authScreen").classList.add("hidden");
+      $("mainShell").classList.remove("hidden");
+      $("bottomDock").classList.remove("hidden");
+      $("bottomDock").classList.remove("dock-hide");
+      switchTab(S.tab || 0);
+
+      cloudSet(COL.USERS, merged.uid, merged);
+    }
+
+    function showAuth() {
+      $("authScreen").classList.remove("hidden");
+      $("mainShell").classList.add("hidden");
+      $("bottomDock").classList.add("dock-hide");
+      $("bottomDock").classList.add("hidden");
+      $("hdrSub").textContent = "歡迎使用 LinkUp";
+      syncKeepToggles();
+      renderSavedAccounts();
+    }
+
+    function handleRegister() {
+      try {
+        showAuthError("");
+        const name = $("regName").value.trim();
+        const vh = validateHandle($("regHandle").value);
+        const pass = $("regPass").value.trim();
+        const bio = $("regBio").value.trim();
+        if (!name) return showAuthError("請輸入顯示名稱");
+        if (!vh.ok) return showAuthError(vh.msg);
+        if (isHandleTaken(vh.handle, "")) return showAuthError("此用戶 ID 已被註冊，請改用其他 ID 或直接登入");
+
+        const newUser = {
+          uid: makeUid(),
+          handle: vh.handle,
+          displayName: name,
+          password: pass,
+          bio: bio || "你好！我已加入 LinkUp",
+          grad: S.regDraft.grad || GRADS[0],
+          emoji: "",
+          avatarImg: S.regDraft.avatarImg || "",
+          lastSeen: Date.now(),
+          createdAt: Date.now()
+        };
+        S.regDraft = { grad: GRADS[0], avatarImg: "", rawImg: "" };
+        S.keepIn = $("keepLoginB").checked;
+        syncKeepToggles();
+        enterApp(newUser);
+        toast("註冊成功，歡迎加入 LinkUp！");
+      } catch (e) {
+        showAuthError("註冊時發生錯誤，請重試");
+      }
+    }
+
+    async function handleLogin() {
+      try {
+        showAuthError("");
+        const vh = validateHandle($("loginHandle").value);
+        const pass = $("loginPass").value.trim();
+        if (!vh.ok) return showAuthError("請輸入有效的用戶 ID（例如 @elton_hk）");
+
+        let found = findUserByHandle(vh.handle);
+        /* If not yet in local cache and cloud is active, perform a quick non-blocking cloud fetch */
+        if (!found && S.cloud.ready && S.cloud.db && S.cloud.api) {
+          try {
+            const { collection, getDocs } = S.cloud.api;
+            const snap = await Promise.race([
+              getDocs(collection(S.cloud.db, COL.USERS)),
+              new Promise((_, rej) => setTimeout(rej, 2500))
+            ]);
+            snap.forEach((d) => {
+              const u = d.data();
+              if (u && u.uid) S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
+            });
+            found = findUserByHandle(vh.handle);
+          } catch (e) {}
+        }
+
+        if (found) {
+          if (found.password && found.password !== pass) {
+            return showAuthError("密碼或 PIN 不正確");
+          }
+          S.keepIn = $("keepLoginA").checked;
+          syncKeepToggles();
+          enterApp(found);
+          toast("歡迎回來，" + found.displayName);
+          return;
+        }
+        showAuthError(`找不到此帳號 ${vh.handle}。`, false, true);
+      } catch (e) {
+        showAuthError("登入時發生錯誤，請重試");
+      }
+    }
+
+    /* =====================================================================
+       9. NAVIGATION & BADGES
+       ===================================================================== */
+    function updateBadges() {
+      if (!S.me) return;
+      let unread = 0;
+      Object.values(S.msgs).forEach((arr) => {
+        (arr || []).forEach((m) => { if (m.to === S.me.uid && !m.read) unread++; });
+      });
+      const bcEl = $("badgeChat");
+      if (bcEl) {
+        bcEl.textContent = unread > 99 ? "99+" : String(unread);
+        bcEl.classList.toggle("hidden", unread === 0);
+      }
+      const inc = Object.values(S.reqs).filter((r) => r.to === S.me.uid && r.status === "pending").length;
+      const bfEl = $("badgeFriend");
+      if (bfEl) {
+        bfEl.textContent = inc > 99 ? "99+" : String(inc);
+        bfEl.classList.toggle("hidden", inc === 0);
+      }
+    }
+
+    function switchTab(i) {
+      S.tab = Number(i) || 0;
+      $("hdrSub").textContent = SUBS[S.tab];
+      $("dockPill").style.transform = `translateX(${S.tab * 100}%)`;
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.getAttribute("data-tab")) === S.tab);
+      });
+      for (let k = 0; k < 5; k++) $("tab" + k).classList.toggle("active", k === S.tab);
+      renderAll();
+    }
+
+    /* =====================================================================
+       10. FRIENDS SYSTEM (Firestore linkup_requests + linkup_friendships)
+       ===================================================================== */
+    function myFriends() {
+      if (!S.me) return [];
+      const set = new Set();
+      Object.values(S.friends).forEach((f) => {
+        if (f && Array.isArray(f.users) && f.users.includes(S.me.uid)) {
+          f.users.forEach((uid) => { if (uid !== S.me.uid) set.add(uid); });
+        }
+      });
+      Object.values(S.reqs).forEach((r) => {
+        if (r && r.status === "accepted") {
+          if (r.from === S.me.uid) set.add(r.to);
+          if (r.to === S.me.uid) set.add(r.from);
+        }
+      });
+      set.delete(S.me.uid);
+      return Array.from(set);
+    }
+
+    function relOf(uid) {
+      if (myFriends().includes(uid)) return "friend";
+      const reqList = Object.values(S.reqs);
+      if (reqList.some((r) => r.from === S.me.uid && r.to === uid && r.status === "pending")) return "out";
+      if (reqList.some((r) => r.from === uid && r.to === S.me.uid && r.status === "pending")) return "in";
+      return "none";
+    }
+
+    function userRowHtml(u) {
+      const usr = liveUser(u);
+      const rel = relOf(usr.uid);
+      let act = "";
+      if (rel === "friend") {
+        act = `<div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-primary btn-sm" data-open-chat="${esc(usr.uid)}">💬</button>
+          <button type="button" class="btn btn-glass btn-sm" data-unfriend="${esc(usr.uid)}" title="解除好友">✕</button>
+        </div>`;
+      } else if (rel === "out") {
+        act = `<button type="button" class="btn btn-glass btn-sm" data-cancel-req="${esc(usr.uid)}">取消邀請</button>`;
+      } else if (rel === "in") {
+        act = `<button type="button" class="btn btn-green btn-sm" data-accept-req="${esc(usr.uid)}">接受</button>`;
+      } else {
+        act = `<button type="button" class="btn btn-primary btn-sm" data-add-req="${esc(usr.uid)}">＋ 加好友</button>`;
+      }
+      return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;margin-bottom:8px;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">${avHtml(usr, 42)}
+          <div style="min-width:0;">
+            <div style="font-size:14.5px;font-weight:800;">${esc(usr.displayName)}</div>
+            <div style="font-size:12px;color:var(--blue);font-weight:700;word-break:break-all;">${esc(usr.handle)}</div>
+          </div>
+        </div>${act}
+      </div>`;
+    }
+
+    function renderFriends() {
+      if (!S.me) return;
+      const me = liveUser(S.me);
+      $("fcAvatar").innerHTML = avHtml(me, 46);
+      $("fcName").textContent = me.displayName;
+      $("fcHandle").textContent = me.handle;
+
+      const q = ($("friendSearch").value || "").trim().toLowerCase();
+      $("btnClrFriendSearch").classList.toggle("show", q.length > 0);
+      const others = Object.values(S.users).filter((u) => u && u.uid && u.uid !== S.me.uid);
+
+      $("friendSearchRes").innerHTML = q ? (
+        '<div class="sub-lbl">搜尋結果</div>' +
+        (others.filter((u) =>
+          (u.handle || "").toLowerCase().includes(q) || (u.displayName || "").toLowerCase().includes(q)
+        ).map(userRowHtml).join("") || '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">找不到符合的用戶</div>')
+      ) : "";
+
+      const inc = Object.values(S.reqs).filter((r) => r.to === S.me.uid && r.status === "pending");
+      $("incomingReqs").innerHTML = inc.length ? '<div class="sub-lbl">收到的好友邀請</div>' + inc.map((r) => {
+        const u = liveUser(r.from);
+        return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">${avHtml(u, 40)}
+            <div><div style="font-weight:800;">${esc(u.displayName)}</div><div style="font-size:12px;color:var(--blue);">${esc(u.handle)}</div></div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-green btn-sm" data-accept-req="${esc(u.uid)}">接受</button>
+            <button type="button" class="btn btn-glass btn-sm" data-decline-req="${esc(u.uid)}">拒絕</button>
+          </div>
+        </div>`;
+      }).join("") : "";
+
+      const out = Object.values(S.reqs).filter((r) => r.from === S.me.uid && r.status === "pending");
+      $("outgoingReqs").innerHTML = out.length ? '<div class="sub-lbl">已發出的邀請</div>' + out.map((r) => userRowHtml(liveUser(r.to))).join("") : "";
+
+      const fr = myFriends();
+      $("friendsCount").textContent = fr.length + " 位好友";
+      $("myFriendsList").innerHTML = fr.length
+        ? fr.map((uid) => userRowHtml(liveUser(uid))).join("")
+        : '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">暫未有好友，複製你的 @帳號ID 邀請朋友加入吧！</div>';
+
+      $("allUsersList").innerHTML = others.length
+        ? others.map(userRowHtml).join("")
+        : '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">暫時未有其他已註冊用戶</div>';
+    }
+
+    /* =====================================================================
+       11. CHATS, STRICT CHRONOLOGICAL ABBAAA & DAILY DATE PILLS
+       ===================================================================== */
+    function renderChats() {
+      if (!S.me) return;
+      const q = ($("chatSearch").value || "").trim().toLowerCase();
+      const peers = new Set(myFriends());
+      Object.values(S.msgs).forEach((arr) => {
+        (arr || []).forEach((m) => {
+          if (m.from === S.me.uid && m.to) peers.add(m.to);
+          if (m.to === S.me.uid && m.from) peers.add(m.from);
+        });
+      });
+
+      const list = Array.from(peers).map((puid) => {
+        const cid = cidOf(S.me.uid, puid);
+        const arr = (S.msgs[cid] || []).slice().sort(cmpMsg);
+        const last = arr[arr.length - 1] || null;
+        const unread = arr.filter((m) => m.to === S.me.uid && !m.read).length;
+        return { u: liveUser(puid), last, ts: last ? (last.ts || 0) : 0, unread };
+      }).filter((c) =>
+        !q || (c.u.displayName || "").toLowerCase().includes(q) || (c.u.handle || "").toLowerCase().includes(q)
+      ).sort((a, b) => b.ts - a.ts);
+
+      $("chatList").innerHTML = list.length ? list.map((c) => {
+        const prev = c.last ? (c.last.text || (c.last.img ? "📷 [圖片]" : "✨ [動態]")) : "點擊開始對話";
+        return `<div class="card" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:9px;cursor:pointer;" data-open-chat="${esc(c.u.uid)}">
+          ${avHtml(c.u, 46)}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+              <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.u.displayName)}</strong>
+              <span style="font-size:11px;color:var(--mut);flex-shrink:0;">${c.ts ? fmtTime(c.ts) : ""}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;gap:8px;">
+              <span style="font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(prev)}</span>
+              ${c.unread ? `<span style="min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--blue);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${c.unread}</span>` : ""}
+            </div>
+          </div>
+        </div>`;
+      }).join("") : '<div class="card" style="padding:22px;text-align:center;font-size:13.5px;color:var(--sub);">暫未有對話，按右上角「＋ 加好友」開始聊天！</div>';
+    }
+
+    function markActiveChatRead() {
+      if (!S.chatId || !S.me) return;
+      let changed = false;
+      (S.msgs[S.chatId] || []).forEach((m) => {
+        if (m.to === S.me.uid && !m.read && !S.markedRead.has(m.id)) {
+          m.read = true;
+          S.markedRead.add(m.id);
+          changed = true;
+          cloudSet(COL.MSGS, m.id, { read: true });
+        }
+      });
+      if (changed) saveAll(true);
+    }
+
+    function openChat(peerUid) {
+      if (!S.me || !peerUid || peerUid === S.me.uid) return;
+      S.peerUid = peerUid;
+      S.chatId = cidOf(S.me.uid, peerUid);
+      S.quote = null; S.chatImg = "";
+      $("chatQuoteBar").classList.add("hidden");
+      $("chatImgBar").classList.add("hidden");
+      markActiveChatRead();
+      $("chatScreen").classList.add("open");
+      $("bottomDock").classList.add("dock-hide");
+      renderChatMsgs();
+      updateBadges();
+    }
+
+    function visCardHtml(mid, p) {
+      S.prevMap[mid] = p;
+      if (p.kind === "moment") {
+        return `<div class="vis-card moment" data-open-prev="${esc(mid)}">
+          ${p.img ? `<img src="${esc(p.img)}" style="aspect-ratio:4/3;" />` : ""}
+          ${p.text ? `<div style="padding:7px 9px;font-size:12px;font-weight:600;">${esc(p.text)}</div>` : ""}
+        </div>`;
+      }
+      return `<div class="vis-card story" style="background:${p.grad || GRADS[0]};" data-open-prev="${esc(mid)}">
+        ${p.img ? `<img src="${esc(p.img)}" style="position:absolute;inset:0;" />` : ""}
+        <div style="position:relative;z-index:2;padding:8px;font-size:11.5px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.5);">${esc(p.text || "")}</div>
+      </div>`;
+    }
+
+    function renderChatMsgs() {
+      if (!S.chatId || !S.me) return;
+      markActiveChatRead();
+      const u = liveUser(S.peerUid);
+      $("chatPeerAv").innerHTML = avHtml(u, 38);
+      $("chatPeerName").textContent = u.displayName;
+      const isTyping = u.typingTo === S.me.uid && u.typingAt && (Date.now() - u.typingAt < 5000);
+      const isOnline = u.lastSeen && (Date.now() - u.lastSeen < 90000);
+      $("chatPeerSub").textContent = isTyping ? "正在輸入中..." : (isOnline ? `● 線上 · ${u.handle}` : u.handle);
+
+      const arr = (S.msgs[S.chatId] || []).slice().sort(cmpMsg);
+      const box = $("chatMsgs");
+      if (!arr.length) {
+        box.innerHTML = '<div style="margin:auto;padding:18px;border-radius:16px;background:var(--card);font-size:13px;color:var(--sub);">打聲招呼開始對話吧 👋</div>';
+        return;
+      }
+
+      let lastDay = null;
+      const html = [];
+      for (let i = 0; i < arr.length; i++) {
+        const m = arr[i];
+        const dKey = fmtDateKey(m.ts);
+        const newDay = dKey !== lastDay;
+        if (newDay) {
+          lastDay = dKey;
+          html.push(`<div class="date-row"><span class="date-pill">${esc(fmtDatePill(m.ts))}</span></div>`);
+        }
+        const sent = m.from === S.me.uid;
+        const samePrev = !newDay && i > 0 && arr[i - 1].from === m.from;
+        html.push(
+          `<div class="msg-row ${sent ? "sent" : "recv"}${samePrev ? " seq" : ""}">
+            <div class="bubble">
+              ${m.preview ? visCardHtml(m.id, m.preview) : ""}
+              ${m.quote ? `<div style="padding:5px 8px;margin-bottom:6px;border-radius:9px;background:rgba(15,23,42,.16);border-left:3px solid #fff;font-size:12px;">${esc(m.quote)}</div>` : ""}
+              ${m.text ? `<div>${esc(m.text).replace(/\n/g, "<br/>")}</div>` : ""}
+              ${m.img ? `<img src="${esc(m.img)}" style="max-width:210px;border-radius:12px;margin-top:6px;display:block;" />` : ""}
+            </div>
+            <div class="msg-meta">
+              <span>${fmtTime(m.ts)}</span>
+              ${sent ? `<span>${m.read ? "✓✓" : "✓"}</span>` : ""}
+              <button type="button" style="border:none;background:none;color:var(--blue);font-size:11px;font-weight:700;padding:0;" data-quote="${esc(m.text || "[圖片]")}">回覆</button>
+            </div>
+          </div>`
+        );
+      }
+      box.innerHTML = html.join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMsg(textOverride, previewObj, targetPeerUid) {
+      const peer = targetPeerUid || S.peerUid;
+      if (!S.me || !peer) return;
+      const cid = cidOf(S.me.uid, peer);
+      const txt = typeof textOverride === "string" ? textOverride.trim() : $("chatInput").value.trim();
+      const img = typeof textOverride === "string" ? "" : S.chatImg;
+      if (!txt && !img && !previewObj) return;
+
+      /* Per-Chat Hybrid Logical Clock (guarantees strict ABBAAA chronological order) */
+      const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
+      S.hlc[cid] = ts;
+      const seq = ++S.seq;
+      const m = {
+        id: `m_${ts}_${seq}_${Math.random().toString(36).slice(2, 6)}`,
+        chatId: cid,
+        from: S.me.uid,
+        to: peer,
+        text: txt,
+        img: img,
+        preview: previewObj || null,
+        quote: (!previewObj && S.quote) ? S.quote : null,
+        read: false,
+        ts: ts,
+        seq: seq
+      };
+
+      if (typeof textOverride !== "string") {
+        $("chatInput").value = ""; S.quote = null; S.chatImg = "";
+        $("chatQuoteBar").classList.add("hidden");
+        $("chatImgBar").classList.add("hidden");
+        cloudSet(COL.USERS, S.me.uid, { typingTo: "", typingAt: 0, lastSeen: Date.now() });
+      }
+      mergeMsgs(cid, [m]);
+      saveAll(true);
+      cloudSet(COL.MSGS, m.id, m);
+      if (S.chatId === cid) renderChatMsgs();
+    }
+
+    /* =====================================================================
+       12. STORIES & MOMENTS (動態 + 永久個人限時動態典藏)
+       ===================================================================== */
+    function isLive24(s) { return (Date.now() - (s.createdAt || 0)) <= DAY_MS; }
+    function myStories() {
+      return Object.values(S.stories)
+        .filter((s) => s && s.authorUid === S.me.uid)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function renderFeed() {
+      if (!S.me) return;
+      const mine = myStories();
+      $("btnOpenMyStories").textContent = `🗂️ 我的限時動態 (${mine.length})`;
+
+      const addHtml = `<button type="button" class="story-btn" data-act="new-story">
+        <div class="story-ring add"><div class="avatar" style="width:50px;height:50px;font-size:22px;background:var(--inp);color:var(--blue);">＋</div></div>
+        <span style="font-size:11.5px;font-weight:700;">發佈</span>
+      </button>`;
+
+      const myRing = mine.length ? `<button type="button" class="story-btn" data-play-mine="0">
+        <div class="story-ring${mine.some(isLive24) ? "" : " arch"}">${avHtml(S.me, 50)}
+          <span style="position:absolute;bottom:-2px;right:-2px;min-width:19px;height:19px;border-radius:999px;background:var(--blue);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--solid);">${mine.length}</span>
+        </div>
+        <span style="font-size:11.5px;font-weight:700;">我的動態</span>
+      </button>` : "";
+
+      const seen = {};
+      let otherRings = "";
+      Object.values(S.stories)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .forEach((s) => {
+          if (s && s.authorUid !== S.me.uid && isLive24(s) && !seen[s.authorUid]) {
+            seen[s.authorUid] = true;
+            const u = liveUser(s.authorUid);
+            otherRings += `<button type="button" class="story-btn" data-play-user="${esc(s.authorUid)}">
+              <div class="story-ring">${avHtml(u, 50)}</div>
+              <span style="font-size:11.5px;font-weight:700;">${esc(u.displayName)}</span>
+            </button>`;
+          }
+        });
+      $("storiesRail").innerHTML = addHtml + myRing + otherRings;
+
+      const posts = Object.values(S.posts).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      $("feedList").innerHTML = posts.length ? posts.map((p) => {
+        const u = liveUser(p.authorUid);
+        const likes = Array.isArray(p.likes) ? p.likes : [];
+        const liked = likes.includes(S.me.uid);
+        const cmts = Array.isArray(p.comments) ? p.comments : [];
+        return `<article class="card" style="padding:14px;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">${avHtml(u, 36)}
+            <div>
+              <div style="font-size:14.5px;font-weight:800;">${esc(u.displayName)} <span style="font-size:11.5px;color:var(--mut);">${esc(u.handle)}</span></div>
+              <div style="font-size:11px;color:var(--sub);">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+            </div>
+          </div>
+          ${p.img ? `<div class="post-media" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
+          <p style="margin:9px 0 0;font-size:14.5px;line-height:1.5;">${esc(p.caption)}</p>
+          <div style="display:flex;gap:7px;margin-top:10px;padding-top:8px;border-top:1px solid var(--bdr);">
+            <button type="button" class="btn btn-glass btn-sm" data-like-post="${esc(p.id)}">${liked ? "❤️" : "🤍"} ${likes.length}</button>
+            ${p.authorUid !== S.me.uid ? `<button type="button" class="btn btn-glass btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+          </div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            ${cmts.map((c) => `<div style="font-size:12.5px;"><strong>${esc(liveUser(c.authorUid).displayName)}：</strong><span style="color:var(--sub);">${esc(c.text)}</span></div>`).join("")}
+            <div style="display:flex;gap:6px;margin-top:4px;">
+              <input type="text" id="pc_${esc(p.id)}" class="inp" style="padding:7px 10px;" placeholder="留言..." />
+              <button type="button" class="btn btn-primary btn-sm" data-cmt-post="${esc(p.id)}">留言</button>
+            </div>
+          </div>
+        </article>`;
+      }).join("") : '<div class="card" style="padding:20px;text-align:center;font-size:13px;color:var(--sub);">暫未有動態貼文，按右上角「＋ 發佈動態」分享吧！</div>';
+    }
+
+    function renderMyStoriesGrid() {
+      const mine = myStories();
+      $("myStoriesGrid").innerHTML = mine.length ? '<div class="story-grid">' + mine.map((s, idx) => {
+        const live = isLive24(s);
+        return `<div class="story-card" style="background:${s.grad || GRADS[0]};" data-play-mine="${idx}">
+          ${s.img ? `<img src="${esc(s.img)}" class="bg" alt="" />` : ""}<div class="story-scrim"></div>
+          <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;">
+            <span class="story-tag ${live ? "live" : "arch"}">${live ? "● 顯示中" : "📦 已典藏"}</span>
+            <button type="button" style="width:25px;height:25px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:12px;" data-del-story="${esc(s.id)}">🗑️</button>
+          </div>
+          <div style="position:relative;z-index:2;font-size:12.5px;font-weight:800;text-align:center;">${esc(s.text)}</div>
+          <div style="position:relative;z-index:2;font-size:10.5px;text-align:center;opacity:.9;">${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}</div>
+        </div>`;
+      }).join("") + '</div>' : '<div style="padding:20px;text-align:center;color:var(--sub);font-size:13px;">暫未有限時動態記錄</div>';
+    }
+
+    function openSV(queue, idx) {
+      if (!queue.length) return;
+      S.svQueue = queue; S.svIdx = idx || 0;
+      $("svScreen").classList.add("open");
+      $("bottomDock").classList.add("dock-hide");
+      renderSV();
+    }
+
+    function renderSV() {
+      const s = S.svQueue[S.svIdx];
+      if (!s) {
+        $("svScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+        return;
+      }
+      const u = liveUser(s.authorUid);
+      $("svAuthor").textContent = `${u.displayName} ${u.handle}`;
+      $("svTime").textContent = `${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}`;
+      $("svStage").style.background = s.grad || GRADS[0];
+      $("svCaption").textContent = s.text || "";
+      if (s.img) { $("svImg").src = s.img; $("svImg").classList.remove("hidden"); }
+      else $("svImg").classList.add("hidden");
+      $("svReplyRow").classList.toggle("hidden", s.authorUid === S.me.uid);
+    }
+
+    /* =====================================================================
+       13. THREADS WITH REAL-TIME SEARCH & KEYWORD HIGHLIGHTING (串文)
+       ===================================================================== */
+    function hlText(raw, q) {
+      const str = String(raw || "");
+      const rx = q
+        ? new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|#[\\w\\u4e00-\\u9fa5]+)`, "gi")
+        : /(#[\w\u4e00-\u9fa5]+)/g;
+      return str.split(rx).map((part) => {
+        if (!part) return "";
+        if (q && part.toLowerCase() === q.toLowerCase()) return `<mark class="hl">${esc(part)}</mark>`;
+        if (part.charAt(0) === "#") return `<span class="htag" data-tag="${esc(part)}">${esc(part)}</span>`;
+        return esc(part);
+      }).join("").replace(/\n/g, "<br/>");
+    }
+
+    function renderThreads() {
+      if (!S.me) return;
+      const all = Object.values(S.threads).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const q = ($("threadSearch").value || "").trim();
+      $("btnClrThreadSearch").classList.toggle("show", q.length > 0);
+      $("threadsCount").textContent = all.length + " 則";
+
+      $("threadTopicsRail").innerHTML = TOPICS.map((tp) =>
+        `<button type="button" class="pill${S.topicFilter === tp ? " active" : ""}" data-topic="${esc(tp)}">${esc(tp)}</button>`
+      ).join("");
+
+      const tagSet = new Set();
+      all.forEach((t) => {
+        const m = String(t.text || "").match(/#[\w\u4e00-\u9fa5]+/g);
+        if (m) m.forEach((x) => tagSet.add(x));
+      });
+      $("threadTagsRail").innerHTML = Array.from(tagSet).map((tg) =>
+        `<button type="button" class="pill${q.toLowerCase() === tg.toLowerCase() ? " active" : ""}" data-tag="${esc(tg)}">${esc(tg)}</button>`
+      ).join("");
+
+      const qL = q.toLowerCase();
+      const list = all.filter((t) => {
+        if (S.topicFilter !== "全部" && (t.topic || "日常") !== S.topicFilter) return false;
+        if (!qL) return true;
+        const u = liveUser(t.authorUid);
+        return (t.text || "").toLowerCase().includes(qL) ||
+          (t.topic || "").toLowerCase().includes(qL) ||
+          (u.displayName || "").toLowerCase().includes(qL) ||
+          (u.handle || "").toLowerCase().includes(qL) ||
+          (t.replies || []).some((r) => (r.text || "").toLowerCase().includes(qL));
+      });
+
+      $("threadsList").innerHTML = list.length ? list.map((t) => {
+        const u = liveUser(t.authorUid);
+        const likes = Array.isArray(t.likes) ? t.likes : [];
+        const reps = Array.isArray(t.reposts) ? t.reposts : [];
+        const replies = Array.isArray(t.replies) ? t.replies : [];
+        return `<article class="card" style="padding:14px;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">${avHtml(u, 36)}
+              <div>
+                <div style="font-size:14px;font-weight:800;">${esc(u.displayName)} <span style="font-size:11.5px;color:var(--mut);">${esc(u.handle)}</span></div>
+                <div style="font-size:11px;color:var(--sub);">${fmtTime(t.createdAt)}</div>
+              </div>
+            </div>
+            <span class="pill" style="padding:3px 9px;font-size:11px;">${esc(t.topic || "日常")}</span>
+          </div>
+          <p style="margin:9px 0 0;font-size:14.5px;line-height:1.5;">${hlText(t.text, q)}</p>
+          <div style="display:flex;gap:7px;margin-top:10px;padding-top:8px;border-top:1px solid var(--bdr);">
+            <button type="button" class="btn btn-glass btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.uid) ? "❤️" : "🤍"} ${likes.length}</button>
+            <button type="button" class="btn btn-glass btn-sm" data-rep-th="${esc(t.id)}">${reps.includes(S.me.uid) ? "🔁 已轉發" : "🔁"} ${reps.length}</button>
+          </div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            ${replies.map((r) => `<div style="font-size:12.5px;padding:5px 9px;border-radius:10px;background:var(--inp);"><strong>${esc(liveUser(r.authorUid).displayName)}：</strong>${hlText(r.text, q)}</div>`).join("")}
+            <div style="display:flex;gap:6px;margin-top:4px;">
+              <input type="text" id="tr_${esc(t.id)}" class="inp" style="padding:7px 10px;" placeholder="回覆串文..." />
+              <button type="button" class="btn btn-primary btn-sm" data-reply-th="${esc(t.id)}">回覆</button>
+            </div>
+          </div>
+        </article>`;
+      }).join("") : `<div class="card" style="padding:20px;text-align:center;font-size:13px;color:var(--sub);">${q ? `找不到符合「${esc(q)}」的串文` : "暫未有串文，發佈第一則吧！"}</div>`;
+    }
+
+    /* =====================================================================
+       14. PROFILE (我的), EDIT PROFILE & CLOUD CONFIG MODAL
+       ===================================================================== */
+    function renderProfile() {
+      if (!S.me) return;
+      const me = liveUser(S.me);
+      $("profAvatar").innerHTML = avHtml(me, 74);
+      $("profName").textContent = me.displayName;
+      $("profHandle").textContent = me.handle;
+      $("profBio").textContent = me.bio || "";
+      syncKeepToggles();
+
+      const mine = myStories();
+      $("profStoriesRail").innerHTML =
+        '<div style="min-width:76px;aspect-ratio:9/14;border-radius:14px;border:1.5px dashed var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--blue);font-size:12px;font-weight:800;cursor:pointer;" data-act="new-story">＋<br/>新增</div>' +
+        mine.map((s, idx) => {
+          const live = isLive24(s);
+          return `<div class="story-card" style="min-width:78px;width:78px;background:${s.grad || GRADS[0]};" data-play-mine="${idx}">
+            ${s.img ? `<img src="${esc(s.img)}" class="bg" alt="" />` : ""}<div class="story-scrim"></div>
+            <span class="story-tag ${live ? "live" : "arch"}" style="font-size:9px;padding:2px 5px;">${live ? "顯示中" : "已典藏"}</span>
+            <div style="position:relative;z-index:2;font-size:10.5px;font-weight:700;text-align:center;overflow:hidden;max-height:28px;">${esc(s.text)}</div>
+          </div>`;
+        }).join("");
+    }
+
+    function renderEpPreview() {
+      const name = ($("epName").value || (S.me && S.me.displayName) || "L").trim() || "L";
+      $("epAvatarPreview").innerHTML = avHtml({
+        displayName: name, grad: S.epDraft.grad, emoji: S.epDraft.emoji, avatarImg: S.epDraft.avatarImg
+      }, 82);
+      const hasImg = !!S.epDraft.avatarImg;
+      $("btnEpRemoveImg").classList.toggle("hidden", !hasImg);
+      $("btnEpReposition").classList.toggle("hidden", !(S.epDraft.rawImg || S.epDraft.avatarImg));
+      $("epGradList").innerHTML = GRADS.map((g, i) =>
+        `<button type="button" class="grad-swatch${S.epDraft.grad === g ? " active" : ""}" style="background:${g};" data-ep-grad="${i}" aria-label="漸層 ${i + 1}"></button>`
+      ).join("");
+      $("epEmojiList").innerHTML = EMOJIS.map((em, i) =>
+        `<button type="button" class="emoji-swatch${S.epDraft.emoji === em ? " active" : ""}" data-ep-emoji="${i}">${em || "字"}</button>`
+      ).join("");
+    }
+
+    function checkEpHandleLive() {
+      if (!S.me) return { ok: false };
+      const v = validateHandle($("epHandleInput").value);
+      const hint = $("epHandleHint");
+      if (!v.ok) { hint.className = "field-hint err"; hint.textContent = v.msg; return { ok: false, msg: v.msg }; }
+      if (v.handle === liveUser(S.me).handle) { hint.className = "field-hint sub"; hint.textContent = "目前使用的用戶 ID"; return { ok: true, handle: v.handle }; }
+      if (isHandleTaken(v.handle, S.me.uid)) { hint.className = "field-hint err"; hint.textContent = "此 ID 已被使用"; return { ok: false, msg: "此 ID 已被使用" }; }
+      hint.className = "field-hint ok"; hint.textContent = "✓ 可以使用";
+      return { ok: true, handle: v.handle };
+    }
+
+    function openEditProfile() {
+      if (!S.me) return;
+      const me = liveUser(S.me);
+      S.epDraft = { grad: me.grad || GRADS[0], emoji: me.emoji || "", avatarImg: me.avatarImg || "", rawImg: "" };
+      $("epErr").classList.add("hidden");
+      $("epHandleInput").value = cleanHandleBody(me.handle);
+      $("epName").value = me.displayName || "";
+      $("epBio").value = me.bio || "";
+      checkEpHandleLive();
+      renderEpPreview();
+      $("modalEditProfile").classList.add("open");
+    }
+
+    function saveEditProfile() {
+      if (!S.me) return;
+      $("epErr").classList.add("hidden");
+      const hv = checkEpHandleLive();
+      if (!hv.ok) { $("epErr").textContent = hv.msg || "請輸入有效的用戶 ID"; $("epErr").classList.remove("hidden"); return; }
+      const name = $("epName").value.trim();
+      const bio = $("epBio").value.trim();
+      if (!name || name.length > 24) { $("epErr").textContent = "請輸入 1 至 24 字的顯示名稱"; $("epErr").classList.remove("hidden"); return; }
+
+      const updated = Object.assign({}, liveUser(S.me), {
+        handle: hv.handle,
+        displayName: name,
+        bio: bio,
+        grad: S.epDraft.grad,
+        emoji: S.epDraft.emoji,
+        avatarImg: S.epDraft.avatarImg,
+        lastSeen: Date.now()
+      });
+      S.me = updated;
+      S.users[updated.uid] = updated;
+      const idx = S.saved.findIndex((a) => a.uid === updated.uid);
+      if (idx >= 0) S.saved[idx] = updated; else S.saved.push(updated);
+      saveAll(true);
+      cloudSet(COL.USERS, updated.uid, updated);
+      $("modalEditProfile").classList.remove("open");
+      renderAll();
+      toast("已更新個人資料");
+    }
+
+    function openCloudCfgModal() {
+      $("cloudCfgErr").classList.add("hidden");
+      $("cloudCfgJson").value = JSON.stringify(getActiveFirebaseConfig(), null, 2);
+      $("modalCloudCfg").classList.add("open");
+    }
+
+    function renderAll() {
+      try { updateBadges(); } catch (e) {}
+      if (!S.me) {
+        try { renderSavedAccounts(); } catch (e) {}
+        return;
+      }
+      try {
+        if (S.tab === 0) renderChats();
+        if (S.tab === 1) renderFeed();
+        if (S.tab === 2) renderThreads();
+        if (S.tab === 3) renderFriends();
+        if (S.tab === 4) renderProfile();
+        if (S.chatId) renderChatMsgs();
+      } catch (e) {}
+    }
+
+    /* =====================================================================
+       15. COMPLETE EVENT WIRING
+       ===================================================================== */
+    function bindEvents() {
+      bindCropperEvents();
+
+      /* Header Sync Badge opens Cloud Config when logged in */
+      $("syncBadge").addEventListener("click", () => { if (S.me) openCloudCfgModal(); });
+
+      /* Auth Controls */
+      $("btnTabLogin").addEventListener("click", () => setAuthMode("login"));
+      $("btnTabRegister").addEventListener("click", () => setAuthMode("register"));
+      $("btnSubmitLogin").addEventListener("click", handleLogin);
+      $("btnSubmitRegister").addEventListener("click", handleRegister);
+      $("loginHandle").addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
+      $("loginPass").addEventListener("keydown", (e) => { if (e.key === "Enter") handleLogin(); });
+      $("regHandle").addEventListener("keydown", (e) => { if (e.key === "Enter") handleRegister(); });
+      $("regName").addEventListener("input", renderRegAvPrev);
+
+      $("regImgIn").addEventListener("change", (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        readRawFile(f, (rawUrl) => {
+          S.regDraft.rawImg = rawUrl;
+          openAvatarCropper(rawUrl, (cropped) => { S.regDraft.avatarImg = cropped; renderRegAvPrev(); });
+        });
+      });
+      $("btnRegReposition").addEventListener("click", () => {
+        const src = S.regDraft.rawImg || S.regDraft.avatarImg;
+        if (src) openAvatarCropper(src, (cropped) => { S.regDraft.avatarImg = cropped; renderRegAvPrev(); });
+      });
+      $("btnRegRndGrad").addEventListener("click", () => {
+        S.regDraft.grad = GRADS[(GRADS.indexOf(S.regDraft.grad) + 1) % GRADS.length];
+        renderRegAvPrev();
+      });
+      $("btnRegClrImg").addEventListener("click", () => {
+        S.regDraft.avatarImg = ""; S.regDraft.rawImg = ""; renderRegAvPrev();
+      });
+
+      /* Bottom Dock Navigation */
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(Number(btn.getAttribute("data-tab"))));
+      });
+
+      /* Header & Tab Shortcuts */
+      $("btnJumpAddFriend").addEventListener("click", () => { switchTab(3); setTimeout(() => $("friendSearch").focus(), 60); });
+      $("btnOpenPost").addEventListener("click", () => $("modalPost").classList.add("open"));
+      $("btnOpenMyStories").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
+      $("btnProfStoriesAll").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
+      $("btnNewStoryFromArch").addEventListener("click", () => { $("modalMyStories").classList.remove("open"); $("modalStory").classList.add("open"); });
+
+      /* Keep Logged In Toggles */
+      ["keepLoginA", "keepLoginB", "keepLoginProf"].forEach((id) => {
+        $(id).addEventListener("change", (e) => {
+          S.keepIn = !!e.target.checked;
+          syncKeepToggles();
+          saveAll(false);
+        });
+      });
+
+      /* Edit Profile & Cloud Config */
+      $("btnProfAvEdit").addEventListener("click", openEditProfile);
+      $("btnOpenEditProfile").addEventListener("click", openEditProfile);
+      $("epName").addEventListener("input", renderEpPreview);
+      $("epHandleInput").addEventListener("input", checkEpHandleLive);
+      $("epImgIn").addEventListener("change", (e) => {
+        const f = e.target.files[0]; e.target.value = "";
+        readRawFile(f, (rawUrl) => {
+          S.epDraft.rawImg = rawUrl;
+          openAvatarCropper(rawUrl, (cropped) => { S.epDraft.avatarImg = cropped; renderEpPreview(); });
+        });
+      });
+      $("btnEpReposition").addEventListener("click", () => {
+        const src = S.epDraft.rawImg || S.epDraft.avatarImg;
+        if (src) openAvatarCropper(src, (cropped) => { S.epDraft.avatarImg = cropped; renderEpPreview(); });
+      });
+      $("btnEpRemoveImg").addEventListener("click", () => { S.epDraft.avatarImg = ""; S.epDraft.rawImg = ""; renderEpPreview(); });
+      $("btnSaveProfile").addEventListener("click", saveEditProfile);
+
+      $("btnOpenCloudCfg").addEventListener("click", openCloudCfgModal);
+      $("btnResetCloudCfg").addEventListener("click", () => {
+        lsDel(K.FB_CFG);
+        $("cloudCfgJson").value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+        $("cloudCfgErr").classList.add("hidden");
+        toast("已重設為預設雲端設定");
+        initCloudSync();
+      });
+      $("btnSaveCloudCfg").addEventListener("click", () => {
+        $("cloudCfgErr").classList.add("hidden");
+        try {
+          const parsed = JSON.parse($("cloudCfgJson").value.trim());
+          if (!parsed.apiKey || !parsed.projectId) throw new Error("缺少 apiKey 或 projectId");
+          lsSet(K.FB_CFG, JSON.stringify(parsed));
+          $("modalCloudCfg").classList.remove("open");
+          toast("已更新設定並重新連線...");
+          initCloudSync();
+        } catch (err) {
+          $("cloudCfgErr").textContent = "JSON 格式無效：" + err.message;
+          $("cloudCfgErr").classList.remove("hidden");
+        }
+      });
+
+      /* Chat Room & Typing Indicator */
+      $("btnCloseChat").addEventListener("click", () => {
+        if (S.me) cloudSet(COL.USERS, S.me.uid, { typingTo: "", typingAt: 0 });
+        S.chatId = null; S.peerUid = null;
+        $("chatScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+        renderChats();
+      });
+      $("btnSendChat").addEventListener("click", () => sendMsg());
+      $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
+      $("chatInput").addEventListener("input", () => {
+        if (!S.me || !S.peerUid || !S.cloud.ready) return;
+        const now = Date.now();
+        if (now - S.lastTypingSent > 2000) {
+          S.lastTypingSent = now;
+          cloudSet(COL.USERS, S.me.uid, { typingTo: S.peerUid, typingAt: now, lastSeen: now });
+        }
+      });
+      $("btnClrQuote").addEventListener("click", () => { S.quote = null; $("chatQuoteBar").classList.add("hidden"); });
+      $("btnClrImg").addEventListener("click", () => { S.chatImg = ""; $("chatImgBar").classList.add("hidden"); });
+
+      /* Story Viewer */
+      $("btnCloseSV").addEventListener("click", () => {
+        $("svScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+      });
+      $("svStage").addEventListener("click", () => { S.svIdx++; renderSV(); });
+      $("btnSendSVReply").addEventListener("click", () => {
+        const txt = $("svReplyInput").value.trim();
+        const s = S.svQueue[S.svIdx];
+        if (!txt || !s) return;
+        $("svReplyInput").value = "";
+        sendMsg(txt, { kind: "story", text: s.text, img: s.img, grad: s.grad }, s.authorUid);
+        $("svScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+        toast("已傳送私訊");
+      });
+
+      /* Publish Moments, Stories, Threads */
+      $("btnSubmitPost").addEventListener("click", () => {
+        const cap = $("postCap").value.trim(), loc = $("postLoc").value;
+        if (!cap && !S.postImg) return toast("請輸入內容或選擇相片");
+        const p = { id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), authorUid: S.me.uid, caption: cap, loc, img: S.postImg, likes: [], comments: [], createdAt: Date.now() };
+        S.posts[p.id] = p;
+        $("postCap").value = ""; $("postLoc").value = ""; S.postImg = ""; $("postImgPrev").classList.add("hidden");
+        $("modalPost").classList.remove("open");
+        saveAll(true); cloudSet(COL.MOMENTS, p.id, p); renderFeed(); toast("已發佈動態");
+      });
+
+      $("btnSubmitStory").addEventListener("click", () => {
+        const cap = $("storyCap").value.trim();
+        if (!cap && !S.storyImg) return toast("請輸入文字或選擇相片");
+        const s = { id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), authorUid: S.me.uid, text: cap, img: S.storyImg, grad: liveUser(S.me).grad || GRADS[0], createdAt: Date.now() };
+        S.stories[s.id] = s;
+        $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+        $("modalStory").classList.remove("open");
+        saveAll(true); cloudSet(COL.STORIES, s.id, s); renderAll(); toast("已發佈限時動態");
+      });
+
+      $("btnSendRM").addEventListener("click", () => {
+        const txt = $("rmInput").value.trim();
+        if (!txt || !S.rmTarget) return;
+        const p = S.rmTarget;
+        sendMsg(txt, { kind: "moment", text: p.caption, img: p.img }, p.authorUid);
+        $("rmInput").value = ""; $("modalReplyMoment").classList.remove("open");
+        toast("已傳送私訊");
+      });
+
+      $("btnPublishThread").addEventListener("click", () => {
+        const txt = $("threadText").value.trim(), topic = $("threadTopic").value || "日常";
+        if (!txt) return toast("請輸入串文內容");
+        const t = { id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), authorUid: S.me.uid, topic, text: txt, likes: [], reposts: [], replies: [], createdAt: Date.now() };
+        S.threads[t.id] = t;
+        $("threadText").value = "";
+        saveAll(true); cloudSet(COL.THREADS, t.id, t); renderThreads(); toast("已發佈串文");
+      });
+
+      /* Theme & Logout */
+      $("btnToggleTheme").addEventListener("click", () => {
+        const dark = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", dark);
+        lsSet(K.THEME, dark ? "dark" : "light");
+      });
+      $("btnLogout").addEventListener("click", () => {
+        S.me = null; S.chatId = null; S.peerUid = null;
+        PersistVault.saveSession(null, S.saved, S.keepIn);
+        showAuth();
+        toast("已登出目前帳號");
+      });
+
+      /* Search Inputs */
+      $("chatSearch").addEventListener("input", renderChats);
+      $("friendSearch").addEventListener("input", renderFriends);
+      $("btnClrFriendSearch").addEventListener("click", () => { $("friendSearch").value = ""; renderFriends(); });
+      $("threadSearch").addEventListener("input", renderThreads);
+      $("btnClrThreadSearch").addEventListener("click", () => { $("threadSearch").value = ""; renderThreads(); });
+
+      /* Compressed Image Attachments (480px JPEG 0.7) */
+      $("chatImgInput").addEventListener("change", (e) => {
+        compressImg(e.target.files[0], 480, (url) => { S.chatImg = url; $("chatImgThumb").src = url; $("chatImgBar").classList.remove("hidden"); });
+        e.target.value = "";
+      });
+      $("postImgIn").addEventListener("change", (e) => {
+        compressImg(e.target.files[0], 480, (url) => { S.postImg = url; $("postImgPrev").src = url; $("postImgPrev").classList.remove("hidden"); });
+        e.target.value = "";
+      });
+      $("storyImgIn").addEventListener("change", (e) => {
+        compressImg(e.target.files[0], 480, (url) => { S.storyImg = url; $("storyImgPrev").src = url; $("storyImgPrev").classList.remove("hidden"); });
+        e.target.value = "";
+      });
+
+      /* Double-Tap Heart (Works reliably on both iOS touch & desktop) */
+      let lastTapTime = 0, lastTapId = "";
+      function triggerDoubleTapLike(pid) {
+        const p = S.posts[pid];
+        if (!p || !S.me) return;
+        if (!Array.isArray(p.likes)) p.likes = [];
+        if (!p.likes.includes(S.me.uid)) {
+          p.likes.push(S.me.uid);
+          saveAll(true);
+          cloudSet(COL.MOMENTS, p.id, { likes: p.likes });
+        }
+        const hb = $("hb_" + pid);
+        if (hb) { hb.classList.add("pop"); setTimeout(() => { hb.classList.remove("pop"); renderFeed(); }, 420); }
+      }
+
+      /* Delegated Clicks */
+      document.addEventListener("click", (e) => {
+        const media = e.target.closest("[data-dbl-like]");
+        if (media) {
+          const pid = media.getAttribute("data-dbl-like");
+          const now = Date.now();
+          if (pid === lastTapId && now - lastTapTime < 340) {
+            triggerDoubleTapLike(pid);
+            lastTapTime = 0; lastTapId = "";
+          } else {
+            lastTapTime = now; lastTapId = pid;
+          }
+          return;
+        }
+
+        const el = e.target.closest("[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-unfriend],[data-quote],[data-open-prev],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        if (!el) return;
+
+        if (el.hasAttribute("data-quick-login")) {
+          const quid = el.getAttribute("data-quick-login");
+          const qu = S.users[quid] || S.saved.find((a) => a.uid === quid);
+          if (qu) { S.keepIn = $("keepLoginA").checked; syncKeepToggles(); enterApp(qu); toast("歡迎回來，" + qu.displayName); }
+          return;
+        }
+        if (el.hasAttribute("data-qemoji")) { $("chatInput").value += el.getAttribute("data-qemoji"); $("chatInput").focus(); return; }
+        if (el.hasAttribute("data-ep-grad")) { S.epDraft.grad = GRADS[Number(el.getAttribute("data-ep-grad"))] || GRADS[0]; renderEpPreview(); return; }
+        if (el.hasAttribute("data-ep-emoji")) { S.epDraft.emoji = EMOJIS[Number(el.getAttribute("data-ep-emoji"))] || ""; S.epDraft.avatarImg = ""; S.epDraft.rawImg = ""; renderEpPreview(); return; }
+        if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
+
+        const act = el.getAttribute("data-act");
+        if (act === "copy-id" && S.me) { copyText(liveUser(S.me).handle, "已複製 " + liveUser(S.me).handle); return; }
+        if (act === "share-invite" && S.me) {
+          const h = liveUser(S.me).handle;
+          copyText(`快來 LinkUp 加我為好友！我的用戶 ID：${h} 網址：https://typhoon-hkwind.github.io/LinkUp/`, "已複製邀請訊息與網址");
+          return;
+        }
+        if (act === "new-story") { $("modalStory").classList.add("open"); return; }
+
+        if (el.hasAttribute("data-open-chat")) { openChat(el.getAttribute("data-open-chat")); return; }
+
+        if (el.hasAttribute("data-add-req")) {
+          const toUid = el.getAttribute("data-add-req");
+          const r = { id: `req_${S.me.uid}_${toUid}`, from: S.me.uid, to: toUid, status: "pending", createdAt: Date.now() };
+          S.reqs[r.id] = r;
+          saveAll(true); cloudSet(COL.REQS, r.id, r); renderFriends(); toast("已發送好友邀請");
+          return;
+        }
+        if (el.hasAttribute("data-cancel-req")) {
+          const toUid = el.getAttribute("data-cancel-req");
+          Object.values(S.reqs).forEach((r) => {
+            if (r.from === S.me.uid && r.to === toUid && r.status === "pending") {
+              delete S.reqs[r.id]; cloudDelete(COL.REQS, r.id);
+            }
+          });
+          saveAll(true); renderFriends(); toast("已取消邀請");
+          return;
+        }
+        if (el.hasAttribute("data-accept-req")) {
+          const fromUid = el.getAttribute("data-accept-req");
+          const fid = cidOf(S.me.uid, fromUid);
+          const fObj = { id: fid, users: [S.me.uid, fromUid].sort(), createdAt: Date.now() };
+          S.friends[fid] = fObj;
+          cloudSet(COL.FRIENDS, fid, fObj);
+          Object.values(S.reqs).forEach((r) => {
+            if ((r.from === fromUid && r.to === S.me.uid) || (r.from === S.me.uid && r.to === fromUid)) {
+              r.status = "accepted";
+              cloudSet(COL.REQS, r.id, r);
+            }
+          });
+          saveAll(true); renderAll(); toast("已成為好友！");
+          return;
+        }
+        if (el.hasAttribute("data-decline-req")) {
+          const fromUid = el.getAttribute("data-decline-req");
+          Object.values(S.reqs).forEach((r) => {
+            if (r.from === fromUid && r.to === S.me.uid && r.status === "pending") {
+              delete S.reqs[r.id]; cloudDelete(COL.REQS, r.id);
+            }
+          });
+          saveAll(true); renderAll(); toast("已拒絕邀請");
+          return;
+        }
+        if (el.hasAttribute("data-unfriend")) {
+          const targetUid = el.getAttribute("data-unfriend");
+          const fid = cidOf(S.me.uid, targetUid);
+          delete S.friends[fid];
+          cloudDelete(COL.FRIENDS, fid);
+          Object.values(S.reqs).forEach((r) => {
+            if ((r.from === S.me.uid && r.to === targetUid) || (r.from === targetUid && r.to === S.me.uid)) {
+              delete S.reqs[r.id]; cloudDelete(COL.REQS, r.id);
+            }
+          });
+          saveAll(true); renderAll(); toast("已解除好友");
+          return;
+        }
+        if (el.hasAttribute("data-quote")) {
+          S.quote = el.getAttribute("data-quote");
+          $("chatQuoteText").textContent = "回覆：" + S.quote;
+          $("chatQuoteBar").classList.remove("hidden");
+          $("chatInput").focus(); return;
+        }
+        if (el.hasAttribute("data-open-prev")) {
+          const pv = S.prevMap[el.getAttribute("data-open-prev")];
+          if (!pv) return;
+          $("prevStage").style.background = pv.grad || GRADS[0];
+          $("prevText").textContent = pv.text || "";
+          if (pv.img) { $("prevImg").src = pv.img; $("prevImg").classList.remove("hidden"); }
+          else $("prevImg").classList.add("hidden");
+          $("modalPreview").classList.add("open"); return;
+        }
+        if (el.hasAttribute("data-del-story")) {
+          e.stopPropagation();
+          const sid = el.getAttribute("data-del-story");
+          delete S.stories[sid];
+          cloudDelete(COL.STORIES, sid);
+          saveAll(true); renderMyStoriesGrid(); renderAll(); toast("已刪除限時動態");
+          return;
+        }
+        if (el.hasAttribute("data-play-mine")) {
+          $("modalMyStories").classList.remove("open");
+          openSV(myStories(), Number(el.getAttribute("data-play-mine"))); return;
+        }
+        if (el.hasAttribute("data-play-user")) {
+          const auid = el.getAttribute("data-play-user");
+          const q = Object.values(S.stories).filter((s) => s.authorUid === auid && isLive24(s)).sort((a, b) => a.createdAt - b.createdAt);
+          openSV(q, 0); return;
+        }
+        if (el.hasAttribute("data-like-post")) {
+          const p = S.posts[el.getAttribute("data-like-post")];
+          if (p) {
+            if (!Array.isArray(p.likes)) p.likes = [];
+            const i = p.likes.indexOf(S.me.uid);
+            if (i >= 0) p.likes.splice(i, 1); else p.likes.push(S.me.uid);
+            saveAll(true); cloudSet(COL.MOMENTS, p.id, { likes: p.likes }); renderFeed();
+          }
+          return;
+        }
+        if (el.hasAttribute("data-cmt-post")) {
+          const pid = el.getAttribute("data-cmt-post");
+          const inp = $("pc_" + pid), txt = inp ? inp.value.trim() : "";
+          const p = S.posts[pid];
+          if (p && txt) {
+            if (!Array.isArray(p.comments)) p.comments = [];
+            p.comments.push({ authorUid: S.me.uid, text: txt, createdAt: Date.now() });
+            saveAll(true); cloudSet(COL.MOMENTS, p.id, { comments: p.comments }); renderFeed();
+          }
+          return;
+        }
+        if (el.hasAttribute("data-dm-post")) {
+          const p = S.posts[el.getAttribute("data-dm-post")];
+          if (!p) return;
+          S.rmTarget = p;
+          $("rmAuthor").textContent = liveUser(p.authorUid).displayName;
+          $("rmPreview").innerHTML = `<div class="vis-card moment" style="width:100%;">
+            ${p.img ? `<img src="${esc(p.img)}" style="max-height:170px;" />` : ""}
+            <div style="padding:8px 10px;font-size:13px;">${esc(p.caption)}</div>
+          </div>`;
+          $("modalReplyMoment").classList.add("open"); return;
+        }
+        if (el.hasAttribute("data-like-th")) {
+          const t = S.threads[el.getAttribute("data-like-th")];
+          if (t) {
+            if (!Array.isArray(t.likes)) t.likes = [];
+            const i = t.likes.indexOf(S.me.uid);
+            if (i >= 0) t.likes.splice(i, 1); else t.likes.push(S.me.uid);
+            saveAll(true); cloudSet(COL.THREADS, t.id, { likes: t.likes }); renderThreads();
+          }
+          return;
+        }
+        if (el.hasAttribute("data-rep-th")) {
+          const t = S.threads[el.getAttribute("data-rep-th")];
+          if (t) {
+            if (!Array.isArray(t.reposts)) t.reposts = [];
+            const i = t.reposts.indexOf(S.me.uid);
+            if (i >= 0) t.reposts.splice(i, 1); else t.reposts.push(S.me.uid);
+            saveAll(true); cloudSet(COL.THREADS, t.id, { reposts: t.reposts }); renderThreads();
+          }
+          return;
+        }
+        if (el.hasAttribute("data-reply-th")) {
+          const tid = el.getAttribute("data-reply-th");
+          const inp = $("tr_" + tid), txt = inp ? inp.value.trim() : "";
+          const t = S.threads[tid];
+          if (t && txt) {
+            if (!Array.isArray(t.replies)) t.replies = [];
+            t.replies.push({ authorUid: S.me.uid, text: txt, createdAt: Date.now() });
+            saveAll(true); cloudSet(COL.THREADS, t.id, { replies: t.replies }); renderThreads();
+          }
+          return;
+        }
+        if (el.hasAttribute("data-tag")) { $("threadSearch").value = el.getAttribute("data-tag"); renderThreads(); return; }
+        if (el.hasAttribute("data-topic")) { S.topicFilter = el.getAttribute("data-topic"); renderThreads(); return; }
+      });
+
+      /* Online Heartbeat (30s) & Midnight Date Pill Refresh */
+      let lastDayKey = fmtDateKey(Date.now());
+      setInterval(() => {
+        if (S.me && S.me.uid) {
+          const now = Date.now();
+          S.me.lastSeen = now;
+          if (S.users[S.me.uid]) S.users[S.me.uid].lastSeen = now;
+          cloudSet(COL.USERS, S.me.uid, { lastSeen: now });
+        }
+        const nowKey = fmtDateKey(Date.now());
+        if (nowKey !== lastDayKey) {
+          lastDayKey = nowKey;
+          if (S.chatId) renderChatMsgs();
+        }
+      }, 30000);
+    }
+
+    /* =====================================================================
+       16. INSTANT BOOT (UI First, Cloud Sync Non-Blocking in Background)
+       ===================================================================== */
+    function boot() {
+      const savedTheme = lsGet(K.THEME);
+      if (savedTheme === "dark" || (!savedTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+      }
+      installAppIcons();
+      loadWorld();
+      bindEvents();
+
+      const restored = S.keepIn ? PersistVault.readSyncSession() : null;
+      if (restored && restored.uid) {
+        const full = restored._partial
+          ? (S.users[restored.uid] || S.saved.find((a) => a.uid === restored.uid))
+          : restored;
+        if (full && full.uid) {
+          enterApp(full);
+          initCloudSync();
+          return;
+        }
+      }
+      showAuth();
+      if (S.keepIn) {
+        PersistVault.idbGet("activeUser", (idbUser) => {
+          if (!S.me && idbUser && idbUser.uid) enterApp(idbUser);
+        });
+      }
+      initCloudSync();
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
+  })();
+  </script>
+</body>
+</html>
