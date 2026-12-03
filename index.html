@@ -122,16 +122,25 @@
       background: var(--solid);
     }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 15px; border-radius: 14px; border: 1px solid transparent;
-      font-size: 14px; font-weight: 700; transition: transform 0.12s ease; user-select: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 10px 14px; border-radius: 14px; border: 1px solid transparent;
+      font-size: 13.5px; font-weight: 700; transition: transform 0.12s ease; user-select: none;
+      white-space: nowrap;
     }
     .btn:active { transform: scale(0.96); }
     .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(22, 63, 156, 0.25); }
     .btn-glass { background: var(--card); color: var(--txt); border-color: var(--bdr); }
     .btn-green { background: linear-gradient(135deg, #10B981, #059669); color: #fff; }
     .btn-danger { background: rgba(244, 63, 94, 0.12); color: #E11D48; border-color: rgba(244, 63, 94, 0.22); }
-    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 11px; }
+    .btn-sm { padding: 8px 11px; font-size: 12.5px; border-radius: 12px; }
+
+    /* Action Row Grid (Never overlaps Handle Box) */
+    .act-grid-3 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .act-grid-2 {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
+    }
 
     /* Circular Pure-Icon Send Button (Paper Plane SVG) */
     .send-icon-btn {
@@ -307,7 +316,7 @@
     }
 
     /* Search Field */
-    .search-wrap { position: relative; display: flex; align-items: center; }
+    .search-wrap { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
     .search-wrap .inp { padding-left: 36px; padding-right: 34px; }
     .search-ico { position: absolute; left: 12px; color: var(--mut); pointer-events: none; }
     .search-clr {
@@ -316,6 +325,7 @@
       display: none; align-items: center; justify-content: center;
     }
     .search-clr.show { display: inline-flex; }
+    .exact-search-row { display: flex; align-items: center; gap: 8px; }
 
     /* Stories & Archive */
     .story-btn {
@@ -506,7 +516,7 @@
         <!-- Login Panel -->
         <div id="loginPanel">
           <div class="fg">
-            <label class="fl" for="loginHandle">用戶 ID（例如 @elton_hk）</label>
+            <label class="fl" for="loginHandle">用戶 ID（例如 @html.2910）</label>
             <input type="text" id="loginHandle" class="inp" placeholder="@your_id" autocomplete="username" />
           </div>
           <div class="fg">
@@ -543,7 +553,7 @@
           </div>
           <div class="fg">
             <label class="fl" for="regHandle">專屬用戶 ID（英數、底線、點，2–24 字）*</label>
-            <input type="text" id="regHandle" class="inp" placeholder="例如：@elton_hk" autocomplete="username" />
+            <input type="text" id="regHandle" class="inp" placeholder="例如：@html.2910" autocomplete="username" />
           </div>
           <div class="fg">
             <label class="fl" for="regPass">密碼或 PIN（選填）</label>
@@ -625,19 +635,21 @@
         <div id="threadsList"></div>
       </section>
 
-      <!-- TAB 3: 好友 -->
+      <!-- TAB 3: 好友 (Exact @Handle Search Only — Public Member Directory Removed) -->
       <section id="tab3" class="tab-view">
         <div class="sec-head">
           <h2>搜尋並加朋友</h2>
           <span id="friendsCount" style="font-size:12px;font-weight:700;color:var(--sub);">0 位好友</span>
         </div>
+
+        <!-- My Friend Card -->
         <div class="card" style="padding:15px;margin-bottom:14px;">
           <div class="sub-lbl">我的好友名片</div>
           <div style="display:flex;align-items:center;gap:11px;">
             <div id="fcAvatar"></div>
             <div style="min-width:0;flex:1;">
               <div id="fcName" style="font-size:16px;font-weight:800;"></div>
-              <div style="font-size:12px;color:var(--green);font-weight:700;">● 可被搜尋加入好友</div>
+              <div style="font-size:12px;color:var(--green);font-weight:700;">● 透過完整用戶 ID 加入好友</div>
             </div>
           </div>
           <!-- Dedicated Full-Width Handle Row -->
@@ -646,25 +658,32 @@
             <div id="fcHandle" class="handle-val"></div>
           </div>
           <!-- Action Buttons on Separate Row -->
-          <div style="display:flex;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-glass btn-sm" style="flex:1;" data-act="copy-id">📋 複製 ID</button>
-            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-act="share-invite">📤 分享邀請</button>
+          <div class="act-grid-3">
+            <button type="button" class="btn btn-glass btn-sm" data-act="copy-id">📋 複製 ID</button>
+            <button type="button" class="btn btn-glass btn-sm" data-act="copy-url">🔗 複製網址</button>
+            <button type="button" class="btn btn-primary btn-sm" data-act="share-invite">📤 分享邀請</button>
           </div>
         </div>
 
-        <div class="search-wrap" style="margin-bottom:12px;">
-          <span class="search-ico">🔍</span>
-          <input type="text" id="friendSearch" class="inp" placeholder="輸入 @帳號ID 或顯示名稱搜尋..." />
-          <button type="button" id="btnClrFriendSearch" class="search-clr">✕</button>
+        <!-- Exact @Handle Search Bar -->
+        <div class="card" style="padding:13px;margin-bottom:14px;">
+          <div class="sub-lbl">以完整用戶 ID 搜尋好友</div>
+          <div class="exact-search-row">
+            <div class="search-wrap">
+              <span class="search-ico">🔍</span>
+              <input type="text" id="friendSearch" class="inp" placeholder="輸入完整 @帳號ID..." autocomplete="off" />
+              <button type="button" id="btnClrFriendSearch" class="search-clr">✕</button>
+            </div>
+            <button type="button" id="btnExecFriendSearch" class="btn btn-primary">搜尋</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--mut);margin-top:6px;">為保護私隱，需輸入對方的完整用戶 ID 才會顯示搜尋結果</div>
         </div>
 
         <div id="friendSearchRes" style="margin-bottom:14px;"></div>
         <div id="incomingReqs" style="margin-bottom:14px;"></div>
         <div id="outgoingReqs" style="margin-bottom:14px;"></div>
-        <div class="sub-lbl">好友列表</div>
+        <div class="sub-lbl">我的好友</div>
         <div id="myFriendsList" style="margin-bottom:14px;"></div>
-        <div class="sub-lbl">已加入的用戶</div>
-        <div id="allUsersList"></div>
       </section>
 
       <!-- TAB 4: 我的 -->
@@ -687,10 +706,14 @@
             <div id="profHandle" class="handle-val"></div>
           </div>
           <p id="profBio" style="margin:10px 0 0;font-size:13px;color:var(--sub);"></p>
-          <div style="display:flex;gap:8px;margin-top:14px;">
-            <button type="button" id="btnOpenEditProfile" class="btn btn-glass btn-sm" style="flex:1;">✏️ 編輯個人資料</button>
-            <button type="button" class="btn btn-glass btn-sm" style="flex:1;" data-act="copy-id">📋 複製 ID</button>
-            <button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-act="share-invite">📤 分享邀請</button>
+          <!-- Action Buttons on Clean Separate Rows -->
+          <div class="act-grid-2" style="margin-top:14px;">
+            <button type="button" id="btnOpenEditProfile" class="btn btn-glass btn-sm">✏️ 編輯個人資料</button>
+            <button type="button" class="btn btn-glass btn-sm" data-act="copy-id">📋 複製 ID</button>
+          </div>
+          <div class="act-grid-2">
+            <button type="button" class="btn btn-glass btn-sm" data-act="copy-url">🔗 複製網址</button>
+            <button type="button" class="btn btn-primary btn-sm" data-act="share-invite">📤 分享邀請</button>
           </div>
         </div>
 
@@ -1007,8 +1030,10 @@
     "use strict";
 
     /* =====================================================================
-       1. HARDCODED DEFAULT FIREBASE CONFIG (linkup-2910) & CONSTANTS
+       1. OFFICIAL SITE URL, FIREBASE CONFIG (linkup-2910) & CONSTANTS
        ===================================================================== */
+    const SITE_URL = "https://html2910.github.io/LinkUp/";
+
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBi_HZJ1yHP9_wFLxLgFzrXQoHS71LRhJs",
       authDomain: "linkup-2910.firebaseapp.com",
@@ -1019,6 +1044,7 @@
       measurementId: "G-Q4G9Q4LZLL"
     };
 
+    /* Preserve exact v8 keys (plus non-destructive fallback read from v7) */
     const K = {
       USER: "lu_active_u_v8",
       SAVED: "lu_saved_u_v8",
@@ -1028,6 +1054,7 @@
       FB_CFG: "lu_fb_cfg_v8"
     };
 
+    /* Exact 7 Firestore collections so all existing accounts & data remain intact */
     const COL = {
       USERS: "linkup_users",
       REQS: "linkup_requests",
@@ -1125,7 +1152,7 @@
       },
       readSyncSession() {
         let u = null;
-        try { u = JSON.parse(lsGet(K.USER) || "null"); } catch (e) {}
+        try { u = JSON.parse(lsGet(K.USER) || lsGet("lu_active_u_v7") || "null"); } catch (e) {}
         if (u && u.uid) return u;
         let uid = this.getCookie("linkup_uid");
         if (!uid && String(window.name || "").startsWith("LU_SESS:")) uid = window.name.slice(8);
@@ -1134,7 +1161,7 @@
     };
 
     /* =====================================================================
-       3. APPLICATION STATE (Permanent UID Primary Key)
+       3. APPLICATION STATE (Permanent Immutable UID Primary Key)
        ===================================================================== */
     const S = {
       me: null,
@@ -1163,6 +1190,8 @@
       prevMap: {},
       markedRead: new Set(),
       lastTypingSent: 0,
+      pendingAddParam: "",
+      friendSearchState: { executed: false, query: "", loading: false, matchUid: null, isSelf: false },
       regDraft: { grad: GRADS[0], avatarImg: "", rawImg: "" },
       epDraft: { grad: GRADS[0], emoji: "", avatarImg: "", rawImg: "" },
       cloud: {
@@ -1217,7 +1246,7 @@
       const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderLinkUpIcon(512, "fav"));
       const fav = $("appFavicon");
       if (fav) fav.href = svgUrl;
-      /* Generate 512x512 PNG for iOS apple-touch-icon */
+      /* Dynamically generate 512x512 PNG for iOS apple-touch-icon */
       try {
         const img = new Image();
         img.onload = () => {
@@ -1256,22 +1285,49 @@
     function normHandle(raw) { const v = validateHandle(raw); return v.ok ? v.handle : ""; }
     function cidOf(a, b) { return [String(a || ""), String(b || "")].sort().join("__"); }
 
+    function normalizeUserRecord(raw, docId) {
+      if (!raw || typeof raw !== "object") return null;
+      const uid = String(raw.uid || docId || "").trim();
+      if (!uid) return null;
+      const rawHandle = raw.handle || (docId && String(docId).startsWith("@") ? docId : "");
+      const body = cleanHandleBody(rawHandle);
+      const handle = body ? ("@" + body) : String(rawHandle || "");
+      return Object.assign({}, raw, {
+        uid,
+        handle,
+        displayName: raw.displayName || body || uid
+      });
+    }
+
+    function matchesExactHandle(user, targetHandle) {
+      if (!user || !targetHandle) return false;
+      const targetBody = cleanHandleBody(targetHandle);
+      if (!targetBody) return false;
+      const uBody = cleanHandleBody(user.handle);
+      const uidBody = cleanHandleBody(user.uid);
+      return uBody === targetBody || uidBody === targetBody;
+    }
+
     function findUserByHandle(handle) {
       const h = normHandle(handle);
       if (!h) return null;
-      const list = Object.values(S.users);
-      for (const u of list) { if (u && u.handle === h) return u; }
-      for (const u of S.saved) { if (u && u.handle === h) return u; }
+      for (const u of Object.values(S.users)) {
+        if (matchesExactHandle(u, h)) return u;
+      }
+      for (const u of S.saved) {
+        if (matchesExactHandle(u, h)) return u;
+      }
       return null;
     }
+
     function isHandleTaken(handle, excludeUid) {
       const h = normHandle(handle);
       if (!h) return false;
       for (const u of Object.values(S.users)) {
-        if (u && u.handle === h && u.uid !== excludeUid) return true;
+        if (matchesExactHandle(u, h) && u.uid !== excludeUid) return true;
       }
       for (const u of S.saved) {
-        if (u && u.handle === h && u.uid !== excludeUid) return true;
+        if (matchesExactHandle(u, h) && u.uid !== excludeUid) return true;
       }
       return false;
     }
@@ -1282,13 +1338,30 @@
       clearTimeout(toast._t);
       toast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
+
+    /* Reliable Clipboard Copy (iOS Safari & iFrame safe using execCommand) */
     function copyText(txt, msg) {
       const ta = document.createElement("textarea");
-      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); toast(msg || "已複製"); } catch (e) { toast("請手動複製"); }
+      ta.value = txt;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, txt.length); } catch (e) {}
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
       document.body.removeChild(ta);
+      if (copied) {
+        toast(msg || "已複製");
+      } else {
+        toast("請手動複製：" + txt);
+      }
     }
+
     function compressImg(file, max, cb) {
       if (!file) return;
       const r = new FileReader();
@@ -1369,7 +1442,7 @@
     }
 
     /* =====================================================================
-       5. NON-BLOCKING FIREBASE v11 ES MODULE CLOUD SYNC (Test Mode Ready)
+       5. NON-BLOCKING FIREBASE v11 ES MODULE CLOUD SYNC (linkup-2910)
        ===================================================================== */
     function getActiveFirebaseConfig() {
       try {
@@ -1405,6 +1478,28 @@
       } catch (e) {}
     }
 
+    /* Active Firestore linkup_users fetch for reliable cross-device login & exact ID search */
+    async function fetchCloudUsersOnce(timeoutMs) {
+      if (!S.cloud.ready || !S.cloud.db || !S.cloud.api) return false;
+      try {
+        const { collection, getDocs } = S.cloud.api;
+        const snap = await Promise.race([
+          getDocs(collection(S.cloud.db, COL.USERS)),
+          new Promise((_, rej) => setTimeout(rej, timeoutMs || 3000))
+        ]);
+        snap.forEach((d) => {
+          const u = normalizeUserRecord(d.data(), d.id);
+          if (u && u.uid) {
+            S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
+          }
+        });
+        saveWorldLocalOnly();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function initCloudSync() {
       const cfg = getActiveFirebaseConfig();
       if (!cfg || !cfg.apiKey || !cfg.projectId) {
@@ -1412,7 +1507,6 @@
         return;
       }
       setSyncStatus("connecting", "連線中...");
-      /* Clean up previous listeners if reconnecting */
       S.cloud.unsubs.forEach((fn) => { try { fn(); } catch (e) {} });
       S.cloud.unsubs = [];
       S.cloud.ready = false;
@@ -1436,22 +1530,25 @@
           if (!connectedSignaled) {
             connectedSignaled = true;
             setSyncStatus("connected", "雲端已連線");
-            /* Push current user profile once upon first successful connection */
-            if (S.me && S.me.uid) cloudSet(COL.USERS, S.me.uid, Object.assign({}, liveUser(S.me), { lastSeen: Date.now() }));
+            if (S.me && S.me.uid) {
+              cloudSet(COL.USERS, S.me.uid, Object.assign({}, liveUser(S.me), { lastSeen: Date.now() }));
+            }
           }
         };
         const onSnapErr = () => {
           if (!connectedSignaled) setSyncStatus("local", "本機模式");
         };
 
-        /* 1. Users Listener (Read-only update) */
+        /* 1. Users Listener (Read-only merge — never wipes existing accounts) */
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.USERS), (snap) => {
           markConnected();
           snap.forEach((d) => {
-            const u = d.data();
+            const u = normalizeUserRecord(d.data(), d.id);
             if (u && u.uid) {
               S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
               if (S.me && S.me.uid === u.uid) S.me = S.users[u.uid];
+              const sIdx = S.saved.findIndex((a) => a && a.uid === u.uid);
+              if (sIdx >= 0) S.saved[sIdx] = S.users[u.uid];
             }
           });
           saveWorldLocalOnly();
@@ -1462,7 +1559,7 @@
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.REQS), (snap) => {
           markConnected();
           const next = {};
-          snap.forEach((d) => { const r = d.data(); if (r && r.id) next[r.id] = r; });
+          snap.forEach((d) => { const r = d.data(); if (r && (r.id || d.id)) next[r.id || d.id] = Object.assign({ id: d.id }, r); });
           S.reqs = next;
           saveWorldLocalOnly();
           renderAll();
@@ -1472,7 +1569,7 @@
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.FRIENDS), (snap) => {
           markConnected();
           const next = {};
-          snap.forEach((d) => { const f = d.data(); if (f && f.id) next[f.id] = f; });
+          snap.forEach((d) => { const f = d.data(); if (f && (f.id || d.id)) next[f.id || d.id] = Object.assign({ id: d.id }, f); });
           S.friends = next;
           saveWorldLocalOnly();
           renderAll();
@@ -1484,7 +1581,10 @@
           const byCid = {};
           snap.forEach((d) => {
             const m = d.data();
-            if (m && m.chatId && m.id) (byCid[m.chatId] = byCid[m.chatId] || []).push(m);
+            if (m && m.chatId && (m.id || d.id)) {
+              const normM = Object.assign({ id: d.id }, m);
+              (byCid[normM.chatId] = byCid[normM.chatId] || []).push(normM);
+            }
           });
           Object.keys(byCid).forEach((c) => mergeMsgs(c, byCid[c]));
           saveWorldLocalOnly();
@@ -1495,7 +1595,7 @@
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.STORIES), (snap) => {
           markConnected();
           const next = {};
-          snap.forEach((d) => { const s = d.data(); if (s && s.id) next[s.id] = s; });
+          snap.forEach((d) => { const s = d.data(); if (s && (s.id || d.id)) next[s.id || d.id] = Object.assign({ id: d.id }, s); });
           S.stories = next;
           saveWorldLocalOnly();
           renderAll();
@@ -1505,7 +1605,7 @@
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.MOMENTS), (snap) => {
           markConnected();
           const next = {};
-          snap.forEach((d) => { const p = d.data(); if (p && p.id) next[p.id] = p; });
+          snap.forEach((d) => { const p = d.data(); if (p && (p.id || d.id)) next[p.id || d.id] = Object.assign({ id: d.id }, p); });
           S.posts = next;
           saveWorldLocalOnly();
           renderAll();
@@ -1515,13 +1615,13 @@
         S.cloud.unsubs.push(onSnapshot(collection(db, COL.THREADS), (snap) => {
           markConnected();
           const next = {};
-          snap.forEach((d) => { const t = d.data(); if (t && t.id) next[t.id] = t; });
+          snap.forEach((d) => { const t = d.data(); if (t && (t.id || d.id)) next[t.id || d.id] = Object.assign({ id: d.id }, t); });
           S.threads = next;
           saveWorldLocalOnly();
           renderAll();
         }, onSnapErr));
 
-        /* Fallback to local badge if Firestore hasn't responded in 6 seconds */
+        /* Non-blocking fallback badge if Firestore takes over 6s */
         setTimeout(() => {
           if (!connectedSignaled) setSyncStatus("local", "本機模式");
         }, 6000);
@@ -1563,28 +1663,63 @@
     }
 
     function loadWorld() {
-      S.keepIn = lsGet(K.KEEP) !== "0";
-      try { S.saved = JSON.parse(lsGet(K.SAVED) || "[]") || []; } catch (e) { S.saved = []; }
-      try {
-        const w = JSON.parse(lsGet(K.WORLD) || "{}");
-        if (w.users) S.users = Object.assign({}, S.users, w.users);
-        if (w.reqs && !Array.isArray(w.reqs)) S.reqs = Object.assign({}, S.reqs, w.reqs);
-        if (w.friends && !Array.isArray(w.friends)) S.friends = Object.assign({}, S.friends, w.friends);
-        if (w.posts && !Array.isArray(w.posts)) S.posts = Object.assign({}, S.posts, w.posts);
-        if (w.stories && !Array.isArray(w.stories)) S.stories = Object.assign({}, S.stories, w.stories);
-        if (w.threads && !Array.isArray(w.threads)) S.threads = Object.assign({}, S.threads, w.threads);
-        if (w.msgs) Object.keys(w.msgs).forEach((c) => mergeMsgs(c, w.msgs[c]));
-      } catch (e) {}
+      const keepRaw = lsGet(K.KEEP);
+      S.keepIn = keepRaw !== null ? keepRaw !== "0" : lsGet("lu_keep_in_v7") !== "0";
+
+      /* Merge v7 & v8 saved accounts safely without overwriting */
+      const savedMap = {};
+      ["lu_saved_u_v7", K.SAVED].forEach((sk) => {
+        try {
+          const arr = JSON.parse(lsGet(sk) || "[]") || [];
+          arr.forEach((raw) => {
+            const u = normalizeUserRecord(raw, raw && raw.uid);
+            if (u && u.uid) savedMap[u.uid] = Object.assign({}, savedMap[u.uid] || {}, u);
+          });
+        } catch (e) {}
+      });
+      S.saved = Object.values(savedMap);
+
+      /* Merge v7 & v8 local world caches safely */
+      ["lu_world_db_v7", K.WORLD].forEach((wk) => {
+        try {
+          const w = JSON.parse(lsGet(wk) || "{}");
+          if (w.users) {
+            Object.keys(w.users).forEach((k) => {
+              const u = normalizeUserRecord(w.users[k], k);
+              if (u && u.uid) S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
+            });
+          }
+          if (w.reqs) {
+            if (Array.isArray(w.reqs)) w.reqs.forEach((r) => { if (r && r.id) S.reqs[r.id] = r; });
+            else S.reqs = Object.assign({}, S.reqs, w.reqs);
+          }
+          if (w.friends && !Array.isArray(w.friends)) S.friends = Object.assign({}, S.friends, w.friends);
+          if (w.posts) {
+            if (Array.isArray(w.posts)) w.posts.forEach((p) => { if (p && p.id) S.posts[p.id] = p; });
+            else S.posts = Object.assign({}, S.posts, w.posts);
+          }
+          if (w.stories) {
+            if (Array.isArray(w.stories)) w.stories.forEach((s) => { if (s && s.id) S.stories[s.id] = s; });
+            else S.stories = Object.assign({}, S.stories, w.stories);
+          }
+          if (w.threads) {
+            if (Array.isArray(w.threads)) w.threads.forEach((t) => { if (t && t.id) S.threads[t.id] = t; });
+            else S.threads = Object.assign({}, S.threads, w.threads);
+          }
+          if (w.msgs) Object.keys(w.msgs).forEach((c) => mergeMsgs(c, w.msgs[c]));
+        } catch (e) {}
+      });
+
       S.saved.forEach((u) => {
         if (u && u.uid) S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
       });
     }
 
     /* =====================================================================
-       7. INTERACTIVE 220x220 AVATAR CROPPER (Outputs 180x180 JPEG)
+       7. INTERACTIVE 220x220 AVATAR CROPPER (Outputs 200x200 JPEG)
        ===================================================================== */
     const CROP = {
-      VIEW: 220, OUT: 180,
+      VIEW: 220, OUT: 200,
       imgObj: null, baseScale: 1, zoom: 1, ox: 0, oy: 0,
       pointers: new Map(), lastPinchDist: 0, lastX: 0, lastY: 0, onApply: null
     };
@@ -1708,7 +1843,7 @@
     }
 
     /* =====================================================================
-       8. AUTH FLOW (Instant Optimistic Transition + Multi-Device Support)
+       8. AUTH FLOW (Instant Optimistic Transition + Cross-Device Cloud Login)
        ===================================================================== */
     function showAuthError(text, isOk, showRegBtn) {
       const el = $("authError");
@@ -1762,9 +1897,18 @@
       }).join("");
     }
 
+    function applyPendingAddParam() {
+      if (!S.me || !S.pendingAddParam) return;
+      const target = S.pendingAddParam;
+      S.pendingAddParam = "";
+      switchTab(3);
+      $("friendSearch").value = target.startsWith("@") ? target : ("@" + target);
+      executeExactFriendSearch();
+    }
+
     function enterApp(user) {
       if (!user.uid) user.uid = makeUid();
-      const merged = Object.assign({}, S.users[user.uid] || {}, user, { lastSeen: Date.now() });
+      const merged = normalizeUserRecord(Object.assign({}, S.users[user.uid] || {}, user, { lastSeen: Date.now() }), user.uid);
       S.me = merged;
       S.users[merged.uid] = merged;
       const idx = S.saved.findIndex((a) => a.uid === merged.uid);
@@ -1778,6 +1922,7 @@
       switchTab(S.tab || 0);
 
       cloudSet(COL.USERS, merged.uid, merged);
+      if (S.pendingAddParam) applyPendingAddParam();
     }
 
     function showAuth() {
@@ -1790,7 +1935,7 @@
       renderSavedAccounts();
     }
 
-    function handleRegister() {
+    async function handleRegister() {
       try {
         showAuthError("");
         const name = $("regName").value.trim();
@@ -1799,7 +1944,14 @@
         const bio = $("regBio").value.trim();
         if (!name) return showAuthError("請輸入顯示名稱");
         if (!vh.ok) return showAuthError(vh.msg);
-        if (isHandleTaken(vh.handle, "")) return showAuthError("此用戶 ID 已被註冊，請改用其他 ID 或直接登入");
+
+        /* Check cloud before rejecting or creating so existing accounts are never overwritten */
+        if (!isHandleTaken(vh.handle, "") && S.cloud.ready) {
+          await fetchCloudUsersOnce(2000);
+        }
+        if (isHandleTaken(vh.handle, "")) {
+          return showAuthError("此用戶 ID 已被註冊，請改用其他 ID 或直接登入");
+        }
 
         const newUser = {
           uid: makeUid(),
@@ -1828,23 +1980,16 @@
         showAuthError("");
         const vh = validateHandle($("loginHandle").value);
         const pass = $("loginPass").value.trim();
-        if (!vh.ok) return showAuthError("請輸入有效的用戶 ID（例如 @elton_hk）");
+        if (!vh.ok) return showAuthError("請輸入有效的用戶 ID（例如 @html.2910）");
 
         let found = findUserByHandle(vh.handle);
-        /* If not yet in local cache and cloud is active, perform a quick non-blocking cloud fetch */
-        if (!found && S.cloud.ready && S.cloud.db && S.cloud.api) {
-          try {
-            const { collection, getDocs } = S.cloud.api;
-            const snap = await Promise.race([
-              getDocs(collection(S.cloud.db, COL.USERS)),
-              new Promise((_, rej) => setTimeout(rej, 2500))
-            ]);
-            snap.forEach((d) => {
-              const u = d.data();
-              if (u && u.uid) S.users[u.uid] = Object.assign({}, S.users[u.uid] || {}, u);
-            });
-            found = findUserByHandle(vh.handle);
-          } catch (e) {}
+        /* Always check Firestore linkup_users if not yet cached locally so existing accounts log in reliably */
+        if (!found) {
+          const btn = $("btnSubmitLogin");
+          if (btn) btn.textContent = "正在搜尋帳號...";
+          await fetchCloudUsersOnce(3000);
+          if (btn) btn.textContent = "登入帳號";
+          found = findUserByHandle(vh.handle);
         }
 
         if (found) {
@@ -1859,6 +2004,8 @@
         }
         showAuthError(`找不到此帳號 ${vh.handle}。`, false, true);
       } catch (e) {
+        const btn = $("btnSubmitLogin");
+        if (btn) btn.textContent = "登入帳號";
         showAuthError("登入時發生錯誤，請重試");
       }
     }
@@ -1897,7 +2044,7 @@
     }
 
     /* =====================================================================
-       10. FRIENDS SYSTEM (Firestore linkup_requests + linkup_friendships)
+       10. FRIENDS SYSTEM (Exact @Handle Search Only — NO Public Directory)
        ===================================================================== */
     function myFriends() {
       if (!S.me) return [];
@@ -1951,6 +2098,41 @@
       </div>`;
     }
 
+    async function executeExactFriendSearch() {
+      if (!S.me) return;
+      const raw = ($("friendSearch").value || "").trim();
+      if (!raw) {
+        S.friendSearchState = { executed: false, query: "", loading: false, matchUid: null, isSelf: false };
+        renderFriends();
+        return;
+      }
+
+      const body = cleanHandleBody(raw);
+      const exactHandle = body ? ("@" + body) : raw;
+      S.friendSearchState = { executed: true, query: exactHandle, loading: true, matchUid: null, isSelf: false };
+      renderFriends();
+
+      const me = liveUser(S.me);
+      if (matchesExactHandle(me, exactHandle)) {
+        S.friendSearchState = { executed: true, query: exactHandle, loading: false, matchUid: null, isSelf: true };
+        renderFriends();
+        return;
+      }
+
+      let found = findUserByHandle(exactHandle);
+      if (!found && S.cloud.ready) {
+        await fetchCloudUsersOnce(2500);
+        found = findUserByHandle(exactHandle);
+      }
+
+      if (found && found.uid === S.me.uid) {
+        S.friendSearchState = { executed: true, query: exactHandle, loading: false, matchUid: null, isSelf: true };
+      } else {
+        S.friendSearchState = { executed: true, query: exactHandle, loading: false, matchUid: found ? found.uid : null, isSelf: false };
+      }
+      renderFriends();
+    }
+
     function renderFriends() {
       if (!S.me) return;
       const me = liveUser(S.me);
@@ -1958,43 +2140,48 @@
       $("fcName").textContent = me.displayName;
       $("fcHandle").textContent = me.handle;
 
-      const q = ($("friendSearch").value || "").trim().toLowerCase();
-      $("btnClrFriendSearch").classList.toggle("show", q.length > 0);
-      const others = Object.values(S.users).filter((u) => u && u.uid && u.uid !== S.me.uid);
+      const rawQ = ($("friendSearch").value || "").trim();
+      $("btnClrFriendSearch").classList.toggle("show", rawQ.length > 0);
 
-      $("friendSearchRes").innerHTML = q ? (
-        '<div class="sub-lbl">搜尋結果</div>' +
-        (others.filter((u) =>
-          (u.handle || "").toLowerCase().includes(q) || (u.displayName || "").toLowerCase().includes(q)
-        ).map(userRowHtml).join("") || '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">找不到符合的用戶</div>')
-      ) : "";
+      /* Render Exact @Handle Search Result ONLY after user searches */
+      const st = S.friendSearchState;
+      if (!st.executed || !rawQ) {
+        $("friendSearchRes").innerHTML = "";
+      } else if (st.loading) {
+        $("friendSearchRes").innerHTML = `<div class="sub-lbl">搜尋結果</div><div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">正在搜尋 ${esc(st.query)}...</div>`;
+      } else if (st.isSelf) {
+        $("friendSearchRes").innerHTML = `<div class="sub-lbl">搜尋結果</div><div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">這是你自己的用戶 ID（${esc(me.handle)}）</div>`;
+      } else if (st.matchUid && S.users[st.matchUid]) {
+        $("friendSearchRes").innerHTML = '<div class="sub-lbl">搜尋結果</div>' + userRowHtml(S.users[st.matchUid]);
+      } else {
+        $("friendSearchRes").innerHTML = `<div class="sub-lbl">搜尋結果</div><div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">找不到用戶 <strong>${esc(st.query)}</strong>，請確認對方完整的用戶 ID</div>`;
+      }
 
+      /* Incoming Friend Requests */
       const inc = Object.values(S.reqs).filter((r) => r.to === S.me.uid && r.status === "pending");
       $("incomingReqs").innerHTML = inc.length ? '<div class="sub-lbl">收到的好友邀請</div>' + inc.map((r) => {
         const u = liveUser(r.from);
-        return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;gap:10px;">${avHtml(u, 40)}
-            <div><div style="font-weight:800;">${esc(u.displayName)}</div><div style="font-size:12px;color:var(--blue);">${esc(u.handle)}</div></div>
+        return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;margin-bottom:8px;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">${avHtml(u, 40)}
+            <div style="min-width:0;"><div style="font-weight:800;">${esc(u.displayName)}</div><div style="font-size:12px;color:var(--blue);word-break:break-all;">${esc(u.handle)}</div></div>
           </div>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-shrink:0;">
             <button type="button" class="btn btn-green btn-sm" data-accept-req="${esc(u.uid)}">接受</button>
             <button type="button" class="btn btn-glass btn-sm" data-decline-req="${esc(u.uid)}">拒絕</button>
           </div>
         </div>`;
       }).join("") : "";
 
+      /* Outgoing Sent Requests */
       const out = Object.values(S.reqs).filter((r) => r.from === S.me.uid && r.status === "pending");
-      $("outgoingReqs").innerHTML = out.length ? '<div class="sub-lbl">已發出的邀請</div>' + out.map((r) => userRowHtml(liveUser(r.to))).join("") : "";
+      $("outgoingReqs").innerHTML = out.length ? '<div class="sub-lbl">已送出的邀請</div>' + out.map((r) => userRowHtml(liveUser(r.to))).join("") : "";
 
+      /* My Friends List */
       const fr = myFriends();
       $("friendsCount").textContent = fr.length + " 位好友";
       $("myFriendsList").innerHTML = fr.length
         ? fr.map((uid) => userRowHtml(liveUser(uid))).join("")
-        : '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">暫未有好友，複製你的 @帳號ID 邀請朋友加入吧！</div>';
-
-      $("allUsersList").innerHTML = others.length
-        ? others.map(userRowHtml).join("")
-        : '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">暫時未有其他已註冊用戶</div>';
+        : '<div class="card" style="padding:14px;text-align:center;font-size:13px;color:var(--sub);">暫未有好友，輸入對方的完整 @帳號ID 搜尋，或分享邀請給朋友！</div>';
     }
 
     /* =====================================================================
@@ -2426,7 +2613,7 @@
       $("modalEditProfile").classList.add("open");
     }
 
-    function saveEditProfile() {
+    async function saveEditProfile() {
       if (!S.me) return;
       $("epErr").classList.add("hidden");
       const hv = checkEpHandleLive();
@@ -2434,6 +2621,17 @@
       const name = $("epName").value.trim();
       const bio = $("epBio").value.trim();
       if (!name || name.length > 24) { $("epErr").textContent = "請輸入 1 至 24 字的顯示名稱"; $("epErr").classList.remove("hidden"); return; }
+
+      if (hv.handle !== liveUser(S.me).handle && S.cloud.ready) {
+        await fetchCloudUsersOnce(2000);
+        if (isHandleTaken(hv.handle, S.me.uid)) {
+          $("epHandleHint").className = "field-hint err";
+          $("epHandleHint").textContent = "此 ID 已被使用";
+          $("epErr").textContent = "此 ID 已被其他用戶使用";
+          $("epErr").classList.remove("hidden");
+          return;
+        }
+      }
 
       const updated = Object.assign({}, liveUser(S.me), {
         handle: hv.handle,
@@ -2670,8 +2868,26 @@
 
       /* Search Inputs */
       $("chatSearch").addEventListener("input", renderChats);
-      $("friendSearch").addEventListener("input", renderFriends);
-      $("btnClrFriendSearch").addEventListener("click", () => { $("friendSearch").value = ""; renderFriends(); });
+
+      /* Exact @Handle Friend Search Controls */
+      $("friendSearch").addEventListener("input", () => {
+        const val = ($("friendSearch").value || "").trim();
+        $("btnClrFriendSearch").classList.toggle("show", val.length > 0);
+        if (!val) {
+          S.friendSearchState = { executed: false, query: "", loading: false, matchUid: null, isSelf: false };
+          renderFriends();
+        }
+      });
+      $("friendSearch").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); executeExactFriendSearch(); }
+      });
+      $("btnExecFriendSearch").addEventListener("click", executeExactFriendSearch);
+      $("btnClrFriendSearch").addEventListener("click", () => {
+        $("friendSearch").value = "";
+        S.friendSearchState = { executed: false, query: "", loading: false, matchUid: null, isSelf: false };
+        renderFriends();
+      });
+
       $("threadSearch").addEventListener("input", renderThreads);
       $("btnClrThreadSearch").addEventListener("click", () => { $("threadSearch").value = ""; renderThreads(); });
 
@@ -2734,10 +2950,19 @@
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
 
         const act = el.getAttribute("data-act");
-        if (act === "copy-id" && S.me) { copyText(liveUser(S.me).handle, "已複製 " + liveUser(S.me).handle); return; }
+        if (act === "copy-id" && S.me) {
+          copyText(liveUser(S.me).handle, "已複製 " + liveUser(S.me).handle);
+          return;
+        }
+        if (act === "copy-url") {
+          copyText(SITE_URL, "已複製網址：" + SITE_URL);
+          return;
+        }
         if (act === "share-invite" && S.me) {
           const h = liveUser(S.me).handle;
-          copyText(`快來 LinkUp 加我為好友！我的用戶 ID：${h} 網址：https://typhoon-hkwind.github.io/LinkUp/`, "已複製邀請訊息與網址");
+          const body = cleanHandleBody(h);
+          const inviteLink = `${SITE_URL}?add=${encodeURIComponent(body)}`;
+          copyText(`快來 LinkUp 加我為好友！\n我的用戶 ID：${h}\n網站連結：${inviteLink}`, "已複製邀請訊息與網址");
           return;
         }
         if (act === "new-story") { $("modalStory").classList.add("open"); return; }
@@ -2919,10 +3144,18 @@
        16. INSTANT BOOT (UI First, Cloud Sync Non-Blocking in Background)
        ===================================================================== */
     function boot() {
-      const savedTheme = lsGet(K.THEME);
+      const savedTheme = lsGet(K.THEME) || lsGet("lu_theme_v7");
       if (savedTheme === "dark" || (!savedTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
         document.documentElement.classList.add("dark");
       }
+
+      /* Read optional ?add=handle query param */
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const addParam = cleanHandleBody(params.get("add") || "");
+        if (addParam) S.pendingAddParam = addParam;
+      } catch (e) {}
+
       installAppIcons();
       loadWorld();
       bindEvents();
