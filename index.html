@@ -709,12 +709,15 @@
       <!-- TAB 0: 動態 (Feed) -->
       <section id="tab0" class="tab-view">
         <div class="flex items-center justify-between mb-3 gap-2">
-          <h2 class="text-xl font-extrabold text-white m-0">動態</h2>
-          <button type="button" id="btnOpenPost" class="lu-btn lu-btn-primary lu-btn-sm">＋ 發佈動態</button>
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-xl font-extrabold text-white m-0">動態</h2>
+            <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10.5px] font-bold text-slate-400 shrink-0">🔒 僅好友可見</span>
+          </div>
+          <button type="button" id="btnOpenPost" class="lu-btn lu-btn-primary lu-btn-sm shrink-0">＋ 發佈動態</button>
         </div>
         <div class="glass-card p-3 mb-3.5">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-slate-400">24 小時限時動態</span>
+            <span class="text-xs font-bold text-slate-400">24 小時限時動態 · 🔒 僅好友可見</span>
             <button type="button" id="btnOpenMyStories" class="lu-btn lu-btn-glass lu-btn-sm">🗂️ 我的動態 (0)</button>
           </div>
           <div id="storiesRail" class="flex gap-3 overflow-x-auto no-scrollbar py-1"></div>
@@ -1067,10 +1070,11 @@
     <!-- CREATE POST MODAL -->
     <div id="modalPost" class="modal-overlay">
       <div class="sheet">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-base font-extrabold text-white m-0">發佈動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalPost">✕</button>
         </div>
+        <div class="px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">🔒 僅限你與已加為好友的用戶可見</div>
         <div class="mb-3"><textarea id="postCap" class="lu-inp" rows="3" placeholder="寫下此刻心情..."></textarea></div>
         <div class="mb-3">
           <select id="postLoc" class="lu-inp">
@@ -1094,10 +1098,11 @@
     <!-- CREATE STORY MODAL -->
     <div id="modalStory" class="modal-overlay">
       <div class="sheet">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="text-base font-extrabold text-white m-0">發佈 24 小時限時動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalStory">✕</button>
         </div>
+        <div class="px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">🔒 僅限你與已加為好友的用戶可見（24 小時後自動典藏）</div>
         <div class="mb-3"><input type="text" id="storyCap" class="lu-inp" placeholder="分享此刻瞬間..." /></div>
         <div class="mb-4">
           <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" class="hidden" /></label>
@@ -2980,6 +2985,18 @@
        ===================================================================== */
     function isLive24(s) { return (Date.now() - Number(s.createdAt || 0)) <= DAY_MS; }
 
+    function canViewStoriesOf(authorRef) {
+      if (!S.me) return false;
+      const aid = canonicalId(authorRef);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      return myFriends().includes(aid);
+    }
+
+    function canViewPostsOf(authorRef) {
+      return canViewStoriesOf(authorRef);
+    }
+
     function openUserProfile(ref) {
       if (!ref || !S.me) return;
       S.viewingId = canonicalId(ref);
@@ -2994,12 +3011,17 @@
       const u = getUser(S.viewingId);
       const isSelf = u.id === S.me.id;
       const online = u.lastSeen && (Date.now() - u.lastSeen < 90000);
-      const activeStories = Object.values(S.stories)
-        .filter((s) => s && canonicalId(s.authorUid || s.authorId) === u.id && isLive24(s))
-        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      const userPosts = Object.values(S.posts)
-        .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id)
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const activeStories = canViewStoriesOf(u.id)
+        ? Object.values(S.stories)
+            .filter((s) => s && canonicalId(s.authorUid || s.authorId) === u.id && isLive24(s))
+            .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+        : [];
+      const canSeePosts = canViewPostsOf(u.id);
+      const userPosts = canSeePosts
+        ? Object.values(S.posts)
+            .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id)
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        : [];
       const userThreads = Object.values(S.threads)
         .filter((t) => t && canonicalId(t.authorUid || t.authorId) === u.id)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -3038,18 +3060,22 @@
 
       let tabContent = "";
       if (S.viewingTab === "moments") {
-        tabContent = userPosts.length ? userPosts.map((p) => {
-          const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
-          return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
-            <div class="text-[11px] text-slate-400 mb-1.5">${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
-            ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-56 object-cover rounded-xl mb-2 block" />` : ""}
-            <div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</div>
-            <div class="flex gap-2 mt-2.5">
-              <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-              ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
-            </div>
-          </div>`;
-        }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈動態</div>';
+        if (!canSeePosts) {
+          tabContent = '<div class="py-6 text-center text-xs text-slate-400">🔒 動態貼文僅限好友可見，加為好友後即可瀏覽</div>';
+        } else {
+          tabContent = userPosts.length ? userPosts.map((p) => {
+            const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+            return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
+              <div class="text-[11px] text-slate-400 mb-1.5">${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+              ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-56 object-cover rounded-xl mb-2 block" />` : ""}
+              <div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</div>
+              <div class="flex gap-2 mt-2.5">
+                <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+                ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+              </div>
+            </div>`;
+          }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈動態</div>';
+        }
       } else {
         tabContent = userThreads.length ? userThreads.map((t) => {
           const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
@@ -3087,7 +3113,7 @@
             <div class="text-[11px] text-slate-400 font-bold">好友</div>
           </div>
           <div class="p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
-            <div class="text-base font-extrabold text-white">${userPosts.length}</div>
+            <div class="text-base font-extrabold text-white">${canSeePosts ? userPosts.length : "🔒"}</div>
             <div class="text-[11px] text-slate-400 font-bold">動態</div>
           </div>
           <div class="p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
@@ -3099,7 +3125,7 @@
         <div class="mb-3.5">${relBtns}</div>
 
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
-          <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "moments" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="moments">動態 (${userPosts.length})</button>
+          <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "moments" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="moments">動態 (${canSeePosts ? userPosts.length : "🔒"})</button>
           <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "threads" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="threads">串文 (${userThreads.length})</button>
         </div>
         <div>${tabContent}</div>
@@ -4190,11 +4216,12 @@
         <span class="text-[11px] font-bold">我的動態</span>
       </button>` : "";
 
+      const friendSet = new Set(myFriends());
       const seen = {};
       let otherRings = "";
       Object.values(S.stories).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach((s) => {
         const aid = canonicalId(s.authorUid || s.authorId);
-        if (aid && aid !== S.me.id && isLive24(s) && !seen[aid]) {
+        if (aid && aid !== S.me.id && friendSet.has(aid) && isLive24(s) && !seen[aid]) {
           seen[aid] = true;
           const u = getUser(aid);
           otherRings += `<button type="button" class="flex flex-col items-center gap-1.5 min-w-[66px] bg-transparent border-0 p-0 text-slate-200" data-play-user="${esc(aid)}">
@@ -4205,7 +4232,9 @@
       });
       $("storiesRail").innerHTML = addHtml + myRing + otherRings;
 
-      const posts = Object.values(S.posts).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const posts = Object.values(S.posts)
+        .filter((p) => p && canViewPostsOf(p.authorUid || p.authorId))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       $("feedList").innerHTML = posts.length ? posts.map((p) => {
         const aid = canonicalId(p.authorUid || p.authorId);
         const u = getUser(aid);
@@ -4236,7 +4265,7 @@
             </div>
           </div>
         </article>`;
-      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">暫未有動態貼文，按右上角「＋ 發佈動態」分享吧！</div>`;
+      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">暫未有自己或好友的動態貼文，按右上角「＋ 發佈動態」分享，或先加朋友吧！</div>`;
     }
 
     function renderMyStoriesGrid() {
@@ -4259,8 +4288,10 @@
     }
 
     function openSV(queue, idx) {
-      if (!queue.length) return;
-      S.svQueue = queue; S.svIdx = idx || 0;
+      const visibleQueue = (queue || []).filter((s) => s && canViewStoriesOf(s.authorUid || s.authorId));
+      if (!visibleQueue.length) { toast("成為好友後才可查看對方的限時動態"); return; }
+      S.svQueue = visibleQueue;
+      S.svIdx = Math.min(idx || 0, visibleQueue.length - 1);
       $("svScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
       renderSV();
@@ -4268,7 +4299,7 @@
 
     function renderSV() {
       const s = S.svQueue[S.svIdx];
-      if (!s) {
+      if (!s || !canViewStoriesOf(s.authorUid || s.authorId)) {
         $("svScreen").classList.remove("open");
         $("bottomDock").classList.remove("dock-hide");
         return;
@@ -4671,6 +4702,7 @@
           img: S.postImg,
           likes: [],
           comments: [],
+          visibility: "friends",
           createdAt: Date.now(),
           _col: COL.POSTS
         };
@@ -4692,6 +4724,7 @@
           text: cap,
           img: S.storyImg,
           grad: getUser(S.me.id).grad || GRADS[0],
+          visibility: "friends",
           createdAt: Date.now()
         };
         S.stories[s.id] = s;
@@ -4758,7 +4791,7 @@
       let lastTapTime = 0, lastTapId = "";
       function triggerDoubleTapLike(pid) {
         const p = S.posts[pid];
-        if (!p || !S.me) return;
+        if (!p || !S.me || !canViewPostsOf(p.authorUid || p.authorId)) return;
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         if (!likes.includes(S.me.id)) {
           likes.push(S.me.id);
@@ -4961,6 +4994,7 @@
             S.confirmUnfriendId = null;
             saveAll(); renderAll(); toast("已移除好友");
           } else if (ua === "play-stories") {
+            if (!canViewStoriesOf(uid)) { toast("成為好友後才可查看對方的限時動態"); return; }
             $("modalUserProfile").classList.remove("open");
             const q = Object.values(S.stories)
               .filter((s) => canonicalId(s.authorUid || s.authorId) === canonicalId(uid) && isLive24(s))
@@ -5120,6 +5154,7 @@
         }
         if (el.hasAttribute("data-play-user")) {
           const aid = canonicalId(el.getAttribute("data-play-user"));
+          if (!canViewStoriesOf(aid)) { toast("成為好友後才可查看對方的限時動態"); return; }
           const q = Object.values(S.stories)
             .filter((s) => canonicalId(s.authorUid || s.authorId) === aid && isLive24(s))
             .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -5129,6 +5164,7 @@
         if (el.hasAttribute("data-like-post")) {
           const p = S.posts[el.getAttribute("data-like-post")];
           if (p) {
+            if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可與對方動態互動"); return; }
             const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
             const i = likes.indexOf(S.me.id);
             if (i >= 0) likes.splice(i, 1); else likes.push(S.me.id);
@@ -5140,6 +5176,7 @@
         if (el.hasAttribute("data-cmt-post")) {
           const pid = el.getAttribute("data-cmt-post"), inp = $("pc_" + pid), txt = inp ? inp.value.trim() : "", p = S.posts[pid];
           if (p && txt) {
+            if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可留言"); return; }
             if (!Array.isArray(p.comments)) p.comments = [];
             p.comments.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
             saveAll(); cloudSet(p._col || COL.POSTS, p.id, { comments: p.comments }); renderFeed();
@@ -5149,6 +5186,7 @@
         if (el.hasAttribute("data-dm-post")) {
           const p = S.posts[el.getAttribute("data-dm-post")];
           if (!p) return;
+          if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可回覆對方動態"); return; }
           $("modalUserProfile").classList.remove("open");
           S.rmTarget = p;
           $("rmAuthor").textContent = "私訊給 " + getUser(p.authorUid || p.authorId).name;
