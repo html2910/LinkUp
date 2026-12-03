@@ -585,6 +585,50 @@
     #modalCreateGroup { z-index: 88; }
     #modalGroupInfo { z-index: 92; }
     #modalDeleteMsg { z-index: 96; }
+
+    /* Unread Indicators */
+    .chat-card-unread {
+      border-color: rgba(59, 130, 246, 0.45) !important;
+      background: rgba(29, 43, 74, 0.88) !important;
+      box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.42);
+    }
+    .unread-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 8px;
+      color: #60a5fa;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .unread-divider::before,
+    .unread-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.45), transparent);
+    }
+    .unread-divider span {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      white-space: nowrap;
+    }
+    .jump-unread-btn {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 15;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      background: rgba(37, 99, 235, 0.94);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    }
   </style>
 </head>
 <body>
@@ -759,6 +803,7 @@
         <div class="flex items-center justify-between mb-3 gap-2">
           <h2 class="text-xl font-extrabold text-white m-0">聊天</h2>
           <div class="flex items-center gap-1.5">
+            <button type="button" id="btnMarkAllRead" class="hidden lu-btn lu-btn-glass lu-btn-sm" title="全部標為已讀">✓ 已讀</button>
             <button type="button" id="btnChatBell" class="lu-btn lu-btn-glass lu-btn-sm" title="鎖屏推播與通知設定">🔔</button>
             <button type="button" id="btnOpenCreateGroup" class="lu-btn lu-btn-glass lu-btn-sm">👥 開群組</button>
             <button type="button" id="btnJumpAddFriend" class="lu-btn lu-btn-primary lu-btn-sm">＋ 加好友</button>
@@ -934,11 +979,13 @@
         <div id="dockPill" class="dock-pill"></div>
         <!-- 0: 動態 -->
         <button type="button" class="nav-btn active" data-tab="0">
+          <span id="badgeFeed" class="nav-badge hidden">0</span>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           <span class="text-[10.5px] font-bold">動態</span>
         </button>
         <!-- 1: 串文 -->
         <button type="button" class="nav-btn" data-tab="1">
+          <span id="badgeThread" class="nav-badge hidden">0</span>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
           <span class="text-[10.5px] font-bold">串文</span>
         </button>
@@ -976,7 +1023,10 @@
         <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="群組資訊與管理">⚙️</button>
       </div>
 
-      <div id="chatMsgs" class="chat-body"></div>
+      <div class="relative flex-1 min-h-0 flex flex-col">
+        <div id="chatMsgs" class="chat-body"></div>
+        <button type="button" id="btnJumpUnread" class="hidden jump-unread-btn">↓ 0 則新訊息</button>
+      </div>
 
       <div class="px-3 pt-2 border-t border-white/10 bg-[#0f131f]/95 backdrop-blur-xl" style="padding-bottom:max(12px,env(safe-area-inset-bottom));">
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
@@ -1449,6 +1499,8 @@
       stories: {},
       threads: {},
       expandedThreadReplies: {},
+      unreadAnchor: null,
+      liveNewUnread: 0,
       hlc: {},
       seq: 0,
       readTs: {},
@@ -2224,6 +2276,116 @@
       }).length;
     }
 
+    function getFeedUnreadCount() {
+      if (!S.me) return 0;
+      const base = getChatLastReadTs("tab_feed") || (Date.now() - DAY_MS);
+      let cnt = 0;
+      Object.values(S.posts).forEach((p) => {
+        if (!p) return;
+        const aid = canonicalId(p.authorUid || p.authorId);
+        if (aid && aid !== S.me.id && canViewPostsOf(aid) && Number(p.createdAt || 0) > base) cnt++;
+      });
+      Object.values(S.stories).forEach((s) => {
+        if (!s) return;
+        const aid = canonicalId(s.authorUid || s.authorId);
+        if (aid && aid !== S.me.id && canViewStoriesOf(aid) && isLive24(s) && Number(s.createdAt || 0) > base) cnt++;
+      });
+      return cnt;
+    }
+
+    function getThreadUnreadCount() {
+      if (!S.me) return 0;
+      const base = getChatLastReadTs("tab_thread") || (Date.now() - DAY_MS);
+      let cnt = 0;
+      Object.values(S.threads).forEach((t) => {
+        if (!t) return;
+        const aid = canonicalId(t.authorUid || t.authorId);
+        if (aid && aid !== S.me.id && Number(t.createdAt || 0) > base) cnt++;
+        const replies = Array.isArray(t.replies) ? t.replies : [];
+        const involved = aid === S.me.id || replies.some((r) => canonicalId(r.authorUid || r.authorId) === S.me.id);
+        if (involved) {
+          replies.forEach((r) => {
+            const rid = canonicalId(r.authorUid || r.authorId);
+            if (rid && rid !== S.me.id && Number(r.createdAt || 0) > base) cnt++;
+          });
+        }
+      });
+      return cnt;
+    }
+
+    function updateJumpUnreadBtn() {
+      const btn = $("btnJumpUnread");
+      if (!btn) return;
+      if (S.liveNewUnread > 0) {
+        btn.textContent = `↓ ${S.liveNewUnread > 99 ? "99+" : S.liveNewUnread} 則新訊息`;
+        btn.classList.remove("hidden");
+      } else {
+        btn.classList.add("hidden");
+      }
+    }
+
+    function captureUnreadAnchor(mode, key) {
+      S.unreadAnchor = null;
+      S.liveNewUnread = 0;
+      updateJumpUnreadBtn();
+      if (!S.me || !key) return;
+      if (mode === "group") {
+        const lastRead = getChatLastReadTs("g_" + key);
+        const unread = (S.groupMsgs[key] || []).filter((m) =>
+          m && !m.deleted && !isMsgHidden(m.id) &&
+          canonicalId(m.from) !== S.me.id &&
+          !(Array.isArray(m.readBy) && m.readBy.map(canonicalId).includes(S.me.id)) &&
+          Number(m.ts || 0) > lastRead
+        ).sort(cmpMsg);
+        if (unread.length) S.unreadAnchor = { key: "g_" + key, msgId: unread[0].id, count: unread.length };
+      } else {
+        const lastRead = getChatLastReadTs(key);
+        const unread = (S.msgs[key] || []).filter((m) =>
+          m && !m.deleted && !isMsgHidden(m.id) &&
+          canonicalId(m.to) === S.me.id && !m.read &&
+          Number(m.ts || 0) > lastRead
+        ).sort(cmpMsg);
+        if (unread.length) S.unreadAnchor = { key, msgId: unread[0].id, count: unread.length };
+      }
+    }
+
+    function markAllChatsRead() {
+      if (!S.me) return;
+      const now = Date.now();
+      Object.keys(S.msgs).forEach((cid) => {
+        let maxTs = now;
+        (S.msgs[cid] || []).forEach((m) => {
+          if ((m.ts || 0) > maxTs) maxTs = m.ts;
+          if (canonicalId(m.to) === S.me.id && !m.read) {
+            m.read = true;
+            S.markedRead.add(m.id);
+            cloudSet(COL.MSGS, m.id, { read: true });
+          }
+        });
+        setChatLastReadTs(cid, maxTs);
+      });
+      myGroups().forEach((g) => {
+        let maxTs = now;
+        (S.groupMsgs[g.id] || []).forEach((m) => {
+          if ((m.ts || 0) > maxTs) maxTs = m.ts;
+          if (canonicalId(m.from) !== S.me.id) {
+            const rb = Array.isArray(m.readBy) ? m.readBy.map(canonicalId) : [];
+            if (!rb.includes(S.me.id)) {
+              rb.push(S.me.id);
+              m.readBy = rb;
+              S.markedRead.add("g_" + m.id);
+              cloudSet(COL.GROUP_MSGS, m.id, { readBy: rb });
+            }
+          }
+        });
+        setChatLastReadTs("g_" + g.id, maxTs);
+      });
+      saveAll();
+      renderChats();
+      updateBadges();
+      toast("已將所有聊天標記為已讀");
+    }
+
     /* =====================================================================
        7. FIREBASE v10 COMPAT CLOUD SYNC (iOS PWA Long Polling Enabled)
        ===================================================================== */
@@ -2422,6 +2584,11 @@
           Object.keys(byCid).forEach((c) => mergeMsgs(c, byCid[c]));
 
           if (S.me && newlyArrived.length) {
+            const box = $("chatMsgs");
+            if (S.chatMode === "dm" && S.chatId && box && (box.scrollHeight - box.scrollTop - box.clientHeight >= 90)) {
+              const activeNew = newlyArrived.filter((m) => !m.deleted && m._canonChatId === S.chatId && canonicalId(m.from) !== S.me.id).length;
+              if (activeNew > 0) { S.liveNewUnread += activeNew; updateJumpUnreadBtn(); }
+            }
             const incoming = newlyArrived.filter((m) =>
               !m.deleted &&
               canonicalId(m.to) === S.me.id &&
@@ -2522,6 +2689,11 @@
           Object.keys(byGid).forEach((g) => mergeGroupMsgs(g, byGid[g]));
 
           if (S.me && newlyArrived.length) {
+            const box = $("chatMsgs");
+            if (S.chatMode === "group" && S.groupId && box && (box.scrollHeight - box.scrollTop - box.clientHeight >= 90)) {
+              const activeNew = newlyArrived.filter((m) => !m.deleted && m.groupId === S.groupId && canonicalId(m.from) !== S.me.id).length;
+              if (activeNew > 0) { S.liveNewUnread += activeNew; updateJumpUnreadBtn(); }
+            }
             const myGids = new Set(myGroups().map((g) => g.id));
             const incoming = newlyArrived.filter((m) =>
               !m.deleted &&
@@ -2830,18 +3002,24 @@
       Object.keys(S.msgs).forEach((cid) => { unreadMsgs += getChatUnreadCount(cid); });
       myGroups().forEach((g) => { unreadMsgs += getGroupUnreadCount(g.id); });
 
-      const bc = $("badgeChat");
-      if (bc) {
-        bc.textContent = unreadMsgs > 99 ? "99+" : String(unreadMsgs);
-        bc.classList.toggle("hidden", unreadMsgs === 0);
-      }
+      const setB = (id, count) => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = count > 99 ? "99+" : String(count);
+        el.classList.toggle("hidden", count === 0);
+      };
 
+      const unreadFeed = S.tab === 0 ? 0 : getFeedUnreadCount();
+      const unreadThreads = S.tab === 1 ? 0 : getThreadUnreadCount();
       const pendingReqs = Object.values(S.reqs).filter((r) => canonicalId(r.to) === S.me.id && r.status === "pending").length;
-      const bf = $("badgeFriend");
-      if (bf) {
-        bf.textContent = pendingReqs > 99 ? "99+" : String(pendingReqs);
-        bf.classList.toggle("hidden", pendingReqs === 0);
-      }
+
+      setB("badgeFeed", unreadFeed);
+      setB("badgeThread", unreadThreads);
+      setB("badgeChat", unreadMsgs);
+      setB("badgeFriend", pendingReqs);
+
+      const btnAllRead = $("btnMarkAllRead");
+      if (btnAllRead) btnAllRead.classList.toggle("hidden", unreadMsgs === 0);
 
       const total = unreadMsgs + pendingReqs;
       document.title = total > 0 ? `(${total}) LinkUp` : "LinkUp";
@@ -2853,6 +3031,8 @@
 
     function switchTab(idx) {
       S.tab = Number(idx);
+      if (S.me && S.tab === 0) setChatLastReadTs("tab_feed", Date.now());
+      if (S.me && S.tab === 1) setChatLastReadTs("tab_thread", Date.now());
       $("hdrSub").textContent = SUBS[S.tab] || "LinkUp";
       $("dockPill").style.transform = `translateX(${S.tab * 100}%)`;
       document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -3184,9 +3364,18 @@
       if (!S.me) return;
       const q = ($("chatSearch").value || "").trim().toLowerCase();
 
-      /* Update filter pills */
+      /* Update filter pills with live unread counts */
+      let dmUnreadTotal = 0, grpUnreadTotal = 0;
+      Object.keys(S.msgs).forEach((cid) => { dmUnreadTotal += getChatUnreadCount(cid); });
+      myGroups().forEach((g) => { grpUnreadTotal += getGroupUnreadCount(g.id); });
+      const allUnreadTotal = dmUnreadTotal + grpUnreadTotal;
+
       document.querySelectorAll("[data-chat-filter]").forEach((b) => {
-        const active = b.getAttribute("data-chat-filter") === S.chatFilter;
+        const f = b.getAttribute("data-chat-filter");
+        const active = f === S.chatFilter;
+        if (f === "all") b.textContent = allUnreadTotal ? `全部 (${allUnreadTotal})` : "全部";
+        if (f === "dm") b.textContent = dmUnreadTotal ? `私訊 (${dmUnreadTotal})` : "私訊";
+        if (f === "group") b.textContent = grpUnreadTotal ? `群組 (${grpUnreadTotal})` : "群組";
         b.className = active
           ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent"
           : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10";
@@ -3260,7 +3449,7 @@
             prev = c.last.deleted ? "🚫 訊息已收回" : `${prefix}：${msgPreviewText(c.last)}`;
           }
           const mCount = Array.isArray(g.members) ? g.members.length : 1;
-          return `<div class="glass-card flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-group="${esc(g.id)}">
+          return `<div class="glass-card${c.unread ? " chat-card-unread" : ""} flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-group="${esc(g.id)}">
             <div class="shrink-0">${groupAvHtml(g, 46)}</div>
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between gap-2">
@@ -3268,27 +3457,27 @@
                   <strong class="text-[15px] text-white truncate">${esc(g.name)}</strong>
                   <span class="px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-extrabold shrink-0">👥 ${mCount}</span>
                 </div>
-                <span class="text-[11px] text-slate-400 shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
+                <span class="text-[11px] ${c.unread ? "text-blue-300 font-bold" : "text-slate-400"} shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
               </div>
               <div class="flex items-center justify-between gap-2 mt-1">
-                <span class="text-xs text-slate-400 truncate">${esc(prev)}</span>
-                ${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0">${c.unread}</span>` : ""}
+                <span class="text-xs ${c.unread ? "text-slate-100 font-bold" : "text-slate-400"} truncate">${esc(prev)}</span>
+                ${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 shadow-sm shadow-rose-900/50">${c.unread}</span>` : ""}
               </div>
             </div>
           </div>`;
         }
 
         const prev = c.last ? msgPreviewText(c.last) : "點擊開始即時對話";
-        return `<div class="glass-card flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-chat="${esc(c.u.id)}">
+        return `<div class="glass-card${c.unread ? " chat-card-unread" : ""} flex items-center gap-3 p-3.5 mb-2.5 cursor-pointer" data-open-chat="${esc(c.u.id)}">
           <div class="shrink-0 cursor-pointer" data-view-user="${esc(c.u.id)}">${avHtml(c.u, 46)}</div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2">
               <strong class="text-[15px] text-white truncate">${esc(c.u.name)}</strong>
-              <span class="text-[11px] text-slate-400 shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
+              <span class="text-[11px] ${c.unread ? "text-blue-300 font-bold" : "text-slate-400"} shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
             </div>
             <div class="flex items-center justify-between gap-2 mt-1">
-              <span class="text-xs text-slate-400 truncate">${esc(prev)}</span>
-              ${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0">${c.unread}</span>` : ""}
+              <span class="text-xs ${c.unread ? "text-slate-100 font-bold" : "text-slate-400"} truncate">${esc(prev)}</span>
+              ${c.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 shadow-sm shadow-rose-900/50">${c.unread}</span>` : ""}
             </div>
           </div>
         </div>`;
@@ -3342,6 +3531,9 @@
       S.groupId = null;
       S.quote = null;
       S.chatImg = "";
+      S.unreadAnchor = null;
+      S.liveNewUnread = 0;
+      updateJumpUnreadBtn();
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
       $("chatScreen").classList.remove("open");
@@ -3368,6 +3560,7 @@
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
       $("btnChatGroupInfo").classList.add("hidden");
+      captureUnreadAnchor("dm", S.chatId);
       markActiveChatRead();
       $("chatScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
@@ -3390,6 +3583,7 @@
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
       $("btnChatGroupInfo").classList.remove("hidden");
+      captureUnreadAnchor("group", gid);
       markActiveChatRead();
       $("chatScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
@@ -3754,6 +3948,11 @@
           : `<button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(quoteSample)}">回覆</button>
              <button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`;
 
+        const activeKey = isGroup ? ("g_" + S.groupId) : S.chatId;
+        if (S.unreadAnchor && S.unreadAnchor.key === activeKey && m.id === S.unreadAnchor.msgId) {
+          html.push(`<div id="unreadDivider" class="unread-divider"><span>以下為 ${S.unreadAnchor.count} 則未讀訊息</span></div>`);
+        }
+
         html.push(
           `<div class="msg-row ${sent ? "sent" : "recv"}${samePrev ? " seq" : ""}">
             ${groupSenderHeader}
@@ -3768,7 +3967,14 @@
       }
 
       box.innerHTML = html.join("");
-      if (nearBottom) box.scrollTop = box.scrollHeight;
+      if (forceScroll) {
+        const div = $("unreadDivider");
+        if (div) div.scrollIntoView({ block: "center" });
+        else box.scrollTop = box.scrollHeight;
+      } else if (nearBottom) {
+        box.scrollTop = box.scrollHeight;
+        if (S.liveNewUnread > 0) { S.liveNewUnread = 0; updateJumpUnreadBtn(); }
+      }
       if (S.voicePlay.msgId) syncVoicePlayerUI();
     }
 
@@ -3817,6 +4023,9 @@
         cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0, lastSeen: Date.now() });
       }
 
+      S.unreadAnchor = null;
+      S.liveNewUnread = 0;
+      updateJumpUnreadBtn();
       mergeMsgs(cid, [msgObj]);
       saveAll();
       cloudSet(COL.MSGS, msgObj.id, msgObj);
@@ -3864,6 +4073,9 @@
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
 
+      S.unreadAnchor = null;
+      S.liveNewUnread = 0;
+      updateJumpUnreadBtn();
       mergeGroupMsgs(gid, [msgObj]);
       grp.updatedAt = ts;
       saveAll();
@@ -4693,6 +4905,21 @@
       $("chatPeerHeader").addEventListener("click", () => {
         if (S.chatMode === "group" && S.groupId) openGroupInfoModal();
         else if (S.peerId) openUserProfile(S.peerId);
+      });
+      $("btnMarkAllRead").addEventListener("click", markAllChatsRead);
+      $("btnJumpUnread").addEventListener("click", () => {
+        const box = $("chatMsgs");
+        if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+        S.liveNewUnread = 0;
+        updateJumpUnreadBtn();
+        markActiveChatRead();
+      });
+      $("chatMsgs").addEventListener("scroll", () => {
+        const box = $("chatMsgs");
+        if (S.liveNewUnread > 0 && box.scrollHeight - box.scrollTop - box.clientHeight < 60) {
+          S.liveNewUnread = 0;
+          updateJumpUnreadBtn();
+        }
       });
       $("btnChatGroupInfo").addEventListener("click", openGroupInfoModal);
       $("btnCloseChat").addEventListener("click", closeActiveChat);
