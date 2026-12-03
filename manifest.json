@@ -1,0 +1,16 @@
+{
+  "name": "LinkUp",
+  "short_name": "LinkUp",
+  "start_url": "/LinkUp/",
+  "scope": "/LinkUp/",
+  "display": "standalone",
+  "background_color": "#0b0d14",
+  "theme_color": "#0b0d14",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/134/134914.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
