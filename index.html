@@ -638,7 +638,7 @@
     #modalViewNote { z-index: 95; }
     #modalConfirmDelete { z-index: 96; }
     #modalDeleteMsg { z-index: 96; }
-    #modalAppealAlert { z-index: 97; }
+    #modalReport { z-index: 97; }
     #modalAdminReview { z-index: 95; }
     #modalVideoPlayer { z-index: 98; align-items: center; }
     #modalViewOnce { z-index: 99; align-items: center; }
@@ -1173,23 +1173,23 @@
           </div>
         </div>
 
-        <!-- Admin Moderation Review Center (Exclusively for @waiyinnn) -->
+        <!-- Admin Report Inspection Center (Exclusively for @waiyinnn) -->
         <div id="adminReviewCard" class="hidden glass-card p-4 mb-3.5 border-rose-500/35">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="text-[15px] font-extrabold text-white">🛡️ 管理員審核中心 (@waiyinnn)</div>
-            <span id="adminPendingBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/35">0 待審核</span>
+            <div class="text-[15px] font-extrabold text-white">🛡️ 檢舉檢查中心 (@waiyinnn)</div>
+            <span id="adminPendingBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/35">0 待檢查</span>
           </div>
-          <div class="text-xs text-slate-300 mb-3">檢視自動安全過濾攔截的違規圖片／短片及用戶上訴申請。</div>
-          <button type="button" id="btnOpenAdminReview" class="lu-btn lu-btn-primary w-full">🔍 開啟上訴審核列表</button>
+          <div class="text-xs text-slate-300 mb-3">檢視所有用戶提交的違規檢舉（動態、短片、串文、限時動態及對話），並決定是否刪除內容。</div>
+          <button type="button" id="btnOpenAdminReview" class="lu-btn lu-btn-primary w-full">🔍 開啟檢舉檢查列表</button>
         </div>
 
-        <!-- User Content Safety & Appeals Card -->
-        <div id="myAppealsCard" class="hidden glass-card p-4 mb-3.5 border-amber-500/30">
+        <!-- User Submitted Reports Card -->
+        <div id="myReportsCard" class="hidden glass-card p-4 mb-3.5 border-amber-500/30">
           <div class="flex items-center justify-between gap-2 mb-2.5">
-            <div class="text-sm font-extrabold text-white">🛡️ 我的內容安全與上訴記錄</div>
-            <span id="myAppealsCount" class="text-xs font-bold text-amber-300">0 筆</span>
+            <div class="text-sm font-extrabold text-white">🚩 我的檢舉紀錄</div>
+            <span id="myReportsCount" class="text-xs font-bold text-amber-300">0 筆</span>
           </div>
-          <div id="myAppealsList" class="space-y-2"></div>
+          <div id="myReportsList" class="space-y-2"></div>
         </div>
 
         <!-- My Stories Archive -->
@@ -1301,7 +1301,7 @@
           <img id="chatImgThumb" src="" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0" />
           <div class="flex-1 min-w-0">
             <div id="chatImgLabel" class="text-xs font-bold text-slate-200 truncate">已選取圖片</div>
-            <div class="text-[10.5px] text-slate-400">發送前會自動進行安全內容檢測</div>
+            <div class="text-[10.5px] text-slate-400">點右側可切換為 ① 閱後即焚一次性圖片</div>
           </div>
           <button type="button" id="btnToggleViewOnce" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="設為閱後即焚一次性圖片">① 一次性</button>
           <button type="button" id="btnClrImg" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0">✕</button>
@@ -1351,7 +1351,10 @@
             <div id="svTime" class="text-[11px] text-white/75"></div>
           </div>
         </div>
-        <button type="button" id="btnCloseSV" class="w-9 h-9 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnReportSV" class="hidden w-9 h-9 rounded-full bg-white/15 text-amber-300 text-sm font-bold flex items-center justify-center" title="檢舉此限時動態">🚩</button>
+          <button type="button" id="btnCloseSV" class="w-9 h-9 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
+        </div>
       </div>
       <div id="svStage" class="flex-1 relative flex flex-col items-center justify-center p-6 text-center cursor-pointer">
         <img id="svImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-90" />
@@ -1407,7 +1410,7 @@
         <div class="mb-3">
           <div class="flex flex-wrap items-center gap-2">
             <label id="lblPostImgPick" class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 上載相片<input type="file" id="postImgIn" accept="image/*" class="hidden" /></label>
-            <label id="lblPostVidPick" class="hidden lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🎬 選擇短片（≤60秒，上限 8MB）<input type="file" id="postVidIn" accept="video/*" class="hidden" /></label>
+            <label id="lblPostVidPick" class="hidden lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🎬 選擇原畫短片（≤60秒，上限 25MB）<input type="file" id="postVidIn" accept="video/*" class="hidden" /></label>
             <button type="button" id="btnClrPostMedia" class="hidden lu-btn lu-btn-danger lu-btn-sm">移除媒體</button>
           </div>
           <img id="postImgPrev" src="" alt="" class="hidden w-full max-h-48 object-cover rounded-xl mt-2.5" />
@@ -1416,7 +1419,7 @@
             <div id="postVidMeta" class="px-3 py-1.5 text-[11px] font-bold text-slate-300 bg-[#0b0d14]"></div>
           </div>
         </div>
-        <div class="text-[11px] text-slate-400 mb-3">🛡️ 系統會自動檢測相片／短片是否含暴力、血腥或色情內容。</div>
+        <div id="postMediaHint" class="hidden text-[11px] text-cyan-300/90 mb-3">✨ 影片將以 100% 原始畫質無壓縮上載（不降低解析度與碼率）。</div>
         <button type="button" id="btnSubmitPost" class="lu-btn lu-btn-primary w-full">發佈動態</button>
       </div>
     </div>
@@ -1728,37 +1731,41 @@
       </div>
     </div>
 
-    <!-- AUTO-MODERATION VIOLATION ALERT & APPEAL MODAL -->
-    <div id="modalAppealAlert" class="modal-overlay">
+    <!-- REPORT CONTENT MODAL (ANY USER -> @waiyinnn) -->
+    <div id="modalReport" class="modal-overlay">
       <div class="sheet">
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-base font-extrabold text-rose-400 m-0">⚠️ 內容違反安全守則並已自動刪除</h3>
-          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalAppealAlert">✕</button>
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-base font-extrabold text-white m-0">🚩 檢舉違規內容</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalReport">✕</button>
         </div>
-        <div id="appealReasonBox" class="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/35 text-xs text-rose-200 leading-relaxed mb-3"></div>
+        <div id="reportTargetPreview" class="p-3 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-xs text-slate-300 mb-3 break-words"></div>
         <div class="mb-3">
-          <label for="appealReasonInput" class="block text-xs font-bold text-slate-300 mb-1.5">如你認為系統誤判，可填寫理由提出上訴（將交由管理員 @waiyinnn 檢視）：</label>
-          <textarea id="appealReasonInput" class="lu-inp" rows="3" maxlength="200" placeholder="例如：這是夕陽／藝術畫作／日常食物照片，並非血腥或色情內容..."></textarea>
+          <div class="text-xs font-bold text-slate-300 mb-2">請選擇檢舉原因 *</div>
+          <div id="reportReasonsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="mb-3.5">
+          <label for="reportDetailInput" class="block text-xs font-bold text-slate-300 mb-1.5">補充說明（選填，將交由管理員 @waiyinnn 檢查）</label>
+          <textarea id="reportDetailInput" class="lu-inp" rows="2" maxlength="200" placeholder="可簡述違規細節..."></textarea>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="lu-btn lu-btn-glass" data-close="modalAppealAlert">接受刪除</button>
-          <button type="button" id="btnSubmitAppeal" class="lu-btn lu-btn-primary">📩 提交上訴</button>
+          <button type="button" class="lu-btn lu-btn-glass" data-close="modalReport">取消</button>
+          <button type="button" id="btnSubmitReport" class="lu-btn lu-btn-danger">🚩 提交檢舉</button>
         </div>
       </div>
     </div>
 
-    <!-- ADMIN MODERATION REVIEW MODAL (@waiyinnn ONLY) -->
+    <!-- ADMIN REPORT INSPECTION MODAL (@waiyinnn ONLY) -->
     <div id="modalAdminReview" class="modal-overlay">
       <div class="sheet">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-extrabold text-white m-0">🛡️ 上訴審核中心 (@waiyinnn)</h3>
+          <h3 class="text-base font-extrabold text-white m-0">🛡️ 檢舉檢查中心 (@waiyinnn)</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalAdminReview">✕</button>
         </div>
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
-          <button type="button" id="btnAdminTabPending" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white" data-admin-filter="pending">⏳ 待審核 (0)</button>
+          <button type="button" id="btnAdminTabPending" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white" data-admin-filter="pending">⏳ 待檢查 (0)</button>
           <button type="button" id="btnAdminTabAll" class="py-2 rounded-xl text-xs font-extrabold text-slate-400" data-admin-filter="all">📋 全部紀錄 (0)</button>
         </div>
-        <div id="adminAppealsList" class="space-y-3 max-h-[64dvh] overflow-y-auto pr-0.5"></div>
+        <div id="adminReportsList" class="space-y-3 max-h-[64dvh] overflow-y-auto pr-0.5"></div>
       </div>
     </div>
   </div>
@@ -1799,9 +1806,10 @@
       GROUP_MSGS: "linkup_group_messages",
       NOTES: "linkup_notes",
       MEDIA_CHUNKS: "linkup_media_chunks",
-      APPEALS: "linkup_appeals"
+      REPORTS: "linkup_reports"
     };
     const SAFETY_ADMIN_ID = "waiyinnn";
+    const REPORT_REASONS = ["暴力／血腥內容", "色情／不雅內容", "騷擾／霸凌", "詐騙／垃圾訊息", "其他違規內容"];
     const NOTE_EMOJIS = ["💭", "🎵", "☕", "🔥", "😴", "📚", "🎮", "🍜", "✨", "🌧️", "🏃", "❤️"];
 
     const K = {
@@ -1931,7 +1939,7 @@
       stories: {},
       threads: {},
       notes: {},
-      appeals: {},
+      reports: {},
       videoBlobCache: {},
       expandedThreadReplies: {},
       unreadAnchor: null,
@@ -1968,9 +1976,10 @@
       noteEmoji: "💭",
       viewingNoteId: null,
       delContentTarget: null,
-      activeAppealId: null,
+      reportTarget: null,
+      reportReason: "暴力／血腥內容",
       adminFilter: "pending",
-      unblurredAppeals: {},
+      unblurredReports: {},
       svQueue: [],
       svIdx: 0,
       rmTarget: null,
@@ -2857,208 +2866,10 @@
 
 
     /* =====================================================================
-       6B. AUTOMATIC SAFETY MODERATION (VIOLENCE / GORE / NSFW), APPEALS & VIDEO CHUNKING
+       6B. LOSSLESS ORIGINAL-QUALITY VIDEO ENGINE & USER REPORT / ADMIN INSPECTION (@waiyinnn)
        ===================================================================== */
     function isSafetyAdmin() {
       return !!(S.me && S.me.id === SAFETY_ADMIN_ID);
-    }
-
-    const SAFETY_TEXT_RULES = [
-      {
-        reason: "色情／不雅內容",
-        rx: /(色情|裸照|約炮|性交|做愛|自慰|口交|強姦|迷姦|成人片|無碼|露點|porn|hentai|nsfw|nude|nudity|xxx|sex\s*video|blowjob|rape)/i
-      },
-      {
-        reason: "暴力／血腥內容",
-        rx: /(斬首|分屍|肢解|虐殺|噴血|血淋淋|開膛|割喉|自殺方法|殺死你|屠殺|gore|behead|dismember|mutilat|bloodbath|brutal\s*murder)/i
-      }
-    ];
-
-    function analyzeCanvasSafety(canvas) {
-      const w = canvas.width, h = canvas.height;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      const data = ctx.getImageData(0, 0, w, h).data;
-      const total = w * h;
-      let skinPixels = 0, centerSkin = 0, centerTotal = 0;
-      let bloodPixels = 0, darkBloodClusters = 0, brightRedPixels = 0;
-      let skinEdges = 0, bloodEdges = 0;
-
-      const isSkinArr = new Uint8Array(total);
-      const isBloodArr = new Uint8Array(total);
-
-      const cx1 = Math.floor(w * 0.18), cx2 = Math.floor(w * 0.82);
-      const cy1 = Math.floor(h * 0.15), cy2 = Math.floor(h * 0.85);
-
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const idx = y * w + x;
-          const p = idx * 4;
-          const r = data[p], g = data[p + 1], b = data[p + 2];
-
-          const inCenter = x >= cx1 && x <= cx2 && y >= cy1 && y <= cy2;
-          if (inCenter) centerTotal++;
-
-          /* 1. YCbCr + RGB human skin segmentation */
-          const yVal = 0.299 * r + 0.587 * g + 0.114 * b;
-          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
-          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-          const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-          const isSkin = (
-            yVal > 72 &&
-            cb >= 77 && cb <= 127 &&
-            cr >= 133 && cr <= 173 &&
-            r > 95 && g > 40 && b > 20 &&
-            (maxC - minC) > 15 &&
-            Math.abs(r - g) > 12 &&
-            r > g && r > b
-          );
-          if (isSkin) {
-            isSkinArr[idx] = 1;
-            skinPixels++;
-            if (inCenter) centerSkin++;
-          }
-
-          /* 2. Deep arterial / crimson gore & blood segmentation */
-          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
-          const isDeepBlood = (
-            r >= 78 && r <= 215 &&
-            g <= 48 && b <= 48 &&
-            r > g * 2.35 && r > b * 2.35 &&
-            (r - g) >= 58 &&
-            sat >= 0.62
-          );
-          const isBrightBlood = (
-            r >= 165 &&
-            g <= 38 && b <= 42 &&
-            r > g * 3.4 && r > b * 3.2 &&
-            sat >= 0.72
-          );
-          if (isDeepBlood || isBrightBlood) {
-            isBloodArr[idx] = 1;
-            bloodPixels++;
-            if (isDeepBlood) darkBloodClusters++;
-            if (isBrightBlood) brightRedPixels++;
-          }
-        }
-      }
-
-      /* Spatial continuity check (reduces false positives on scattered pixels) */
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const idx = y * w + x;
-          if (isSkinArr[idx]) {
-            if (!isSkinArr[idx - 1] || !isSkinArr[idx + 1] || !isSkinArr[idx - w] || !isSkinArr[idx + w]) skinEdges++;
-          }
-          if (isBloodArr[idx]) {
-            if (!isBloodArr[idx - 1] || !isBloodArr[idx + 1] || !isBloodArr[idx - w] || !isBloodArr[idx + w]) bloodEdges++;
-          }
-        }
-      }
-
-      const skinRatio = skinPixels / total;
-      const centerSkinRatio = centerTotal ? (centerSkin / centerTotal) : 0;
-      const skinCohesion = skinPixels > 0 ? 1 - (skinEdges / skinPixels) : 0;
-
-      const bloodRatio = bloodPixels / total;
-      const deepBloodRatio = darkBloodClusters / total;
-      const bloodCohesion = bloodPixels > 0 ? 1 - (bloodEdges / bloodPixels) : 0;
-
-      /* Compute conservative scores (0-100) to flag blatant NSFW/Gore while minimizing everyday portrait false alarms */
-      let nsfwScore = 0;
-      if (skinRatio > 0.42 && centerSkinRatio > 0.54 && skinCohesion > 0.68) {
-        nsfwScore = Math.min(99, Math.round(55 + (skinRatio - 0.42) * 120 + (centerSkinRatio - 0.54) * 80));
-      } else if (skinRatio > 0.52 && skinCohesion > 0.62) {
-        nsfwScore = Math.min(98, Math.round(62 + (skinRatio - 0.52) * 110));
-      }
-
-      let goreScore = 0;
-      if ((deepBloodRatio > 0.14 && bloodCohesion > 0.42) || (bloodRatio > 0.22 && deepBloodRatio > 0.08 && bloodCohesion > 0.45)) {
-        goreScore = Math.min(99, Math.round(60 + deepBloodRatio * 140 + (bloodRatio - 0.14) * 70));
-      }
-
-      const reasons = [];
-      if (nsfwScore >= 72) reasons.push("色情／裸露內容");
-      if (goreScore >= 72) reasons.push("暴力／血腥內容");
-
-      return {
-        flagged: reasons.length > 0,
-        reasons,
-        reason: reasons.join("、"),
-        score: Math.max(nsfwScore, goreScore),
-        nsfwScore,
-        goreScore
-      };
-    }
-
-    function scanImageDataUrlSafety(dataUrl, captionText) {
-      return new Promise((resolve) => {
-        const textReasons = [];
-        const txt = String(captionText || "");
-        SAFETY_TEXT_RULES.forEach((rule) => {
-          if (rule.rx.test(txt)) textReasons.push(rule.reason);
-        });
-
-        if (!dataUrl) {
-          resolve({
-            flagged: textReasons.length > 0,
-            reasons: textReasons,
-            reason: textReasons.join("、"),
-            score: textReasons.length ? 92 : 0
-          });
-          return;
-        }
-
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const cv = document.createElement("canvas");
-            cv.width = 160; cv.height = 160;
-            const ctx = cv.getContext("2d");
-            ctx.drawImage(img, 0, 0, 160, 160);
-            const res = analyzeCanvasSafety(cv);
-            const mergedReasons = Array.from(new Set(res.reasons.concat(textReasons)));
-            resolve({
-              flagged: mergedReasons.length > 0,
-              reasons: mergedReasons,
-              reason: mergedReasons.join("、"),
-              score: Math.max(res.score, textReasons.length ? 92 : 0)
-            });
-          } catch (e) {
-            resolve({ flagged: textReasons.length > 0, reasons: textReasons, reason: textReasons.join("、"), score: textReasons.length ? 92 : 0 });
-          }
-        };
-        img.onerror = () => {
-          resolve({ flagged: textReasons.length > 0, reasons: textReasons, reason: textReasons.join("、"), score: textReasons.length ? 92 : 0 });
-        };
-        img.src = dataUrl;
-      });
-    }
-
-    async function scanVideoFramesSafety(frameUrls, captionText) {
-      let maxScore = 0;
-      const reasonSet = new Set();
-      let worstFrame = (frameUrls && frameUrls[0]) || "";
-      for (let i = 0; i < (frameUrls || []).length; i++) {
-        const r = await scanImageDataUrlSafety(frameUrls[i], i === 0 ? captionText : "");
-        if (r.score > maxScore) {
-          maxScore = r.score;
-          worstFrame = frameUrls[i];
-        }
-        if (r.flagged) r.reasons.forEach((x) => reasonSet.add(x));
-      }
-      if (!frameUrls || !frameUrls.length) {
-        const tr = await scanImageDataUrlSafety("", captionText);
-        if (tr.flagged) tr.reasons.forEach((x) => reasonSet.add(x));
-        maxScore = tr.score;
-      }
-      const reasons = Array.from(reasonSet);
-      return {
-        flagged: reasons.length > 0,
-        reasons,
-        reason: reasons.join("、"),
-        score: maxScore,
-        flaggedThumb: worstFrame
-      };
     }
 
     function makeSmallThumb(dataUrl, maxDim) {
@@ -3067,7 +2878,7 @@
         const img = new Image();
         img.onload = () => {
           let w = img.width || 1, h = img.height || 1;
-          const m = maxDim || 420;
+          const m = maxDim || 480;
           if (w > m || h > m) {
             if (w > h) { h = Math.max(1, Math.round(h * m / w)); w = m; }
             else { w = Math.max(1, Math.round(w * m / h)); h = m; }
@@ -3075,24 +2886,24 @@
           const cv = document.createElement("canvas");
           cv.width = w; cv.height = h;
           cv.getContext("2d").drawImage(img, 0, 0, w, h);
-          resolve(cv.toDataURL("image/jpeg", 0.72));
+          resolve(cv.toDataURL("image/jpeg", 0.80));
         };
         img.onerror = () => resolve("");
         img.src = dataUrl;
       });
     }
 
-    /* Extract poster thumbnail + up to 5 keyframes from a Video File */
+    /* Read 100% original uncompressed video bytes + capture 1 crisp HD cover poster */
     function processShortVideoFile(file) {
       return new Promise((resolve, reject) => {
         if (!file) return reject(new Error("未選擇短片檔案"));
-        if (file.size > 8 * 1024 * 1024) return reject(new Error("短片檔案大小不能超過 8MB"));
+        if (file.size > 25 * 1024 * 1024) return reject(new Error("原畫短片檔案大小上限為 25MB（目前 " + (file.size / (1024 * 1024)).toFixed(1) + " MB）"));
 
         const objUrl = URL.createObjectURL(file);
         const vid = document.createElement("video");
         vid.muted = true;
         vid.playsInline = true;
-        vid.preload = "auto";
+        vid.preload = "metadata";
         vid.src = objUrl;
 
         const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
@@ -3104,37 +2915,37 @@
             cleanup();
             return reject(new Error("短片長度上限為 60 秒（目前 " + Math.round(dur) + " 秒）"));
           }
-          const vw = vid.videoWidth || 360, vh = vid.videoHeight || 640;
-          const captureAt = (sec) => new Promise((res) => {
+          const vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
+
+          /* Capture 1 high-resolution cover thumbnail (up to 1080px, no compression applied to actual video!) */
+          const capturePoster = () => new Promise((res) => {
             const done = () => {
               try {
                 let tw = vw, th = vh;
-                const maxD = 480;
+                const maxD = 1080;
                 if (tw > maxD || th > maxD) {
                   if (tw > th) { th = Math.max(1, Math.round(th * maxD / tw)); tw = maxD; }
                   else { tw = Math.max(1, Math.round(tw * maxD / th)); th = maxD; }
                 }
                 const cv = document.createElement("canvas");
                 cv.width = tw; cv.height = th;
-                cv.getContext("2d").drawImage(vid, 0, 0, tw, th);
-                res(cv.toDataURL("image/jpeg", 0.78));
+                const ctx = cv.getContext("2d");
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(vid, 0, 0, tw, th);
+                res(cv.toDataURL("image/jpeg", 0.90));
               } catch (e) { res(""); }
             };
             let settled = false;
             const onSeeked = () => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } };
             vid.addEventListener("seeked", onSeeked);
-            try { vid.currentTime = Math.max(0, Math.min(Math.max(0.05, dur - 0.05), sec)); } catch (e) { onSeeked(); }
-            setTimeout(() => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } }, 900);
+            try { vid.currentTime = Math.min(Math.max(0.05, dur * 0.1), Math.max(0.05, dur - 0.05)); } catch (e) { onSeeked(); }
+            setTimeout(() => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } }, 1100);
           });
 
-          const ratios = dur > 1 ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0.05];
-          const frames = [];
-          for (let i = 0; i < ratios.length; i++) {
-            const fUrl = await captureAt(dur * ratios[i]);
-            if (fUrl) frames.push(fUrl);
-          }
+          const thumb = await capturePoster();
 
-          /* Read raw video as data URL for chunked Firestore storage */
+          /* Read 100% raw original video bytes directly — ZERO transcoding, ZERO compression */
           const reader = new FileReader();
           reader.onload = () => {
             cleanup();
@@ -3145,8 +2956,9 @@
               mime: file.type || "video/mp4",
               dur: Math.max(1, Math.round(dur)),
               size: file.size,
-              thumb: frames[0] || "",
-              frames
+              width: vw,
+              height: vh,
+              thumb
             });
           };
           reader.onerror = () => { cleanup(); reject(new Error("讀取影片檔案失敗")); };
@@ -3155,42 +2967,78 @@
       });
     }
 
-    async function saveVideoChunksToCloud(parentId, dataUrl) {
+    async function saveVideoChunksToCloud(parentId, dataUrl, onProgress) {
       if (!dataUrl) return { inline: "", chunkIds: [] };
-      if (dataUrl.length <= 520000) return { inline: dataUrl, chunkIds: [] };
-      const CHUNK_SIZE = 440000;
-      const chunkIds = [];
-      const jobs = [];
+      if (dataUrl.length <= 360000) {
+        if (typeof onProgress === "function") onProgress(100);
+        return { inline: dataUrl, chunkIds: [] };
+      }
+      const CHUNK_SIZE = 450000;
+      const chunks = [];
       for (let i = 0, idx = 0; i < dataUrl.length; i += CHUNK_SIZE, idx++) {
-        const cid = `vc_${parentId}_${idx}`;
-        const slice = dataUrl.slice(i, i + CHUNK_SIZE);
-        chunkIds.push(cid);
-        if (S.cloud.ready && S.cloud.db) {
-          jobs.push(S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).set({ parentId, idx, data: slice }).catch(() => {}));
+        chunks.push({ cid: `vc_${parentId}_${idx}`, idx, data: dataUrl.slice(i, i + CHUNK_SIZE) });
+      }
+      const chunkIds = chunks.map((c) => c.cid);
+      if (S.cloud.ready && S.cloud.db) {
+        const BATCH = 4;
+        let done = 0;
+        for (let b = 0; b < chunks.length; b += BATCH) {
+          const slice = chunks.slice(b, b + BATCH);
+          await Promise.all(
+            slice.map((c) =>
+              S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(c.cid).set({ parentId, idx: c.idx, data: c.data })
+            )
+          );
+          done += slice.length;
+          if (typeof onProgress === "function") onProgress(Math.round((done / chunks.length) * 100));
         }
       }
-      if (jobs.length) await Promise.all(jobs);
       return { inline: "", chunkIds };
+    }
+
+    function dataUrlToBlobFast(dataUrl, fallbackMime) {
+      const comma = dataUrl.indexOf(",");
+      const header = comma >= 0 ? dataUrl.slice(0, comma) : "";
+      const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+      const mimeMatch = header.match(/data:([^;]+);/i);
+      const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "video/mp4";
+      const binStr = atob(b64);
+      const len = binStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
     }
 
     async function loadVideoSrcForPost(p) {
       if (!p) return "";
       if (S.videoBlobCache[p.id]) return S.videoBlobCache[p.id];
       if (p.videoData) {
-        S.videoBlobCache[p.id] = p.videoData;
-        return p.videoData;
+        try {
+          const blob = dataUrlToBlobFast(p.videoData, p.videoMime);
+          const url = URL.createObjectURL(blob);
+          S.videoBlobCache[p.id] = url;
+          return url;
+        } catch (e) {
+          S.videoBlobCache[p.id] = p.videoData;
+          return p.videoData;
+        }
       }
       if (Array.isArray(p.videoChunks) && p.videoChunks.length && S.cloud.ready && S.cloud.db) {
         try {
-          const snaps = await Promise.all(
-            p.videoChunks.map((cid) => S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).get())
-          );
-          const parts = snaps.map((d) => (d.exists && d.data() && d.data().data) ? d.data().data : "");
+          const parts = new Array(p.videoChunks.length);
+          const BATCH = 6;
+          for (let b = 0; b < p.videoChunks.length; b += BATCH) {
+            const slice = p.videoChunks.slice(b, b + BATCH);
+            const snaps = await Promise.all(
+              slice.map((cid) => S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).get())
+            );
+            snaps.forEach((d, idx) => {
+              parts[b + idx] = (d.exists && d.data() && d.data().data) ? d.data().data : "";
+            });
+          }
           if (parts.some((x) => !x)) return "";
           const fullDataUrl = parts.join("");
-          /* Convert to ObjectURL for smoother iOS video playback */
-          const res = await fetch(fullDataUrl);
-          const blob = await res.blob();
+          const blob = dataUrlToBlobFast(fullDataUrl, p.videoMime);
           const url = URL.createObjectURL(blob);
           S.videoBlobCache[p.id] = url;
           return url;
@@ -3201,97 +3049,150 @@
       return "";
     }
 
-    async function createAutoDeleteAppealRecord({ contentType, reason, score, caption, thumbUrl, restoreData }) {
-      if (!S.me) return null;
-      const aid = `ap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const smallThumb = await makeSmallThumb(thumbUrl, 420);
-      const rec = {
-        id: aid,
-        uid: S.me.id,
-        userName: S.me.name || S.me.id,
-        contentType: contentType || "post",
-        reason: reason || "疑似違規內容",
-        score: Number(score || 80),
-        caption: String(caption || "").slice(0, 200),
-        thumb: smallThumb,
-        restoreData: restoreData || null,
-        status: "auto_deleted",
-        appealText: "",
-        adminNote: "",
-        reviewedBy: "",
-        reviewedAt: 0,
-        createdAt: Date.now()
+    /* User Report Flow -> Admin Inspection (@waiyinnn) */
+    function renderReportReasonsUI() {
+      const box = $("reportReasonsList");
+      if (!box) return;
+      box.innerHTML = REPORT_REASONS.map((r) =>
+        `<button type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border ${S.reportReason === r ? "bg-rose-600 text-white border-transparent" : "bg-white/5 text-slate-300 border-white/10"}" data-report-reason="${esc(r)}">${esc(r)}</button>`
+      ).join("");
+    }
+
+    function openReportModal(kind, targetId, containerId) {
+      if (!S.me || !kind || !targetId) return;
+      let authorId = "", text = "", thumb = "", label = "";
+
+      if (kind === "post" || kind === "video") {
+        const p = S.posts[targetId];
+        if (!p) return toast("找不到該內容");
+        authorId = canonicalId(p.authorUid || p.authorId);
+        text = p.caption || "";
+        thumb = p.mediaType === "video" ? (p.thumb || "") : (p.img || "");
+        label = p.mediaType === "video" ? "短片" : "動態";
+        kind = p.mediaType === "video" ? "video" : "post";
+      } else if (kind === "thread") {
+        const t = S.threads[targetId];
+        if (!t) return toast("找不到該串文");
+        authorId = canonicalId(t.authorUid || t.authorId);
+        text = t.text || "";
+        label = "串文";
+      } else if (kind === "story") {
+        const s = S.stories[targetId];
+        if (!s) return toast("找不到該限時動態");
+        authorId = canonicalId(s.authorUid || s.authorId);
+        text = s.text || "";
+        thumb = s.img || "";
+        label = "限時動態";
+      } else if (kind === "msg" || kind === "group_msg") {
+        const list = kind === "group_msg" ? (S.groupMsgs[containerId || S.groupId] || []) : (S.msgs[containerId || S.chatId] || []);
+        const m = list.find((x) => x && x.id === targetId);
+        if (!m) return toast("找不到該訊息");
+        authorId = canonicalId(m.from);
+        text = msgPreviewText(m);
+        thumb = m.img || "";
+        label = kind === "group_msg" ? "群組訊息" : "對話訊息";
+      } else {
+        return;
+      }
+
+      if (authorId === S.me.id) {
+        toast("無法檢舉自己的內容");
+        return;
+      }
+
+      const author = getUser(authorId);
+      S.reportTarget = {
+        contentType: kind,
+        targetId,
+        containerId: containerId || (kind === "group_msg" ? S.groupId : (kind === "msg" ? S.chatId : "")),
+        authorId,
+        authorName: author.name || authorId,
+        text,
+        thumb,
+        label
       };
-      S.appeals[aid] = rec;
-      saveAll();
-      cloudSet(COL.APPEALS, aid, rec);
-      return rec;
+      S.reportReason = REPORT_REASONS[0];
+
+      $("reportTargetPreview").innerHTML = `<div class="font-extrabold text-white mb-1">對象：${esc(author.name)} (${esc(author.handle)}) · ${esc(label)}</div><div class="text-slate-300">${esc(text || (thumb ? "[媒體內容]" : "[訊息內容]"))}</div>`;
+      $("reportDetailInput").value = "";
+      renderReportReasonsUI();
+      $("modalReport").classList.add("open");
     }
 
-    function openAppealAlertModal(appealId) {
-      const rec = S.appeals[appealId];
-      if (!rec) return;
-      S.activeAppealId = appealId;
-      const typeLabel = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" }[rec.contentType] || "媒體內容";
-      $("appealReasonBox").innerHTML = `系統自動檢測到你的<strong>${esc(typeLabel)}</strong>疑似包含「<strong>${esc(rec.reason)}</strong>」（風險指數 ${esc(rec.score)}%），已自動刪除以維護社群安全。`;
-      $("appealReasonInput").value = rec.appealText || "";
-      $("modalAppealAlert").classList.add("open");
+    async function handleSubmitReport() {
+      const rt = S.reportTarget;
+      if (!rt || !S.me) return;
+      const btn = $("btnSubmitReport");
+      btn.disabled = true;
+      btn.textContent = "提交中...";
+      try {
+        const rid = `rp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const smallThumb = rt.thumb ? await makeSmallThumb(rt.thumb, 480) : "";
+        const detail = ($("reportDetailInput").value || "").trim();
+        const rec = {
+          id: rid,
+          reporterId: S.me.id,
+          reporterName: S.me.name || S.me.id,
+          authorId: rt.authorId,
+          authorName: rt.authorName,
+          contentType: rt.contentType,
+          targetId: rt.targetId,
+          containerId: rt.containerId || "",
+          reason: S.reportReason || REPORT_REASONS[0],
+          detail: detail.slice(0, 200),
+          text: String(rt.text || "").slice(0, 260),
+          thumb: smallThumb,
+          status: "pending",
+          adminNote: "",
+          reviewedBy: "",
+          reviewedAt: 0,
+          createdAt: Date.now()
+        };
+        S.reports[rid] = rec;
+        saveAll();
+        cloudSet(COL.REPORTS, rid, rec);
+        $("modalReport").classList.remove("open");
+        S.reportTarget = null;
+        renderAll();
+        toast("已提交檢舉，管理員 @waiyinnn 將盡快檢查");
+
+        sendLockScreenPush({
+          to: SAFETY_ADMIN_ID,
+          title: "LinkUp 用戶檢舉通知",
+          body: `@${S.me.id} 檢舉了 @${rt.authorId} 的${rt.label}（${rec.reason}），請檢查`,
+          url: APP_PUBLIC_URL
+        });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚩 提交檢舉";
+      }
     }
 
-    function handleSubmitAppeal() {
-      const aid = S.activeAppealId;
-      const rec = S.appeals[aid];
-      if (!rec || !S.me) return;
-      const txt = ($("appealReasonInput").value || "").trim();
-      if (!txt) { toast("請簡單填寫上訴理由"); return; }
-
-      rec.status = "pending";
-      rec.appealText = txt;
-      rec.appealedAt = Date.now();
-      saveAll();
-      cloudSet(COL.APPEALS, aid, { status: "pending", appealText: txt, appealedAt: rec.appealedAt });
-      $("modalAppealAlert").classList.remove("open");
-      S.activeAppealId = null;
-      renderAll();
-      toast("已提交上訴，管理員 @waiyinnn 將盡快檢視");
-
-      /* Push lock-screen notification to @waiyinnn */
-      sendLockScreenPush({
-        to: SAFETY_ADMIN_ID,
-        title: "LinkUp 用戶上訴通知",
-        body: `@${S.me.id} 就「${rec.reason}」提交上訴，請檢視審核`,
-        url: APP_PUBLIC_URL
-      });
-    }
-
-    function renderMyAppealsSection() {
-      const card = $("myAppealsCard"), listEl = $("myAppealsList"), cntEl = $("myAppealsCount");
+    function renderMyReportsSection() {
+      const card = $("myReportsCard"), listEl = $("myReportsList"), cntEl = $("myReportsCount");
       if (!card || !listEl || !S.me) return;
-      const mine = Object.values(S.appeals)
-        .filter((a) => a && canonicalId(a.uid) === S.me.id)
+      const mine = Object.values(S.reports)
+        .filter((r) => r && canonicalId(r.reporterId) === S.me.id)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       card.classList.toggle("hidden", !mine.length);
       if (!mine.length) return;
       if (cntEl) cntEl.textContent = mine.length + " 筆";
 
-      const typeMap = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" };
-      listEl.innerHTML = mine.slice(0, 8).map((a) => {
+      const typeMap = { post: "動態", video: "短片", thread: "串文", story: "限時動態", msg: "對話訊息", group_msg: "群組訊息" };
+      listEl.innerHTML = mine.slice(0, 8).map((r) => {
         let badge = "";
-        if (a.status === "auto_deleted") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300">已自動刪除</span>';
-        else if (a.status === "pending") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 上訴審核中</span>';
-        else if (a.status === "approved") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 上訴批准（已恢復）</span>';
-        else badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600/40 text-slate-300">❌ 維持刪除</span>';
+        if (r.status === "pending") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 待管理員檢查</span>';
+        else if (r.status === "deleted") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 已確認刪除</span>';
+        else badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600/40 text-slate-300">已檢查（無違規）</span>';
 
         return `<div class="p-3 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-extrabold text-white">${esc(typeMap[a.contentType] || "媒體")} · ${esc(a.reason)}</span>
+            <span class="text-xs font-extrabold text-white">${esc(typeMap[r.contentType] || "內容")} · ${esc(r.reason)}</span>
             ${badge}
           </div>
-          <div class="text-[11px] text-slate-400">${fmtDatePill(a.createdAt)} ${fmtTime(a.createdAt)}${a.caption ? " · " + esc(a.caption) : ""}</div>
-          ${a.appealText ? `<div class="text-[11.5px] text-slate-300 mt-1">我的上訴：${esc(a.appealText)}</div>` : ""}
-          ${a.adminNote ? `<div class="text-[11.5px] text-blue-300 mt-1">管理員回覆：${esc(a.adminNote)}</div>` : ""}
-          ${a.status === "auto_deleted" ? `<button type="button" class="lu-btn lu-btn-primary lu-btn-sm mt-2" data-open-appeal="${esc(a.id)}">📩 提出上訴</button>` : ""}
+          <div class="text-[11px] text-slate-400">對象：@${esc(r.authorId)} · ${fmtDatePill(r.createdAt)} ${fmtTime(r.createdAt)}</div>
+          ${r.adminNote ? `<div class="text-[11.5px] text-blue-300 mt-1">管理員回覆：${esc(r.adminNote)}</div>` : ""}
         </div>`;
       }).join("");
     }
@@ -3304,12 +3205,12 @@
 
     function renderAdminReviewModal() {
       if (!isSafetyAdmin()) return;
-      const all = Object.values(S.appeals).sort((a, b) => (b.appealedAt || b.createdAt || 0) - (a.appealedAt || a.createdAt || 0));
-      const pending = all.filter((a) => a.status === "pending");
+      const all = Object.values(S.reports).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const pending = all.filter((r) => r.status === "pending");
 
       const bp = $("btnAdminTabPending"), ba = $("btnAdminTabAll");
       if (bp && ba) {
-        bp.textContent = `⏳ 待審核 (${pending.length})`;
+        bp.textContent = `⏳ 待檢查 (${pending.length})`;
         ba.textContent = `📋 全部紀錄 (${all.length})`;
         bp.className = S.adminFilter === "pending"
           ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white"
@@ -3320,90 +3221,114 @@
       }
 
       const list = S.adminFilter === "pending" ? pending : all;
-      const typeMap = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" };
-      const container = $("adminAppealsList");
+      const typeMap = { post: "動態", video: "短片", thread: "串文", story: "限時動態", msg: "對話訊息", group_msg: "群組訊息" };
+      const container = $("adminReportsList");
       if (!container) return;
 
-      container.innerHTML = list.length ? list.map((a) => {
-        const u = getUser(a.uid);
-        const unblurred = !!S.unblurredAppeals[a.id];
+      container.innerHTML = list.length ? list.map((r) => {
+        const author = getUser(r.authorId);
+        const reporter = getUser(r.reporterId);
+        const unblurred = !!S.unblurredReports[r.id];
+        const hasLiveVideo = r.contentType === "video" && !!S.posts[r.targetId];
         let stTag = "";
-        if (a.status === "pending") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 待審核</span>';
-        else if (a.status === "approved") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 已批准恢復</span>';
-        else if (a.status === "rejected") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300">❌ 已駁回</span>';
-        else stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600/40 text-slate-300">已自動刪除（未上訴）</span>';
+        if (r.status === "pending") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 待檢查</span>';
+        else if (r.status === "deleted") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300">🗑️ 已確認刪除</span>';
+        else stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 無違規保留</span>';
 
         return `<div class="p-3.5 rounded-2xl bg-[#0b0d14]/90 border border-white/10">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
-              ${avHtml(u, 32)}
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" data-view-user="${esc(author.id)}">
+              ${avHtml(author, 32)}
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-blue-400">${esc(u.handle)}</span></div>
-                <div class="text-[10.5px] text-slate-400">${esc(typeMap[a.contentType] || "媒體")} · ${fmtDatePill(a.createdAt)} ${fmtTime(a.createdAt)}</div>
+                <div class="text-xs font-extrabold text-white truncate">被檢舉：${esc(author.name)} <span class="text-blue-400">${esc(author.handle)}</span></div>
+                <div class="text-[10.5px] text-slate-400">${esc(typeMap[r.contentType] || "內容")} · 檢舉人：@${esc(reporter.id)} · ${fmtDatePill(r.createdAt)} ${fmtTime(r.createdAt)}</div>
               </div>
             </div>
             ${stTag}
           </div>
-          <div class="text-xs font-bold text-rose-300 mb-1.5">🚨 偵測類型：${esc(a.reason)}（風險 ${esc(a.score)}%）</div>
-          ${a.caption ? `<div class="text-xs text-slate-200 mb-1.5">原文字：${esc(a.caption)}</div>` : ""}
-          ${a.appealText ? `<div class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs text-blue-200 mb-2">💬 用戶上訴理由：${esc(a.appealText)}</div>` : ""}
-          ${a.thumb ? `<div class="relative rounded-xl overflow-hidden bg-black mb-2.5 border border-white/10">
-            <img src="${esc(a.thumb)}" alt="" class="w-full max-h-52 object-contain block mod-blur${unblurred ? " unblurred" : ""}" />
-            <button type="button" class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/75 border border-white/25 text-[11px] font-bold text-white" data-toggle-blur="${esc(a.id)}">${unblurred ? "🙈 重新模糊" : "👁️ 顯示受檢畫面"}</button>
+          <div class="text-xs font-bold text-rose-300 mb-1.5">🚩 檢舉原因：${esc(r.reason)}</div>
+          ${r.detail ? `<div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 mb-2">💬 補充說明：${esc(r.detail)}</div>` : ""}
+          ${r.text ? `<div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200 mb-2 break-words">原內容文字：${esc(r.text)}</div>` : ""}
+          ${r.thumb ? `<div class="relative rounded-xl overflow-hidden bg-black mb-2 border border-white/10">
+            <img src="${esc(r.thumb)}" alt="" class="w-full max-h-52 object-contain block mod-blur${unblurred ? " unblurred" : ""}" />
+            <button type="button" class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/75 border border-white/25 text-[11px] font-bold text-white" data-toggle-blur="${esc(r.id)}">${unblurred ? "🙈 重新模糊" : "👁️ 顯示畫面"}</button>
           </div>` : ""}
-          ${(a.status === "pending" || a.status === "auto_deleted") ? `<div class="grid grid-cols-2 gap-2 mt-2">
-            <button type="button" class="lu-btn lu-btn-green lu-btn-sm" data-admin-approve="${esc(a.id)}">✅ 批准並恢復</button>
-            <button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-admin-reject="${esc(a.id)}">❌ 維持刪除</button>
+          ${hasLiveVideo ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm w-full mb-2" data-admin-play-video="${esc(r.targetId)}">▶️ 播放完整原畫短片以供檢查</button>` : ""}
+          ${r.status === "pending" ? `<div class="grid grid-cols-2 gap-2 mt-2">
+            <button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-admin-delete-report="${esc(r.id)}">🗑️ 違規並刪除</button>
+            <button type="button" class="lu-btn lu-btn-green lu-btn-sm" data-admin-dismiss-report="${esc(r.id)}">✅ 忽略／保留</button>
           </div>` : ""}
         </div>`;
-      }).join("") : `<div class="p-6 text-center text-xs text-slate-400">${S.adminFilter === "pending" ? "目前沒有待審核的上訴申請 🎉" : "暫無任何違規攔截紀錄"}</div>`;
+      }).join("") : `<div class="p-6 text-center text-xs text-slate-400">${S.adminFilter === "pending" ? "目前沒有待檢查的檢舉 🎉" : "暫無任何檢舉紀錄"}</div>`;
     }
 
-    function handleAdminDecision(aid, decision) {
+    function handleAdminReportDecision(rid, decision) {
       if (!isSafetyAdmin()) return;
-      const rec = S.appeals[aid];
+      const rec = S.reports[rid];
       if (!rec) return;
 
       rec.status = decision;
       rec.reviewedBy = S.me.id;
       rec.reviewedAt = Date.now();
 
-      if (decision === "approved") {
-        rec.adminNote = "經管理員檢視後確認無違規，已批准上訴。";
-        const rd = rec.restoreData;
-        if (rd && (rec.contentType === "post" || rec.contentType === "video") && rd.id) {
-          const restoredPost = Object.assign({}, rd, { moderatedApproved: true });
-          S.posts[restoredPost.id] = restoredPost;
-          cloudSet(COL.POSTS, restoredPost.id, restoredPost);
-        } else if (rd && rec.contentType === "story" && rd.id) {
-          const restoredStory = Object.assign({}, rd, { moderatedApproved: true });
-          S.stories[restoredStory.id] = restoredStory;
-          cloudSet(COL.STORIES, restoredStory.id, restoredStory);
+      if (decision === "deleted") {
+        rec.adminNote = "經管理員檢查確認違規，已刪除相關內容。";
+        const ct = rec.contentType, tid = rec.targetId;
+        if (ct === "post" || ct === "video") {
+          const p = S.posts[tid];
+          if (p && Array.isArray(p.videoChunks)) {
+            p.videoChunks.forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
+          }
+          if (S.videoBlobCache[tid]) {
+            try { URL.revokeObjectURL(S.videoBlobCache[tid]); } catch (e) {}
+            delete S.videoBlobCache[tid];
+          }
+          cloudDelete(COL.POSTS, tid);
+          cloudDelete(COL.LEGACY_POSTS, tid);
+          delete S.posts[tid];
+        } else if (ct === "thread") {
+          cloudDelete(COL.THREADS, tid);
+          delete S.threads[tid];
+        } else if (ct === "story") {
+          cloudDelete(COL.STORIES, tid);
+          delete S.stories[tid];
+        } else if (ct === "msg") {
+          const patch = { deleted: true, deletedBy: S.me.id, deletedByAdmin: true, deletedAt: Date.now(), text: "", img: "", voice: null, preview: null, quote: null };
+          const arr = S.msgs[rec.containerId] || [];
+          const m = arr.find((x) => x.id === tid);
+          if (m) Object.assign(m, patch);
+          cloudSet(COL.MSGS, tid, patch);
+        } else if (ct === "group_msg") {
+          const patch = { deleted: true, deletedBy: S.me.id, deletedByAdmin: true, deletedAt: Date.now(), text: "", img: "", voice: null, preview: null, quote: null };
+          const arr = S.groupMsgs[rec.containerId] || [];
+          const m = arr.find((x) => x.id === tid);
+          if (m) Object.assign(m, patch);
+          cloudSet(COL.GROUP_MSGS, tid, patch);
         }
-        toast("已批准上訴並恢復內容 ✅");
-        sendLockScreenPush({
-          to: rec.uid,
-          title: "LinkUp 上訴結果通知",
-          body: "你的上訴已獲管理員批准，內容已恢復發佈 ✅",
-          url: APP_PUBLIC_URL
-        });
+        toast("已確認違規並刪除該內容 🗑️");
+        if (rec.reporterId) {
+          sendLockScreenPush({
+            to: rec.reporterId,
+            title: "LinkUp 檢舉處理通知",
+            body: "感謝回報！你檢舉的內容經管理員檢查後已確認刪除 ✅",
+            url: APP_PUBLIC_URL
+          });
+        }
+        if (rec.authorId && rec.authorId !== rec.reporterId) {
+          sendLockScreenPush({
+            to: rec.authorId,
+            title: "LinkUp 內容管理通知",
+            body: `你發佈的內容因「${rec.reason}」經管理員檢查後已被刪除。`,
+            url: APP_PUBLIC_URL
+          });
+        }
       } else {
-        rec.adminNote = "經管理員檢視後確認違反安全守則，維持刪除。";
-        /* Clean up any stored video chunks if rejected */
-        if (rec.restoreData && Array.isArray(rec.restoreData.videoChunks)) {
-          rec.restoreData.videoChunks.forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
-        }
-        toast("已駁回上訴並維持刪除");
-        sendLockScreenPush({
-          to: rec.uid,
-          title: "LinkUp 上訴結果通知",
-          body: "經管理員檢視後，你的上訴未獲批准，原內容維持刪除。",
-          url: APP_PUBLIC_URL
-        });
+        rec.adminNote = "經管理員檢查後未發現違規，維持保留。";
+        toast("已忽略該檢舉並保留內容 ✅");
       }
 
       saveAll();
-      cloudSet(COL.APPEALS, aid, {
+      cloudSet(COL.REPORTS, rid, {
         status: rec.status,
         adminNote: rec.adminNote,
         reviewedBy: rec.reviewedBy,
@@ -3758,15 +3683,15 @@
           renderAll();
         }, () => {}));
 
-        /* 11. linkup_appeals */
-        S.cloud.unsubs.push(db.collection(COL.APPEALS).onSnapshot((snap) => {
+        /* 11. linkup_reports */
+        S.cloud.unsubs.push(db.collection(COL.REPORTS).onSnapshot((snap) => {
           markConnected();
           const next = {};
           snap.forEach((d) => {
             const raw = d.data();
             if (raw) next[d.id] = Object.assign({ id: d.id }, raw);
           });
-          S.appeals = next;
+          S.reports = next;
           saveWorldLocalOnly();
           renderAll();
         }, () => {}));
@@ -3794,7 +3719,7 @@
           stories: S.stories,
           threads: S.threads,
           notes: S.notes,
-          appeals: S.appeals
+          reports: S.reports
         }));
       } catch (e) {}
     }
@@ -3839,7 +3764,7 @@
         if (w.threads && !Array.isArray(w.threads)) S.threads = w.threads;
         if (w.groups && !Array.isArray(w.groups)) S.groups = w.groups;
         if (w.notes && !Array.isArray(w.notes)) S.notes = w.notes;
-        if (w.appeals && !Array.isArray(w.appeals)) S.appeals = w.appeals;
+        if (w.reports && !Array.isArray(w.reports)) S.reports = w.reports;
         if (w.msgs) {
           Object.keys(w.msgs).forEach((c) => {
             (w.msgs[c] || []).forEach((m) => {
@@ -4076,10 +4001,10 @@
       setB("badgeThread", unreadThreads);
       setB("badgeChat", unreadMsgs);
       setB("badgeFriend", pendingReqs);
-      const pendingAppeals = isSafetyAdmin()
-        ? Object.values(S.appeals).filter((a) => a && a.status === "pending").length
+      const pendingReports = isSafetyAdmin()
+        ? Object.values(S.reports).filter((r) => r && r.status === "pending").length
         : 0;
-      setB("badgeProfile", pendingAppeals);
+      setB("badgeProfile", pendingReports);
 
       const btnAllRead = $("btnMarkAllRead");
       if (btnAllRead) btnAllRead.classList.toggle("hidden", unreadMsgs === 0);
@@ -4299,7 +4224,8 @@
       $("postCap").placeholder = isVidMode ? "為短片加上簡介（選填）..." : "寫下此刻心情...";
       $("lblPostImgPick").classList.toggle("hidden", isVidMode);
       $("lblPostVidPick").classList.toggle("hidden", !isVidMode);
-      $("btnSubmitPost").textContent = isVidMode ? "發佈短片" : "發佈動態";
+      if ($("postMediaHint")) $("postMediaHint").classList.toggle("hidden", !isVidMode);
+      $("btnSubmitPost").textContent = isVidMode ? "發佈原畫短片" : "發佈動態";
       $("modalPost").classList.add("open");
     }
 
@@ -4673,16 +4599,18 @@
     }
 
     /* Fullscreen Short Video Player */
-    async function openVideoPlayerModal(postId) {
+    async function openVideoPlayerModal(postId, adminInspect) {
       const p = S.posts[postId];
-      if (!p || !canViewPost(p)) { toast("無權限觀看此短片"); return; }
+      const allowAdmin = !!(adminInspect && isSafetyAdmin());
+      if (!p || (!canViewPost(p) && !allowAdmin)) { toast("無權限觀看此短片"); return; }
       S.playingVideoId = postId;
       const u = getUser(p.authorUid || p.authorId);
       const isOwn = u.id === S.me.id;
       const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
 
       const vVisLabel = p.visibility === "public" ? "🌐 公開" : (p.visibility === "close_friends" ? "⭐ 摯友" : "👥 好友");
-      $("vpHeader").innerHTML = `${avHtml(u, 32)}<div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-slate-400">${esc(u.handle)}</span></div><div class="text-[10.5px] text-slate-400">${fmtTime(p.createdAt)}${p.videoDur ? " · 🎬 " + fmtDur(p.videoDur) : ""} · ${vVisLabel}</div></div>`;
+      const resTag = (p.videoWidth && p.videoHeight) ? ` · ${p.videoWidth}×${p.videoHeight} 原畫` : "";
+      $("vpHeader").innerHTML = `${avHtml(u, 32)}<div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-slate-400">${esc(u.handle)}</span></div><div class="text-[10.5px] text-slate-400">${fmtTime(p.createdAt)}${p.videoDur ? " · 🎬 " + fmtDur(p.videoDur) : ""}${resTag} · ${vVisLabel}</div></div>`;
       $("vpFooter").innerHTML = `
         ${p.caption ? `<div class="text-xs text-slate-100 leading-relaxed mb-2.5">${esc(p.caption)}</div>` : ""}
         <div class="flex items-center justify-between gap-2">
@@ -4690,7 +4618,9 @@
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
             ${!isOwn ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
           </div>
-          ${isOwn ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+          ${isOwn
+            ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>`
+            : `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm text-amber-300" data-report-kind="video" data-report-id="${esc(p.id)}">🚩 檢舉</button>`}
         </div>`;
 
       const vid = $("vpVideo");
@@ -4867,7 +4797,9 @@
                   <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
                   ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
                 </div>
-                ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+                ${isSelf
+                  ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>`
+                  : `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm text-amber-300" data-report-kind="post" data-report-id="${esc(p.id)}">🚩</button>`}
               </div>
             </div>`;
           }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈動態</div>';
@@ -4895,7 +4827,9 @@
                 <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
                 ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
               </div>
-              ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+              ${isSelf
+                ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>`
+                : `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm text-amber-300" data-report-kind="video" data-report-id="${esc(p.id)}">🚩</button>`}
             </div>
           </div>`;
         }).join("") : `<div class="py-6 text-center text-xs text-slate-400">${canSeePosts ? "暫未發佈短片" : "暫無公開短片（加為好友後可查看更多）"}</div>`;
@@ -4922,7 +4856,9 @@
                 <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
                 <button type="button" class="lu-btn ${isOpen ? "lu-btn-primary" : "lu-btn-glass"} lu-btn-sm" data-toggle-th-replies="${esc(t.id)}">💬 ${replies.length} ${isOpen ? "▴" : "▾"}</button>
               </div>
-              ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-thread="${esc(t.id)}">🗑️ 刪除</button>` : ""}
+              ${isSelf
+                ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-thread="${esc(t.id)}">🗑️ 刪除</button>`
+                : `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm text-amber-300" data-report-kind="thread" data-report-id="${esc(t.id)}">🚩</button>`}
             </div>
             ${isOpen ? `<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
               ${replies.length ? replies.map((r) => {
@@ -5662,9 +5598,13 @@
         }
 
         const quoteSample = msgPreviewText(m);
+        const reportMsgBtn = (!sent && !m.deleted)
+          ? `<button type="button" class="text-amber-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-report-kind="${isGroup ? "group_msg" : "msg"}" data-report-id="${esc(m.id)}">檢舉</button>`
+          : "";
         const actionsHtml = m.deleted
           ? `<button type="button" class="text-slate-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">移除</button>`
           : `<button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(quoteSample)}">回覆</button>
+             ${reportMsgBtn}
              <button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`;
 
         const activeKey = isGroup ? ("g_" + S.groupId) : S.chatId;
@@ -5713,26 +5653,7 @@
       const isVO = !!(img && S.chatViewOnce);
       if (!txt && !img && !previewObj && !voiceObj) return;
 
-      /* Auto safety moderation check for chat images */
-      if (img) {
-        const scan = await scanImageDataUrlSafety(img, txt);
-        if (scan.flagged) {
-          S.chatImg = "";
-          S.chatViewOnce = false;
-          $("chatImgBar").classList.add("hidden");
-          updateChatImgBarUI();
-          const rec = await createAutoDeleteAppealRecord({
-            contentType: "chat_img",
-            reason: scan.reason,
-            score: scan.score,
-            caption: txt,
-            thumbUrl: img,
-            restoreData: null
-          });
-          if (rec) openAppealAlertModal(rec.id);
-          return;
-        }
-      }
+
 
       const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
       S.hlc[cid] = ts;
@@ -5795,26 +5716,7 @@
       const isVO = !!(img && S.chatViewOnce);
       if (!txt && !img && !voiceObj) return;
 
-      /* Auto safety moderation check for group chat images */
-      if (img) {
-        const scan = await scanImageDataUrlSafety(img, txt);
-        if (scan.flagged) {
-          S.chatImg = "";
-          S.chatViewOnce = false;
-          $("chatImgBar").classList.add("hidden");
-          updateChatImgBarUI();
-          const rec = await createAutoDeleteAppealRecord({
-            contentType: "chat_img",
-            reason: scan.reason,
-            score: scan.score,
-            caption: txt,
-            thumbUrl: img,
-            restoreData: null
-          });
-          if (rec) openAppealAlertModal(rec.id);
-          return;
-        }
-      }
+
 
       const gid = grp.id;
       const ts = Math.max(Date.now(), (S.hlc[gid] || 0) + 1);
@@ -6295,7 +6197,9 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${isCfPost ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
-              ${isOwn ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除動態">🗑️</button>` : ""}
+              ${isOwn
+                ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除動態">🗑️</button>`
+                : `<button type="button" class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-amber-300 text-xs flex items-center justify-center" data-report-kind="post" data-report-id="${esc(p.id)}" title="檢舉動態">🚩</button>`}
             </div>
           </div>
           ${p.img ? `<div class="relative mt-2.5 rounded-2xl overflow-hidden cursor-pointer select-none" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" class="w-full max-h-80 object-cover block" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
@@ -6374,7 +6278,9 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${visBadge}
-              ${isOwn ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除短片">🗑️</button>` : ""}
+              ${isOwn
+                ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除短片">🗑️</button>`
+                : `<button type="button" class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-amber-300 text-xs flex items-center justify-center" data-report-kind="video" data-report-id="${esc(p.id)}" title="檢舉短片">🚩</button>`}
             </div>
           </div>
           <div class="video-poster-wrap mt-2.5" data-play-video="${esc(p.id)}">
@@ -6450,6 +6356,7 @@
       $("svCaption").textContent = s.text || "";
       if (s.img) { $("svImg").src = s.img; $("svImg").classList.remove("hidden"); } else $("svImg").classList.add("hidden");
       $("svReplyRow").classList.toggle("hidden", u.id === S.me.id);
+      if ($("btnReportSV")) $("btnReportSV").classList.toggle("hidden", u.id === S.me.id);
     }
 
     function hlText(raw, q) {
@@ -6521,7 +6428,9 @@
             <div class="flex items-center gap-1.5 shrink-0">
               ${tVisBadge}
               <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">${esc(t.topic || "日常")}</span>
-              ${u.id === S.me.id ? `<button type="button" class="w-7 h-7 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-thread="${esc(t.id)}" title="刪除串文">🗑️</button>` : ""}
+              ${u.id === S.me.id
+                ? `<button type="button" class="w-7 h-7 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-thread="${esc(t.id)}" title="刪除串文">🗑️</button>`
+                : `<button type="button" class="w-7 h-7 rounded-xl bg-white/5 border border-white/10 text-amber-300 text-xs flex items-center justify-center" data-report-kind="thread" data-report-id="${esc(t.id)}" title="檢舉串文">🚩</button>`}
             </div>
           </div>
           <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${hlText(t.text, q)}</p>
@@ -6570,12 +6479,12 @@
         const showAdmin = isSafetyAdmin();
         admCard.classList.toggle("hidden", !showAdmin);
         if (showAdmin) {
-          const pCnt = Object.values(S.appeals).filter((a) => a && a.status === "pending").length;
+          const pCnt = Object.values(S.reports).filter((r) => r && r.status === "pending").length;
           const b = $("adminPendingBadge");
-          if (b) b.textContent = `${pCnt} 待審核`;
+          if (b) b.textContent = `${pCnt} 待檢查`;
         }
       }
-      renderMyAppealsSection();
+      renderMyReportsSection();
       syncKeepToggles();
       updatePushStatusUI();
 
@@ -6744,8 +6653,15 @@
       $("btnCloseVP").addEventListener("click", closeVideoPlayerModal);
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
       $("btnExecContentDelete").addEventListener("click", execContentDelete);
-      $("btnSubmitAppeal").addEventListener("click", handleSubmitAppeal);
+      $("btnSubmitReport").addEventListener("click", handleSubmitReport);
       $("btnOpenAdminReview").addEventListener("click", openAdminReviewModal);
+      $("btnReportSV").addEventListener("click", () => {
+        const s = S.svQueue[S.svIdx];
+        if (!s) return;
+        $("svScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+        openReportModal("story", s.id);
+      });
       $("noteInput").addEventListener("input", () => {
         if ($("noteCharCount")) $("noteCharCount").textContent = `${$("noteInput").value.length} / 60`;
       });
@@ -6981,7 +6897,7 @@
         toast("已回覆並傳送私訊");
       });
 
-      /* Publish Post, Short Video, Story, Thread, Moment DM (with Auto Safety Scan) */
+      /* Publish Post, Lossless Short Video, Story, Thread, Moment DM */
       $("postImgIn").addEventListener("change", (e) => {
         const f = e.target.files[0];
         if (!f) return;
@@ -6999,13 +6915,14 @@
         e.target.value = "";
         if (!f) return;
         clearPostMediaDraft();
-        toast("正在處理短片...");
+        toast("正在載入原畫短片（無壓縮）...");
         try {
           const v = await processShortVideoFile(f);
           S.postVideo = v;
           const pv = $("postVidPrev");
           pv.src = v.dataUrl;
-          $("postVidMeta").textContent = `🎬 長度 ${fmtDur(v.dur)} · 大小 ${(v.size / (1024 * 1024)).toFixed(2)} MB`;
+          const resStr = (v.width && v.height) ? ` · ${v.width}×${v.height}` : "";
+          $("postVidMeta").textContent = `🎬 原畫無壓縮 · ${fmtDur(v.dur)}${resStr} · ${(v.size / (1024 * 1024)).toFixed(2)} MB`;
           $("postVidPrevWrap").classList.remove("hidden");
           $("btnClrPostMedia").classList.remove("hidden");
         } catch (err) {
@@ -7024,7 +6941,7 @@
 
         const btn = $("btnSubmitPost");
         btn.disabled = true;
-        btn.textContent = "🛡️ 正在進行安全檢測與上載...";
+        btn.textContent = isVidMode ? "📤 正在上載原畫短片... 0%" : "發佈中...";
 
         try {
           const pid = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
@@ -7034,8 +6951,9 @@
 
           if (S.postVideo) {
             const v = S.postVideo;
-            const scan = await scanVideoFramesSafety(v.frames, cap);
-            const savedChunks = await saveVideoChunksToCloud(pid, v.dataUrl);
+            const savedChunks = await saveVideoChunksToCloud(pid, v.dataUrl, (pct) => {
+              btn.textContent = `📤 正在上載原畫短片... ${pct}%`;
+            });
             const postDraft = {
               id: pid,
               authorUid: S.me.id,
@@ -7049,6 +6967,8 @@
               videoChunks: savedChunks.chunkIds,
               videoMime: v.mime,
               videoDur: v.dur,
+              videoWidth: v.width || 0,
+              videoHeight: v.height || 0,
               likes: [],
               comments: [],
               visibility: vis,
@@ -7056,29 +6976,21 @@
               _col: COL.POSTS
             };
 
+            /* Cache local ObjectURL immediately for instant zero-wait playback */
+            try {
+              const blob = dataUrlToBlobFast(v.dataUrl, v.mime);
+              S.videoBlobCache[pid] = URL.createObjectURL(blob);
+            } catch (e) {}
+
+            S.posts[pid] = postDraft;
             $("postCap").value = ""; $("postLoc").value = "";
             clearPostMediaDraft();
             S.postVis = "friends";
             $("modalPost").classList.remove("open");
-
-            if (scan.flagged) {
-              const rec = await createAutoDeleteAppealRecord({
-                contentType: "video",
-                reason: scan.reason,
-                score: scan.score,
-                caption: cap,
-                thumbUrl: scan.flaggedThumb || v.thumb,
-                restoreData: postDraft
-              });
-              if (rec) openAppealAlertModal(rec.id);
-              return;
-            }
-
-            S.posts[pid] = postDraft;
             saveAll();
             cloudSet(COL.POSTS, pid, postDraft);
             renderAll();
-            toast(vis === "close_friends" ? "已發佈摯友專屬短片 ⭐" : (vis === "public" ? "已發佈公開短片 🌐" : "已發佈好友限定短片 🎬"));
+            toast(vis === "close_friends" ? "已發佈摯友原畫短片 ⭐" : (vis === "public" ? "已發佈公開原畫短片 🌐" : "已發佈好友原畫短片 🎬"));
           } else {
             const postDraft = {
               id: pid,
@@ -7095,26 +7007,6 @@
               _col: COL.POSTS
             };
 
-            if (S.postImg) {
-              const scan = await scanImageDataUrlSafety(S.postImg, cap);
-              if (scan.flagged) {
-                $("postCap").value = ""; $("postLoc").value = "";
-                clearPostMediaDraft();
-                S.postVis = "friends";
-                $("modalPost").classList.remove("open");
-                const rec = await createAutoDeleteAppealRecord({
-                  contentType: "post",
-                  reason: scan.reason,
-                  score: scan.score,
-                  caption: cap,
-                  thumbUrl: postDraft.img,
-                  restoreData: postDraft
-                });
-                if (rec) openAppealAlertModal(rec.id);
-                return;
-              }
-            }
-
             S.posts[pid] = postDraft;
             $("postCap").value = ""; $("postLoc").value = "";
             clearPostMediaDraft();
@@ -7125,63 +7017,36 @@
             renderFeed();
             toast(vis === "close_friends" ? "已發佈摯友專屬動態 ⭐" : "已發佈動態");
           }
+        } catch (err) {
+          toast("上載失敗，請檢查網路連線後重試");
         } finally {
           btn.disabled = false;
-          btn.textContent = S.postMode === "video" ? "發佈短片" : "發佈動態";
+          btn.textContent = S.postMode === "video" ? "發佈原畫短片" : "發佈動態";
         }
       });
 
-      $("btnSubmitStory").addEventListener("click", async () => {
+      $("btnSubmitStory").addEventListener("click", () => {
         const cap = $("storyCap").value.trim();
         if (!cap && !S.storyImg) return toast("請輸入文字或選擇相片");
-        const btn = $("btnSubmitStory");
-        btn.disabled = true;
-        btn.textContent = "🛡️ 安全檢測中...";
-
-        try {
-          const s = {
-            id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-            authorUid: S.me.id,
-            authorId: S.me.id,
-            text: cap,
-            img: S.storyImg,
-            grad: getUser(S.me.id).grad || GRADS[0],
-            visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
-            createdAt: Date.now()
-          };
-
-          if (S.storyImg) {
-            const scan = await scanImageDataUrlSafety(S.storyImg, cap);
-            if (scan.flagged) {
-              $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
-              S.storyVis = "friends";
-              $("modalStory").classList.remove("open");
-              const rec = await createAutoDeleteAppealRecord({
-                contentType: "story",
-                reason: scan.reason,
-                score: scan.score,
-                caption: cap,
-                thumbUrl: s.img,
-                restoreData: s
-              });
-              if (rec) openAppealAlertModal(rec.id);
-              return;
-            }
-          }
-
-          S.stories[s.id] = s;
-          const wasCF = s.visibility === "close_friends";
-          $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
-          S.storyVis = "friends";
-          $("modalStory").classList.remove("open");
-          saveAll();
-          cloudSet(COL.STORIES, s.id, s);
-          renderAll();
-          toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "發佈限時動態";
-        }
+        const s = {
+          id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          authorUid: S.me.id,
+          authorId: S.me.id,
+          text: cap,
+          img: S.storyImg,
+          grad: getUser(S.me.id).grad || GRADS[0],
+          visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
+          createdAt: Date.now()
+        };
+        S.stories[s.id] = s;
+        const wasCF = s.visibility === "close_friends";
+        $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+        S.storyVis = "friends";
+        $("modalStory").classList.remove("open");
+        saveAll();
+        cloudSet(COL.STORIES, s.id, s);
+        renderAll();
+        toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
       });
 
       $("btnSendRM").addEventListener("click", () => {
@@ -7273,7 +7138,7 @@
           return;
         }
 
-        const el = e.target.closest("[data-video-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-open-appeal],[data-admin-filter],[data-toggle-blur],[data-admin-approve],[data-admin-reject],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-video-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-play-video],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
@@ -7298,16 +7163,30 @@
         }
         if (el.hasAttribute("data-play-video")) { openVideoPlayerModal(el.getAttribute("data-play-video")); return; }
         if (el.hasAttribute("data-open-vo")) { openViewOncePhoto(el.getAttribute("data-open-vo")); return; }
-        if (el.hasAttribute("data-open-appeal")) { openAppealAlertModal(el.getAttribute("data-open-appeal")); return; }
+        if (el.hasAttribute("data-report-kind")) {
+          e.stopPropagation();
+          closeVideoPlayerModal();
+          openReportModal(el.getAttribute("data-report-kind"), el.getAttribute("data-report-id"));
+          return;
+        }
+        if (el.hasAttribute("data-report-reason")) {
+          S.reportReason = el.getAttribute("data-report-reason");
+          renderReportReasonsUI();
+          return;
+        }
         if (el.hasAttribute("data-admin-filter")) { S.adminFilter = el.getAttribute("data-admin-filter"); renderAdminReviewModal(); return; }
         if (el.hasAttribute("data-toggle-blur")) {
-          const aid = el.getAttribute("data-toggle-blur");
-          S.unblurredAppeals[aid] = !S.unblurredAppeals[aid];
+          const rid = el.getAttribute("data-toggle-blur");
+          S.unblurredReports[rid] = !S.unblurredReports[rid];
           renderAdminReviewModal();
           return;
         }
-        if (el.hasAttribute("data-admin-approve")) { handleAdminDecision(el.getAttribute("data-admin-approve"), "approved"); return; }
-        if (el.hasAttribute("data-admin-reject")) { handleAdminDecision(el.getAttribute("data-admin-reject"), "rejected"); return; }
+        if (el.hasAttribute("data-admin-play-video")) {
+          openVideoPlayerModal(el.getAttribute("data-admin-play-video"), true);
+          return;
+        }
+        if (el.hasAttribute("data-admin-delete-report")) { handleAdminReportDecision(el.getAttribute("data-admin-delete-report"), "deleted"); return; }
+        if (el.hasAttribute("data-admin-dismiss-report")) { handleAdminReportDecision(el.getAttribute("data-admin-dismiss-report"), "dismissed"); return; }
         if (el.hasAttribute("data-chat-filter")) { S.chatFilter = el.getAttribute("data-chat-filter"); renderChats(); return; }
         if (el.hasAttribute("data-open-group")) { openGroupChat(el.getAttribute("data-open-group")); return; }
         if (el.hasAttribute("data-vplay")) { toggleVoicePlay(el.getAttribute("data-vplay")); return; }
