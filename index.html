@@ -2445,7 +2445,7 @@
           </button>
           <button type="button" id="btnCallSpeaker" class="call-ctrl-btn active">
             <span id="callSpeakerIcon" class="call-ctrl-circle">🔊</span>
-            <span id="callSpeakerLbl">擴音</span>
+            <span id="callSpeakerLbl">免提</span>
           </button>
           <button type="button" id="btnCallCam" class="call-ctrl-btn hidden">
             <span id="callCamIcon" class="call-ctrl-circle">📹</span>
@@ -2527,7 +2527,7 @@
           </button>
           <button type="button" id="btnGCallSpeaker" class="call-ctrl-btn active">
             <span id="gcallSpeakerIcon" class="call-ctrl-circle">🔊</span>
-            <span id="gcallSpeakerLbl">擴音</span>
+            <span id="gcallSpeakerLbl">免提</span>
           </button>
           <button type="button" id="btnGCallRingOthers" class="call-ctrl-btn">
             <span class="call-ctrl-circle">🔔</span>
@@ -4664,8 +4664,8 @@
       if (spkBtn) {
         const spk = c.speakerOn !== false;
         spkBtn.classList.toggle("active", spk);
-        $("callSpeakerIcon").textContent = spk ? "🔊" : "🔈";
-        $("callSpeakerLbl").textContent = spk ? "擴音" : "非擴音";
+        $("callSpeakerIcon").textContent = spk ? "🔊" : "📱";
+        $("callSpeakerLbl").textContent = spk ? "免提" : "非免提";
       }
 
       const camBtn = $("btnCallCam");
@@ -4720,46 +4720,21 @@
     }
 
     /* Background Call Keep-Alive & Lock-Screen Media Session Controls */
-    let _bgKeepAliveOsc = null;
-    let _bgKeepAliveGain = null;
-
     function ensureBackgroundAudioKeepAlive(shouldRun) {
-      try {
-        if (!shouldRun) {
-          if (_bgKeepAliveOsc) {
-            try { _bgKeepAliveOsc.stop(); _bgKeepAliveOsc.disconnect(); } catch (e) {}
-            _bgKeepAliveOsc = null;
-          }
-          if (_bgKeepAliveGain) {
-            try { _bgKeepAliveGain.disconnect(); } catch (e) {}
-            _bgKeepAliveGain = null;
-          }
-          return;
-        }
-        unlockAudio();
-        const ctx = S.audioCtx;
-        if (!ctx || _bgKeepAliveOsc) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(120, ctx.currentTime);
-        gain.gain.setValueAtTime(0.00001, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        _bgKeepAliveOsc = osc;
-        _bgKeepAliveGain = gain;
-      } catch (e) {}
+      /* On iOS/iPadOS, active WebRTC MediaStream handles the VoiceChat audio session natively.
+         Avoid running a separate AudioContext oscillator, which causes iOS to classify the call
+         as Media Playback and automatically fire 'pause' (muting the call) when leaving the page. */
+      if (!shouldRun) return;
+      unlockAudio();
     }
 
     function clearCallMediaSession() {
       if (S.call.phase !== "idle" || S.gcall.phase !== "idle") return;
-      ensureBackgroundAudioKeepAlive(false);
       try {
         if ("mediaSession" in navigator) {
           navigator.mediaSession.playbackState = "none";
           navigator.mediaSession.metadata = null;
-          ["play", "pause", "stop"].forEach((act) => {
+          ["play", "pause", "stop", "togglemicrophone", "hangup"].forEach((act) => {
             try { navigator.mediaSession.setActionHandler(act, null); } catch (e) {}
           });
         }
@@ -4774,7 +4749,6 @@
         return;
       }
 
-      ensureBackgroundAudioKeepAlive(true);
       if (!("mediaSession" in navigator)) return;
 
       let title = "LinkUp 通話中";
@@ -4814,21 +4788,29 @@
         }
         navigator.mediaSession.playbackState = "playing";
 
-        navigator.mediaSession.setActionHandler("stop", () => {
+        const doHangup = () => {
           if (S.call.phase !== "idle") hangupCurrentCall();
           else if (S.gcall.phase === "active") leaveGroupVoiceCall();
           else if (S.gcall.phase === "incoming") dismissIncomingGroupCall();
-        });
+        };
+        navigator.mediaSession.setActionHandler("stop", doHangup);
+        try { navigator.mediaSession.setActionHandler("hangup", doHangup); } catch (e) {}
+
+        /* CRITICAL FIX: Do NOT bind 'pause' to toggleCallMute()!
+           iOS automatically fires 'pause' when leaving the page/switching apps, which previously muted the mic. */
         navigator.mediaSession.setActionHandler("pause", () => {
-          if (S.call.phase === "active") toggleCallMute();
-          else if (S.gcall.phase === "active") toggleGroupCallMute();
           try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
         });
         navigator.mediaSession.setActionHandler("play", () => {
-          if (S.call.phase === "active" && S.call.muted) toggleCallMute();
-          else if (S.gcall.phase === "active" && S.gcall.muted) toggleGroupCallMute();
+          resumeCallMediaAfterVisibilityChange();
           try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
         });
+        try {
+          navigator.mediaSession.setActionHandler("togglemicrophone", () => {
+            if (S.call.phase === "active") toggleCallMute();
+            else if (S.gcall.phase === "active") toggleGroupCallMute();
+          });
+        } catch (e) {}
       } catch (e) {}
     }
 
@@ -4837,8 +4819,6 @@
       const hasGrp = S.gcall.phase !== "idle" && !!S.gcall.roomId;
       if (!has1on1 && !hasGrp) return;
 
-      unlockAudio();
-      ensureBackgroundAudioKeepAlive(true);
       syncCallMediaSession();
 
       if (has1on1) {
@@ -5409,19 +5389,21 @@
       updateCallUI();
     }
 
-    async function applyMediaElementsSpeakerMode(elements, speakerOn) {
-      const vol = speakerOn ? 1.0 : 0.24;
+    async function applyMediaElementsSpeakerMode(elements, handsFreeOn) {
+      const vol = handsFreeOn ? 1.0 : 0.28;
       let sinkId = "";
+      let switchedHardware = false;
+
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
           const devs = await navigator.mediaDevices.enumerateDevices();
           const outs = devs.filter((d) => d.kind === "audiooutput" && d.deviceId);
           if (outs.length > 1) {
-            if (!speakerOn) {
-              const ear = outs.find((d) => /earpiece|handset|receiver|聽筒/i.test(d.label || ""));
+            if (!handsFreeOn) {
+              const ear = outs.find((d) => /earpiece|handset|receiver|communications|聽筒/i.test(d.label || ""));
               if (ear) sinkId = ear.deviceId;
             } else {
-              const spk = outs.find((d) => /speaker|default|揚聲器|擴音/i.test(d.label || ""));
+              const spk = outs.find((d) => /speaker|default|揚聲器|擴音|免提/i.test(d.label || ""));
               if (spk) sinkId = spk.deviceId;
             }
           }
@@ -5432,9 +5414,13 @@
         if (!el) continue;
         try { el.volume = vol; } catch (e) {}
         if (sinkId && typeof el.setSinkId === "function") {
-          try { await el.setSinkId(sinkId); } catch (e) {}
+          try {
+            await el.setSinkId(sinkId);
+            switchedHardware = true;
+          } catch (e) {}
         }
       }
+      return { switchedHardware };
     }
 
     /* Picture-in-Picture (PiP) Floating Mini-Window for 1-on-1 Video Calls */
@@ -5507,17 +5493,19 @@
       }
     }
 
-    function toggleCallSpeaker() {
+    async function toggleCallSpeaker() {
       S.call.speakerOn = !(S.call.speakerOn !== false);
-      const spk = S.call.speakerOn;
-      applyMediaElementsSpeakerMode([$("callRemoteVideo"), $("callRemoteAudio")], spk);
+      const handsFree = S.call.speakerOn;
       updateCallUI();
-      if (spk) {
-        toast("🔊 已開啟擴音模式");
+      const res = await applyMediaElementsSpeakerMode([$("callRemoteVideo"), $("callRemoteAudio")], handsFree);
+      if (handsFree) {
+        toast("🔊 已切換至免提模式（揚聲器）");
+      } else if (res && res.switchedHardware) {
+        toast("📱 已切換至非免提模式（聽筒）");
+      } else if (isIOSDevice()) {
+        toast("📱 已切至非免提（受 iOS 網頁限制，請由右上角『控制中心』點選音訊圖示切換聽筒／耳機）");
       } else {
-        toast(isIOSDevice()
-          ? "🔈 已切換至非擴音（低音量・如需聽筒可於 iOS 控制中心切換）"
-          : "🔈 已切換至非擴音模式");
+        toast("📱 已切換至非免提模式");
       }
     }
 
@@ -6028,8 +6016,8 @@
       if (gSpkBtn) {
         const spk = gc.speakerOn !== false;
         gSpkBtn.classList.toggle("active", spk);
-        $("gcallSpeakerIcon").textContent = spk ? "🔊" : "🔈";
-        $("gcallSpeakerLbl").textContent = spk ? "擴音" : "非擴音";
+        $("gcallSpeakerIcon").textContent = spk ? "🔊" : "📱";
+        $("gcallSpeakerLbl").textContent = spk ? "免提" : "非免提";
       }
 
       /* Build 6-slot participant grid */
@@ -6535,18 +6523,20 @@
       updateGroupChatBannerUI();
     }
 
-    function toggleGroupCallSpeaker() {
+    async function toggleGroupCallSpeaker() {
       S.gcall.speakerOn = !(S.gcall.speakerOn !== false);
-      const spk = S.gcall.speakerOn;
-      const els = Object.values(S.gcall.peers).map((p) => p && p.audioEl).filter(Boolean);
-      applyMediaElementsSpeakerMode(els, spk);
+      const handsFree = S.gcall.speakerOn;
       updateGroupCallUI();
-      if (spk) {
-        toast("🔊 群組通話已開啟擴音模式");
+      const els = Object.values(S.gcall.peers).map((p) => p && p.audioEl).filter(Boolean);
+      const res = await applyMediaElementsSpeakerMode(els, handsFree);
+      if (handsFree) {
+        toast("🔊 群組通話已切換至免提模式（揚聲器）");
+      } else if (res && res.switchedHardware) {
+        toast("📱 群組通話已切換至非免提模式（聽筒）");
+      } else if (isIOSDevice()) {
+        toast("📱 已切至非免提（受 iOS 網頁限制，請由右上角『控制中心』切換聽筒／耳機）");
       } else {
-        toast(isIOSDevice()
-          ? "🔈 群組通話已切換至非擴音（低音量・如需聽筒可於 iOS 控制中心切換）"
-          : "🔈 群組通話已切換至非擴音模式");
+        toast("📱 群組通話已切換至非免提模式");
       }
     }
 
