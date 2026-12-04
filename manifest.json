@@ -5,13 +5,19 @@
   "scope": "/LinkUp/",
   "display": "standalone",
   "background_color": "#0b0d14",
-  "theme_color": "#0b0d14",
+  "theme_color": "#0f131f",
   "icons": [
     {
       "src": "/LinkUp/icon-512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/LinkUp/icon-512.png?v=3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/LinkUp/icon-512.png?v=3",

@@ -2,7 +2,7 @@
 <html lang="zh-HK" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f131f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -31,18 +31,18 @@
   <style>
     :root {
       --bg: #0b0d14;
-      --bg-elev: rgba(15, 19, 31, 0.86);
-      --card: rgba(21, 26, 42, 0.84);
+      --bg-elev: rgba(15, 19, 31, 0.92);
+      --card: rgba(21, 26, 42, 0.88);
       --solid: #141927;
-      --inp: rgba(11, 14, 24, 0.92);
+      --inp: rgba(11, 14, 24, 0.94);
       --txt: #f8fafc;
-      --sub: #94a3b8;
-      --mut: #64748b;
-      --bdr: rgba(255, 255, 255, 0.08);
-      --glass-bdr: rgba(255, 255, 255, 0.12);
-      --accent: #3b82f6;
-      --accent-glow: rgba(59, 130, 246, 0.32);
-      --grad: linear-gradient(135deg, #2563eb 0%, #4f46e5 52%, #06b6d4 100%);
+      --sub: #a3b3c9;
+      --mut: #8fa0b8;
+      --bdr: rgba(255, 255, 255, 0.09);
+      --glass-bdr: rgba(255, 255, 255, 0.14);
+      --accent: #2563eb;
+      --accent-glow: rgba(6, 182, 212, 0.28);
+      --grad: linear-gradient(135deg, #2563eb 0%, #0284c7 55%, #06b6d4 100%);
       --green: #10b981;
       --amber: #f59e0b;
       --rose: #f43f5e;
@@ -94,14 +94,35 @@
       box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
     }
 
+    @media (min-width: 640px) {
+      #app {
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 64px rgba(0, 0, 0, 0.65);
+        background: rgba(11, 13, 20, 0.62);
+      }
+    }
+
     .top-bar {
       position: sticky;
       top: 0;
       z-index: 35;
-      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px;
       background: #0f131f;
       border-bottom: 1px solid var(--bdr);
       isolation: isolate;
+    }
+    .top-bar.auth-minimal {
+      background: transparent;
+      border-bottom-color: transparent;
+    }
+    @keyframes shakeErr {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    .shake-err {
+      animation: shakeErr 0.34s ease;
     }
 
     /* Floating Bottom Navigation Dock */
@@ -159,14 +180,22 @@
       color: var(--sub);
       transition: color 0.2s ease;
     }
-    .nav-btn.active { color: #60a5fa; }
+    .nav-btn.active { color: #38bdf8; }
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+    }
     .nav-badge {
       position: absolute;
-      top: 2px;
-      right: 5px;
-      min-width: 18px;
-      height: 18px;
-      padding: 0 5px;
+      top: -4px;
+      right: -8px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
       border-radius: 999px;
       background: var(--rose);
       color: #fff;
@@ -175,7 +204,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 8px rgba(244, 63, 94, 0.45);
+      box-shadow: 0 2px 8px rgba(244, 63, 94, 0.55);
+      pointer-events: none;
     }
 
     /* Form Controls */
@@ -191,8 +221,8 @@
     }
     .lu-inp::placeholder { color: var(--mut); }
     .lu-inp:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.24);
     }
 
     .lu-btn {
@@ -349,27 +379,28 @@
       pointer-events: auto;
     }
 
-    /* Toast */
+    /* Toast (Docked cleanly above bottom navigation bar so it never collides with top banner/header) */
     .toast {
       position: fixed;
-      top: max(14px, env(safe-area-inset-top));
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
       left: 50%;
-      transform: translate(-50%, -180%);
+      transform: translate(-50%, 160%);
       z-index: 130;
       padding: 10px 18px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       color: #fff;
       font-size: 13px;
       font-weight: 700;
-      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
       pointer-events: none;
-      max-width: 90vw;
+      max-width: min(90vw, 488px);
       text-align: center;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
     }
-    .toast.show { transform: translate(-50%, 0); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
     /* Background Scroll Lock while Chat Room is Open */
     html.lu-lock-scroll,
@@ -774,12 +805,12 @@
     .reel-right-rail {
       position: absolute;
       right: 12px;
-      bottom: calc(92px + env(safe-area-inset-bottom));
+      bottom: calc(116px + env(safe-area-inset-bottom));
       z-index: 15;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
     .reel-act-btn {
       display: flex;
@@ -816,7 +847,7 @@
       position: absolute;
       left: 14px;
       right: 76px;
-      bottom: calc(92px + env(safe-area-inset-bottom));
+      bottom: calc(116px + env(safe-area-inset-bottom));
       z-index: 15;
       color: #fff;
       text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
@@ -825,8 +856,8 @@
       position: absolute;
       left: 14px;
       right: 14px;
-      bottom: calc(78px + env(safe-area-inset-bottom));
-      height: 14px;
+      bottom: calc(92px + env(safe-area-inset-bottom));
+      height: 22px;
       z-index: 16;
       display: flex;
       align-items: center;
@@ -853,8 +884,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 76px;
-      max-width: 82px;
+      min-width: 88px;
+      max-width: 96px;
       padding-top: 26px;
       flex-shrink: 0;
       background: transparent;
@@ -866,8 +897,9 @@
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      max-width: 84px;
-      padding: 4px 8px;
+      width: max-content;
+      max-width: 92px;
+      padding: 4px 9px;
       border-radius: 13px;
       background: #1c243b;
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -938,7 +970,6 @@
       border-radius: 16px;
       overflow: hidden;
       background: #05070d;
-      min-height: 200px;
       max-height: 480px;
       width: 100%;
       display: flex;
@@ -1162,14 +1193,16 @@
     }
     .call-mini-pill {
       position: fixed;
-      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      top: calc(env(safe-area-inset-top, 0px) + 64px);
       left: 50%;
       transform: translateX(-50%);
-      z-index: 112;
+      z-index: 42;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 8px 16px;
+      min-height: 40px;
+      max-width: min(90vw, 488px);
       border-radius: 999px;
       background: linear-gradient(135deg, #10b981, #059669);
       color: #fff;
@@ -1202,6 +1235,18 @@
       background: rgba(244, 63, 94, 0.24);
       color: #fda4af;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .rec-dot, .rec-bar, .call-pulse-ring, .call-ctrl-circle.accept, .animate-pulse {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1224,99 +1269,109 @@
   <!-- Main App Shell -->
   <div id="app" class="relative w-full max-w-[520px] min-h-[100dvh] mx-auto flex flex-col">
     <!-- Top Header -->
-    <header class="top-bar flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <header id="topBar" class="top-bar flex items-center justify-between gap-2.5">
+      <div id="topBrandGroup" class="flex items-center gap-2.5 min-w-0">
         <div id="topBrandIcon" class="w-8 h-8 rounded-xl overflow-hidden shrink-0 shadow-lg shadow-blue-900/40"></div>
         <div class="min-w-0">
           <div class="text-[17px] font-extrabold leading-tight tracking-tight text-white">LinkUp</div>
-          <div id="hdrSub" class="text-[11.5px] font-semibold text-slate-400 truncate">即時社交與鎖屏推播</div>
+          <div id="hdrSub" class="text-[11.5px] font-semibold text-slate-300 truncate">即時社交與鎖屏推播</div>
         </div>
       </div>
-      <button type="button" id="syncBadge" class="status-connecting inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11.5px] font-bold text-slate-300 shrink-0" title="雲端連線狀態">
+      <button type="button" id="syncBadge" class="status-connecting ml-auto inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-200 shrink-0" title="點擊查看或重新連線雲端" aria-label="雲端連線狀態">
         <span class="status-dot"></span>
         <span id="syncText">連線中...</span>
       </button>
     </header>
 
     <!-- AUTH SCREEN -->
-    <section id="authScreen" class="flex-1 px-4 pt-5 pb-10 flex flex-col justify-center">
-      <div class="text-center mb-5">
-        <div id="authHeroIcon" class="w-[74px] h-[74px] mx-auto mb-3 rounded-[20px] overflow-hidden shadow-2xl shadow-blue-900/50"></div>
-        <h1 class="text-2xl font-extrabold text-white m-0">LinkUp</h1>
-        <p class="text-xs text-slate-400 mt-1">即時聊天、限時動態、串文與 iPhone 鎖屏推播</p>
+    <section id="authScreen" class="flex-1 px-4 pt-1 pb-6 flex flex-col justify-center">
+      <div id="authHero" class="text-center mb-3.5">
+        <div id="authHeroIcon" class="w-[56px] h-[56px] mx-auto mb-2 rounded-[16px] overflow-hidden shadow-xl shadow-blue-900/50"></div>
+        <h1 class="text-xl font-extrabold text-white m-0 tracking-tight">LinkUp</h1>
+        <p class="text-xs text-slate-300 mt-0.5">即時聊天、語音視訊通話與鎖屏推播</p>
       </div>
 
-      <div class="glass-card p-5">
-        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#0b0d14] mb-4 border border-white/5">
-          <button type="button" id="btnTabLogin" class="py-2.5 rounded-xl text-sm font-extrabold bg-blue-600 text-white transition">登入帳號</button>
-          <button type="button" id="btnTabRegister" class="py-2.5 rounded-xl text-sm font-extrabold text-slate-400 transition">註冊新帳號</button>
+      <div class="glass-card p-4 sm:p-5">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3.5 border border-white/5">
+          <button type="button" id="btnTabLogin" class="min-h-[44px] rounded-xl text-sm font-extrabold text-white transition" style="background:var(--grad);">登入帳號</button>
+          <button type="button" id="btnTabRegister" class="min-h-[44px] rounded-xl text-sm font-extrabold text-slate-300 transition">註冊新帳號</button>
         </div>
 
-        <div id="authError" class="hidden p-3 rounded-xl mb-3 text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30"></div>
+        <div id="authError" role="alert" aria-live="assertive" class="hidden p-3 rounded-xl mb-3 text-xs font-bold bg-rose-500/15 text-rose-200 border border-rose-500/35"></div>
 
         <!-- Saved Accounts Quick Login -->
-        <div id="savedAccBox" class="hidden mb-4">
-          <div class="text-xs font-bold text-slate-400 mb-2">已儲存帳號（點擊一鍵登入）</div>
+        <div id="savedAccBox" class="hidden mb-3.5">
+          <div class="text-xs font-bold text-slate-300 mb-1.5">已儲存帳號（點擊一鍵登入）</div>
           <div id="savedAccList" class="flex flex-col gap-2"></div>
         </div>
 
         <!-- Login Form -->
         <div id="loginPanel">
-          <div class="mb-3">
-            <label for="loginHandle" class="block text-xs font-bold text-slate-300 mb-1.5">用戶 ID（例如 @html.2910）</label>
+          <div class="mb-2.5">
+            <label for="loginHandle" class="block text-xs font-bold text-slate-200 mb-1">用戶 ID（例如 @html.2910）</label>
             <input type="text" id="loginHandle" class="lu-inp" placeholder="@your_id" autocomplete="username" />
           </div>
           <div class="mb-3">
-            <label for="loginPass" class="block text-xs font-bold text-slate-300 mb-1.5">密碼或 PIN（如未設定可留空）</label>
-            <input type="password" id="loginPass" class="lu-inp" placeholder="輸入密碼或留空" autocomplete="current-password" />
+            <label for="loginPass" class="block text-xs font-bold text-slate-200 mb-1">密碼或 PIN（如未設定可留空）</label>
+            <div class="relative flex items-center">
+              <input type="password" id="loginPass" class="lu-inp pr-12" placeholder="輸入密碼或留空" autocomplete="current-password" />
+              <button type="button" id="btnToggleLoginPass" class="absolute right-1 w-11 h-11 flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-transparent border-0" aria-label="顯示密碼" title="顯示或隱藏密碼">👁️</button>
+            </div>
           </div>
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-4">
+          <label for="keepLoginA" class="flex items-center justify-between px-3 py-2.5 min-h-[48px] rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-3.5 cursor-pointer select-none">
             <div>
               <div class="text-xs font-extrabold text-slate-100">保持登入狀態</div>
-              <div class="text-[11px] text-slate-400">主畫面 App 重開後自動維持登入</div>
+              <div class="text-[11px] text-slate-300">主畫面 App 重開後自動維持登入</div>
             </div>
-            <label class="sw"><input type="checkbox" id="keepLoginA" checked /><span class="sw-track"></span></label>
-          </div>
-          <button type="button" id="btnSubmitLogin" class="lu-btn lu-btn-primary w-full">登入 LinkUp</button>
+            <span class="sw"><input type="checkbox" id="keepLoginA" aria-label="保持登入狀態" checked /><span class="sw-track"></span></span>
+          </label>
+          <button type="button" id="btnSubmitLogin" class="lu-btn lu-btn-primary w-full min-h-[46px]">登入 LinkUp</button>
         </div>
 
-        <!-- Register Form -->
+        <!-- Register Form (Compact Single-Viewport Layout) -->
         <div id="registerPanel" class="hidden">
-          <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-3">
+          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
             <div id="regAvPrev"></div>
             <div class="flex-1 min-w-0">
-              <div class="text-xs font-bold text-slate-200 mb-1.5">設定頭像（選填）</div>
+              <div class="text-xs font-bold text-slate-200 mb-1">設定頭像（選填）</div>
               <div class="flex flex-wrap gap-1.5">
-                <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 相片<input type="file" id="regImgIn" accept="image/*" class="hidden" /></label>
-                <button type="button" id="btnRegRndGrad" class="lu-btn lu-btn-glass lu-btn-sm">🎨 換色</button>
-                <button type="button" id="btnRegClrImg" class="lu-btn lu-btn-danger lu-btn-sm hidden">移除</button>
+                <label for="regImgIn" class="lu-btn lu-btn-glass !min-h-[44px] !px-3 text-xs cursor-pointer">📷 相片</label>
+                <input type="file" id="regImgIn" accept="image/*" class="hidden" />
+                <button type="button" id="btnRegRndGrad" class="lu-btn lu-btn-glass !min-h-[44px] !px-3 text-xs">🎨 換色</button>
+                <button type="button" id="btnRegClrImg" class="lu-btn lu-btn-danger !min-h-[44px] !px-3 text-xs hidden">移除</button>
               </div>
             </div>
           </div>
-          <div class="mb-3">
-            <label for="regName" class="block text-xs font-bold text-slate-300 mb-1.5">顯示名稱 *</label>
-            <input type="text" id="regName" class="lu-inp" maxlength="24" placeholder="例如：Elton" autocomplete="name" />
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <div>
+              <label for="regName" class="block text-xs font-bold text-slate-200 mb-1">顯示名稱 *</label>
+              <input type="text" id="regName" class="lu-inp !py-2.5" maxlength="24" placeholder="例如：Elton" autocomplete="name" />
+            </div>
+            <div>
+              <label for="regHandle" class="block text-xs font-bold text-slate-200 mb-1">專屬用戶 ID *</label>
+              <input type="text" id="regHandle" class="lu-inp !py-2.5" placeholder="@html.2910" autocomplete="username" />
+            </div>
           </div>
-          <div class="mb-3">
-            <label for="regHandle" class="block text-xs font-bold text-slate-300 mb-1.5">專屬用戶 ID（英數、底線、點，2–24 字）*</label>
-            <input type="text" id="regHandle" class="lu-inp" placeholder="例如：@html.2910" autocomplete="username" />
+          <div class="mb-2.5">
+            <label for="regPass" class="block text-xs font-bold text-slate-200 mb-1">密碼或 PIN（建議設定以保障帳號安全）</label>
+            <div class="relative flex items-center">
+              <input type="password" id="regPass" class="lu-inp !py-2.5 pr-12" placeholder="設定 4 位以上密碼或 PIN" autocomplete="new-password" />
+              <button type="button" id="btnToggleRegPass" class="absolute right-1 w-11 h-11 flex items-center justify-center rounded-xl text-slate-300 hover:text-white bg-transparent border-0" aria-label="顯示密碼" title="顯示或隱藏密碼">👁️</button>
+            </div>
+            <div id="regPassHint" class="text-[11px] text-amber-300 font-semibold mt-1">⚠️ 未設定密碼時，任何知道你 @用戶ID 的人均可直接登入</div>
           </div>
-          <div class="mb-3">
-            <label for="regPass" class="block text-xs font-bold text-slate-300 mb-1.5">密碼或 PIN（選填）</label>
-            <input type="password" id="regPass" class="lu-inp" placeholder="設定密碼或留空" autocomplete="new-password" />
+          <div class="mb-2.5">
+            <label for="regBio" class="block text-xs font-bold text-slate-200 mb-1">個人簡介（選填）</label>
+            <input type="text" id="regBio" class="lu-inp !py-2.5" maxlength="80" placeholder="寫一句介紹自己..." />
           </div>
-          <div class="mb-3">
-            <label for="regBio" class="block text-xs font-bold text-slate-300 mb-1.5">個人簡介（選填）</label>
-            <input type="text" id="regBio" class="lu-inp" maxlength="80" placeholder="寫一句介紹自己..." />
-          </div>
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-4">
+          <label for="keepLoginB" class="flex items-center justify-between px-3 py-2 min-h-[48px] rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-3 cursor-pointer select-none">
             <div>
               <div class="text-xs font-extrabold text-slate-100">保持登入狀態</div>
-              <div class="text-[11px] text-slate-400">主畫面 App 重開後自動維持登入</div>
+              <div class="text-[11px] text-slate-300">主畫面 App 重開後自動維持登入</div>
             </div>
-            <label class="sw"><input type="checkbox" id="keepLoginB" checked /><span class="sw-track"></span></label>
-          </div>
-          <button type="button" id="btnSubmitRegister" class="lu-btn lu-btn-primary w-full">立即註冊並進入 LinkUp</button>
+            <span class="sw"><input type="checkbox" id="keepLoginB" aria-label="保持登入狀態" checked /><span class="sw-track"></span></span>
+          </label>
+          <button type="button" id="btnSubmitRegister" class="lu-btn lu-btn-primary w-full min-h-[46px]">立即註冊並進入 LinkUp</button>
         </div>
       </div>
     </section>
@@ -1548,20 +1603,20 @@
           <div id="pushDiagBox" class="hidden p-3 rounded-xl text-xs font-semibold mb-3 bg-blue-500/10 border border-blue-500/25 text-blue-200 leading-relaxed"></div>
 
           <!-- Sound & Vibration Toggles -->
-          <div class="flex items-center justify-between py-2.5 border-t border-white/10">
+          <label for="swNotifSound" class="flex items-center justify-between py-2.5 min-h-[48px] border-t border-white/10 cursor-pointer select-none">
             <div>
               <div class="text-xs font-bold text-slate-100">提示音效</div>
-              <div class="text-[11px] text-slate-400">畫面內收到新訊息時播放提示音</div>
+              <div class="text-[11px] text-slate-300">畫面內收到新訊息時播放提示音</div>
             </div>
-            <label class="sw"><input type="checkbox" id="swNotifSound" checked /><span class="sw-track"></span></label>
-          </div>
-          <div class="flex items-center justify-between pt-2.5 border-t border-white/10">
+            <span class="sw"><input type="checkbox" id="swNotifSound" aria-label="提示音效" checked /><span class="sw-track"></span></span>
+          </label>
+          <label for="swNotifVibe" class="flex items-center justify-between pt-2.5 min-h-[48px] border-t border-white/10 cursor-pointer select-none">
             <div>
               <div class="text-xs font-bold text-slate-100">震動提醒</div>
-              <div class="text-[11px] text-slate-400">支援震動的裝置於收到訊息時提醒</div>
+              <div class="text-[11px] text-slate-300">支援震動的裝置於收到訊息時提醒</div>
             </div>
-            <label class="sw"><input type="checkbox" id="swNotifVibe" checked /><span class="sw-track"></span></label>
-          </div>
+            <span class="sw"><input type="checkbox" id="swNotifVibe" aria-label="震動提醒" checked /><span class="sw-track"></span></span>
+          </label>
         </div>
 
         <!-- Admin Report Inspection Center (Exclusively for @waiyinnn) -->
@@ -1594,13 +1649,13 @@
 
         <!-- Account, Cloud & Session Controls -->
         <div class="glass-card p-4 mb-4">
-          <div class="flex items-center justify-between gap-2 mb-3">
+          <label for="keepLoginProf" class="flex items-center justify-between gap-2 mb-3 min-h-[48px] cursor-pointer select-none">
             <div>
               <div class="text-sm font-extrabold text-white">保持登入狀態</div>
-              <div class="text-[11.5px] text-slate-400">四重本機保存，主畫面重開不會登出</div>
+              <div class="text-[11.5px] text-slate-300">四重本機保存，主畫面重開不會登出</div>
             </div>
-            <label class="sw"><input type="checkbox" id="keepLoginProf" checked /><span class="sw-track"></span></label>
-          </div>
+            <span class="sw"><input type="checkbox" id="keepLoginProf" aria-label="保持登入狀態" checked /><span class="sw-track"></span></span>
+          </label>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" id="btnOpenCloudCfg" class="lu-btn lu-btn-glass lu-btn-sm">☁️ 雲端設定</button>
             <button type="button" id="btnLogout" class="lu-btn lu-btn-danger lu-btn-sm">🚪 登出帳號</button>
@@ -1615,38 +1670,50 @@
         <div id="dockPill" class="dock-pill"></div>
         <!-- 0: 動態 -->
         <button type="button" class="nav-btn active" data-tab="0">
-          <span id="badgeFeed" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeFeed" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          </span>
           <span class="text-[10px] font-bold">動態</span>
         </button>
         <!-- 1: 短片 -->
         <button type="button" class="nav-btn" data-tab="1">
-          <span id="badgeVideo" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="4"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeVideo" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="4"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>
+          </span>
           <span class="text-[10px] font-bold">短片</span>
         </button>
         <!-- 2: 串文 -->
         <button type="button" class="nav-btn" data-tab="2">
-          <span id="badgeThread" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeThread" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+          </span>
           <span class="text-[10px] font-bold">串文</span>
         </button>
         <!-- 3: 聊天 -->
         <button type="button" class="nav-btn" data-tab="3">
-          <span id="badgeChat" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeChat" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </span>
           <span class="text-[10px] font-bold">聊天</span>
         </button>
         <!-- 4: 好友 -->
         <button type="button" class="nav-btn" data-tab="4">
-          <span id="badgeFriend" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeFriend" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
           <span class="text-[10px] font-bold">好友</span>
         </button>
         <!-- 5: 我的 -->
         <button type="button" class="nav-btn" data-tab="5">
-          <span id="badgeProfile" class="nav-badge hidden">0</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="nav-icon-wrap">
+            <span id="badgeProfile" class="nav-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
           <span class="text-[10px] font-bold">我的</span>
         </button>
       </div>
@@ -5163,7 +5230,7 @@
         const markConnected = () => {
           if (!connectedSignaled) {
             connectedSignaled = true;
-            setSyncStatus("connected", "● 雲端已連線");
+            setSyncStatus("connected", "雲端已連線");
             if (S.me && S.me._docId) {
               cloudSet(COL.USERS, S.me._docId, { lastSeen: Date.now() });
             }
@@ -5534,27 +5601,54 @@
        ===================================================================== */
     function showAuthError(msg, showRegSwitch) {
       const el = $("authError");
-      if (!msg) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      if (!msg) { el.classList.add("hidden"); el.classList.remove("shake-err"); el.innerHTML = ""; return; }
       el.classList.remove("hidden");
-      el.innerHTML = esc(msg) + (showRegSwitch ? ' <button type="button" id="btnQuickReg" class="underline text-blue-300 ml-1">前往註冊</button>' : "");
+      el.classList.remove("shake-err");
+      void el.offsetWidth;
+      el.classList.add("shake-err");
+      el.innerHTML = esc(msg) + (showRegSwitch ? ' <button type="button" id="btnQuickReg" class="underline text-cyan-300 ml-1">前往註冊</button>' : "");
       if (showRegSwitch) {
         const b = $("btnQuickReg");
         if (b) b.addEventListener("click", () => setAuthMode("register"));
       }
     }
 
+    function updateRegPassHint() {
+      const hint = $("regPassHint");
+      const inp = $("regPass");
+      if (!hint || !inp) return;
+      const val = inp.value || "";
+      if (!val) {
+        hint.className = "text-[11px] text-amber-300 font-semibold mt-1";
+        hint.textContent = "⚠️ 未設定密碼時，任何知道你 @用戶ID 的人均可直接登入";
+      } else if (val.length < 4) {
+        hint.className = "text-[11px] text-rose-300 font-semibold mt-1";
+        hint.textContent = "密碼強度：弱（建議至少 4 個字元）";
+      } else if (val.length < 8 || /^[0-9]+$/.test(val) || /^[a-zA-Z]+$/.test(val)) {
+        hint.className = "text-[11px] text-cyan-300 font-semibold mt-1";
+        hint.textContent = "密碼強度：中（已受密碼保護，加入英數混合更安全）";
+      } else {
+        hint.className = "text-[11px] text-emerald-300 font-semibold mt-1";
+        hint.textContent = "✅ 密碼強度：強";
+      }
+    }
+
     function setAuthMode(mode) {
       showAuthError("");
       const isLogin = mode === "login";
-      $("btnTabLogin").className = isLogin
-        ? "py-2.5 rounded-xl text-sm font-extrabold bg-blue-600 text-white transition"
-        : "py-2.5 rounded-xl text-sm font-extrabold text-slate-400 transition";
-      $("btnTabRegister").className = !isLogin
-        ? "py-2.5 rounded-xl text-sm font-extrabold bg-blue-600 text-white transition"
-        : "py-2.5 rounded-xl text-sm font-extrabold text-slate-400 transition";
+      const activeCls = "min-h-[44px] rounded-xl text-sm font-extrabold text-white transition shadow-md";
+      const idleCls = "min-h-[44px] rounded-xl text-sm font-extrabold text-slate-300 transition";
+      $("btnTabLogin").className = isLogin ? activeCls : idleCls;
+      $("btnTabLogin").style.background = isLogin ? "var(--grad)" : "transparent";
+      $("btnTabRegister").className = !isLogin ? activeCls : idleCls;
+      $("btnTabRegister").style.background = !isLogin ? "var(--grad)" : "transparent";
+      if ($("authHero")) $("authHero").classList.toggle("hidden", !isLogin);
       $("loginPanel").classList.toggle("hidden", !isLogin);
       $("registerPanel").classList.toggle("hidden", isLogin);
-      if (!isLogin) renderRegAvPrev();
+      if (!isLogin) {
+        renderRegAvPrev();
+        updateRegPassHint();
+      }
     }
 
     function renderRegAvPrev() {
@@ -5595,6 +5689,8 @@
       if (idx >= 0) S.saved[idx] = u; else S.saved.push(u);
       saveAll();
 
+      if ($("topBar")) $("topBar").classList.remove("auth-minimal");
+      if ($("topBrandGroup")) $("topBrandGroup").classList.remove("hidden");
       $("authScreen").classList.add("hidden");
       $("mainShell").classList.remove("hidden");
       $("mainShell").classList.add("flex");
@@ -5642,6 +5738,8 @@
     }
 
     function showAuth() {
+      if ($("topBar")) $("topBar").classList.add("auth-minimal");
+      if ($("topBrandGroup")) $("topBrandGroup").classList.add("hidden");
       $("authScreen").classList.remove("hidden");
       $("mainShell").classList.add("hidden");
       $("mainShell").classList.remove("flex");
@@ -5649,6 +5747,7 @@
       $("bottomDock").classList.add("hidden");
       $("hdrSub").textContent = "歡迎使用 LinkUp";
       document.title = "LinkUp";
+      setAuthMode("login");
       syncKeepToggles();
       renderSavedAccounts();
     }
@@ -8719,7 +8818,29 @@
       });
 
       /* Auth Controls */
-      $("syncBadge").addEventListener("click", () => { if (S.me) openCloudCfgModal(); });
+      $("syncBadge").addEventListener("click", () => {
+        if (S.me) {
+          openCloudCfgModal();
+        } else {
+          initCloudSync();
+          toast(S.cloud.ready ? "☁️ 已連線至雲端資料庫 (linkup-2910)" : "🔄 正在重新連線雲端資料庫...");
+        }
+      });
+      $("btnToggleLoginPass").addEventListener("click", () => {
+        const inp = $("loginPass"), btn = $("btnToggleLoginPass");
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁️";
+        btn.setAttribute("aria-label", show ? "隱藏密碼" : "顯示密碼");
+      });
+      $("btnToggleRegPass").addEventListener("click", () => {
+        const inp = $("regPass"), btn = $("btnToggleRegPass");
+        const show = inp.type === "password";
+        inp.type = show ? "text" : "password";
+        btn.textContent = show ? "🙈" : "👁️";
+        btn.setAttribute("aria-label", show ? "隱藏密碼" : "顯示密碼");
+      });
+      $("regPass").addEventListener("input", updateRegPassHint);
       $("btnTabLogin").addEventListener("click", () => setAuthMode("login"));
       $("btnTabRegister").addEventListener("click", () => setAuthMode("register"));
       $("btnSubmitLogin").addEventListener("click", handleLogin);
@@ -8940,8 +9061,8 @@
         /* Allow horizontal scroll on quick emoji rail */
         if (e.target.closest(".chat-emoji-rail")) return;
 
-        /* Block all touch dragging outside the message list (header / input bar) */
-        const msgs = e.target.closest("#chatMsgs");
+        /* Block all touch dragging outside scrollable chat areas (header / input bar) */
+        const msgs = e.target.closest("#chatMsgs, [data-chat-scroll]");
         if (!msgs) {
           e.preventDefault();
           return;
