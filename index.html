@@ -640,8 +640,211 @@
     #modalDeleteMsg { z-index: 96; }
     #modalReport { z-index: 97; }
     #modalAdminReview { z-index: 95; }
+    #modalVideoComments { z-index: 95; }
     #modalVideoPlayer { z-index: 98; align-items: center; }
     #modalViewOnce { z-index: 99; align-items: center; }
+
+    /* Lock outer page scroll while in Full-Screen Reels Tab */
+    html.lu-reels-lock,
+    body.lu-reels-lock {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      height: 100% !important;
+    }
+
+    /* Instagram Reels-Style Vertical Swipeable Short Videos */
+    .reels-viewport {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      background: #000;
+      z-index: 38;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .reels-viewport.hidden { display: none !important; }
+    .reels-top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 72%, transparent 100%);
+      pointer-events: none;
+    }
+    .reels-top-bar > * { pointer-events: auto; }
+    .reels-feed {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      background: #000;
+    }
+    .reel-slide {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .reel-video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+    .reel-video.fit-cover { object-fit: cover; }
+    .reel-video.fit-contain { object-fit: contain; }
+    .reel-poster-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .reel-poster-bg.fit-cover { object-fit: cover; }
+    .reel-poster-bg.fit-contain { object-fit: contain; }
+    .reel-grad-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 46%;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.42) 55%, transparent 100%);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .reel-center-play {
+      position: absolute;
+      z-index: 12;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.86);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .reel-center-play.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .reel-loading-pill {
+      position: absolute;
+      z-index: 11;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .reel-right-rail {
+      position: absolute;
+      right: 12px;
+      bottom: calc(92px + env(safe-area-inset-bottom));
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .reel-act-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+    }
+    .reel-act-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.46);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: transform 0.12s ease;
+    }
+    .reel-act-btn:active .reel-act-icon { transform: scale(0.88); }
+    .reel-act-cnt {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .reel-info-box {
+      position: absolute;
+      left: 14px;
+      right: 76px;
+      bottom: calc(92px + env(safe-area-inset-bottom));
+      z-index: 15;
+      color: #fff;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+    }
+    .reel-progress-wrap {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: calc(78px + env(safe-area-inset-bottom));
+      height: 14px;
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .reel-progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      overflow: hidden;
+    }
+    .reel-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
 
     /* Notes Rail (24h Thought Bubbles) */
     .note-item {
@@ -728,14 +931,14 @@
       pointer-events: none;
     }
 
-    /* Short Video Card */
+    /* Short Video Card (Preserves Native Aspect Ratio — Zero Forced Zoom/Crop) */
     .video-poster-wrap {
       position: relative;
       border-radius: 16px;
       overflow: hidden;
-      background: #070a12;
-      aspect-ratio: 9 / 12;
-      max-height: 410px;
+      background: #05070d;
+      min-height: 200px;
+      max-height: 480px;
       width: 100%;
       display: flex;
       align-items: center;
@@ -953,23 +1156,25 @@
         <div id="feedList"></div>
       </section>
 
-      <!-- TAB 1: 短片 (Dedicated Short Videos Tab) -->
-      <section id="tab1" class="tab-view hidden">
-        <div class="flex items-center justify-between mb-3 gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-xl font-extrabold text-white m-0">短片</h2>
-            <span id="videosCount" class="text-xs font-bold text-slate-400">0 部</span>
+      <!-- TAB 1: 短片 (Full-Screen Swipeable Instagram Reels Feed) -->
+      <section id="tab1" class="tab-view reels-viewport hidden">
+        <div class="reels-top-bar">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="text-lg font-extrabold text-white m-0 drop-shadow">短片</h2>
+              <span id="videosCount" class="px-2 py-0.5 rounded-full bg-black/45 border border-white/15 text-[11px] font-bold text-slate-200">0 部</span>
+            </div>
+            <button type="button" id="btnOpenShortVideo" class="lu-btn lu-btn-primary lu-btn-sm !min-h-[34px] !py-1.5 shadow-lg">＋ 發佈短片</button>
           </div>
-          <button type="button" id="btnOpenShortVideo" class="lu-btn lu-btn-primary lu-btn-sm shrink-0">＋ 發佈短片</button>
+          <div id="videoFilterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" class="px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-white text-black border-transparent" data-video-filter="all">全部</button>
+            <button type="button" class="px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-black/45 text-white border-white/20" data-video-filter="public">🌐 公開</button>
+            <button type="button" class="px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-black/45 text-white border-white/20" data-video-filter="friends">👥 好友</button>
+            <button type="button" class="px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-black/45 text-white border-white/20" data-video-filter="close_friends">⭐ 摯友</button>
+            <button type="button" class="px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-black/45 text-white border-white/20" data-video-filter="mine">我的</button>
+          </div>
         </div>
-        <div id="videoFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar mb-3">
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-blue-600 text-white border-transparent" data-video-filter="all">全部</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="public">🌐 公開</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="friends">👥 好友</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="close_friends">⭐ 摯友</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="mine">我的</button>
-        </div>
-        <div id="videosList"></div>
+        <div id="videosList" class="reels-feed no-scrollbar"></div>
       </section>
 
       <!-- TAB 2: 串文 (Threads) -->
@@ -1410,16 +1615,21 @@
         <div class="mb-3">
           <div class="flex flex-wrap items-center gap-2">
             <label id="lblPostImgPick" class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 上載相片<input type="file" id="postImgIn" accept="image/*" class="hidden" /></label>
-            <label id="lblPostVidPick" class="hidden lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🎬 選擇原畫短片（≤60秒，上限 25MB）<input type="file" id="postVidIn" accept="video/*" class="hidden" /></label>
+            <label id="lblPostVidRawPick" class="hidden lu-btn lu-btn-primary lu-btn-sm cursor-pointer">📁 從「檔案」選原畫片（推薦・0% 壓縮）<input type="file" id="postVidRawIn" class="hidden" /></label>
+            <label id="lblPostVidPick" class="hidden lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🎞️ 相片圖庫<input type="file" id="postVidIn" accept="video/*" class="hidden" /></label>
             <button type="button" id="btnClrPostMedia" class="hidden lu-btn lu-btn-danger lu-btn-sm">移除媒體</button>
           </div>
           <img id="postImgPrev" src="" alt="" class="hidden w-full max-h-48 object-cover rounded-xl mt-2.5" />
           <div id="postVidPrevWrap" class="hidden mt-2.5 rounded-xl overflow-hidden bg-black border border-white/10">
-            <video id="postVidPrev" class="w-full max-h-56 block" controls playsinline webkit-playsinline muted></video>
+            <video id="postVidPrev" class="w-full max-h-60 block" controls playsinline webkit-playsinline muted></video>
             <div id="postVidMeta" class="px-3 py-1.5 text-[11px] font-bold text-slate-300 bg-[#0b0d14]"></div>
+            <div id="postVidWarn" class="hidden px-3 py-2 text-[11px] font-semibold text-amber-200 bg-amber-500/15 border-t border-amber-500/30 leading-relaxed"></div>
           </div>
         </div>
-        <div id="postMediaHint" class="hidden text-[11px] text-cyan-300/90 mb-3">✨ 影片將以 100% 原始畫質無壓縮上載（不降低解析度與碼率）。</div>
+        <div id="postMediaHint" class="hidden p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-200 leading-relaxed mb-3">
+          💡 <strong>為何從「相片圖庫」上載會變模糊？</strong>iPad／iPhone Safari 系統本身會強制壓縮圖庫選取的影片。<br/>
+          👉 要 <strong>100% 保持原畫（4K／1080p）</strong>：先在「相片」按分享 →「<strong>儲存到檔案</strong>」，再點上方「<strong>📁 從檔案選原畫片</strong>」選取（最長 60 秒、上限 50MB）。
+        </div>
         <button type="button" id="btnSubmitPost" class="lu-btn lu-btn-primary w-full">發佈動態</button>
       </div>
     </div>
@@ -1700,6 +1910,21 @@
       </div>
     </div>
 
+    <!-- REELS COMMENTS BOTTOM SHEET MODAL -->
+    <div id="modalVideoComments" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="vcTitle" class="text-base font-extrabold text-white m-0">💬 留言 (0)</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalVideoComments">✕</button>
+        </div>
+        <div id="vcList" class="space-y-2.5 max-h-[52dvh] overflow-y-auto mb-3.5 pr-0.5"></div>
+        <div class="flex items-center gap-2 pt-2 border-t border-white/10">
+          <input type="text" id="vcInput" class="lu-inp" placeholder="留言回應這部短片..." autocomplete="off" />
+          <button type="button" id="btnSendVC" class="lu-btn lu-btn-primary shrink-0">發送</button>
+        </div>
+      </div>
+    </div>
+
     <!-- FULLSCREEN SHORT VIDEO PLAYER MODAL -->
     <div id="modalVideoPlayer" class="modal-overlay">
       <div class="sheet !p-0 overflow-hidden !max-w-[460px] !bg-[#070a12]">
@@ -1969,6 +2194,12 @@
       videoFilter: "all",
       postMode: "post",
       playingVideoId: null,
+      videoCmtPostId: null,
+      reelsMuted: false,
+      reelsActiveId: null,
+      reelsRenderKey: "",
+      reelsObserver: null,
+      reelsScrollTimer: null,
       postVis: "friends",
       storyVis: "friends",
       threadVis: "public",
@@ -2893,36 +3124,60 @@
       });
     }
 
-    /* Read 100% original uncompressed video bytes + capture 1 crisp HD cover poster */
-    function processShortVideoFile(file) {
+    function inferVideoMime(file) {
+      if (file && file.type && file.type.startsWith("video/")) return file.type;
+      const nm = String((file && file.name) || "").toLowerCase();
+      if (nm.endsWith(".mov")) return "video/quicktime";
+      if (nm.endsWith(".webm")) return "video/webm";
+      if (nm.endsWith(".m4v") || nm.endsWith(".mp4")) return "video/mp4";
+      return "video/mp4";
+    }
+
+    function formatResTag(w, h) {
+      const m = Math.max(Number(w || 0), Number(h || 0));
+      const s = Math.min(Number(w || 0), Number(h || 0));
+      if (!m) return "";
+      if (m >= 3800 || s >= 2100) return "4K 原畫";
+      if (m >= 2500 || s >= 1400) return "2K 原畫";
+      if (m >= 1900 || s >= 1060) return "1080p 原畫";
+      if (m >= 1260 || s >= 700) return "720p";
+      return `${w}×${h}`;
+    }
+
+    /* Inspect raw original video File without ANY transcoding + capture crisp full-res HD poster */
+    function processShortVideoFile(file, sourceKind) {
       return new Promise((resolve, reject) => {
         if (!file) return reject(new Error("未選擇短片檔案"));
-        if (file.size > 25 * 1024 * 1024) return reject(new Error("原畫短片檔案大小上限為 25MB（目前 " + (file.size / (1024 * 1024)).toFixed(1) + " MB）"));
+        const nameLow = String(file.name || "").toLowerCase();
+        const looksVideo = (file.type && file.type.startsWith("video/")) || /\.(mp4|mov|m4v|webm|mkv|3gp|avi)$/i.test(nameLow);
+        if (!looksVideo) return reject(new Error("請選擇影片檔案（MP4／MOV／M4V）"));
+        if (file.size > 50 * 1024 * 1024) return reject(new Error("原畫短片檔案大小上限為 50MB（目前 " + (file.size / (1024 * 1024)).toFixed(1) + " MB）"));
 
         const objUrl = URL.createObjectURL(file);
         const vid = document.createElement("video");
         vid.muted = true;
         vid.playsInline = true;
-        vid.preload = "metadata";
+        vid.preload = "auto";
         vid.src = objUrl;
 
-        const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
-
-        vid.onerror = () => { cleanup(); reject(new Error("無法讀取此影片格式，建議使用 MP4／MOV")); };
+        vid.onerror = () => {
+          try { URL.revokeObjectURL(objUrl); } catch (e) {}
+          reject(new Error("無法讀取此影片格式，建議使用 MP4／MOV"));
+        };
         vid.onloadedmetadata = async () => {
           const dur = Number(vid.duration || 0);
           if (dur > 61) {
-            cleanup();
+            try { URL.revokeObjectURL(objUrl); } catch (e) {}
             return reject(new Error("短片長度上限為 60 秒（目前 " + Math.round(dur) + " 秒）"));
           }
-          const vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
+          const vw = vid.videoWidth || 1080, vh = vid.videoHeight || 1920;
 
-          /* Capture 1 high-resolution cover thumbnail (up to 1080px, no compression applied to actual video!) */
+          /* Capture crisp full-res cover poster (up to 1920px, JPEG 0.95) — actual video file stays 100% untouched */
           const capturePoster = () => new Promise((res) => {
-            const done = () => {
+            const drawFrame = () => {
               try {
                 let tw = vw, th = vh;
-                const maxD = 1080;
+                const maxD = 1920;
                 if (tw > maxD || th > maxD) {
                   if (tw > th) { th = Math.max(1, Math.round(th * maxD / tw)); tw = maxD; }
                   else { tw = Math.max(1, Math.round(tw * maxD / th)); th = maxD; }
@@ -2933,67 +3188,111 @@
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = "high";
                 ctx.drawImage(vid, 0, 0, tw, th);
-                res(cv.toDataURL("image/jpeg", 0.90));
+                let out = cv.toDataURL("image/jpeg", 0.95);
+                if (out.length > 520000) out = cv.toDataURL("image/jpeg", 0.88);
+                if (out.length > 520000) out = cv.toDataURL("image/jpeg", 0.80);
+                res(out);
               } catch (e) { res(""); }
             };
             let settled = false;
-            const onSeeked = () => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } };
-            vid.addEventListener("seeked", onSeeked);
-            try { vid.currentTime = Math.min(Math.max(0.05, dur * 0.1), Math.max(0.05, dur - 0.05)); } catch (e) { onSeeked(); }
-            setTimeout(() => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } }, 1100);
+            const finish = () => {
+              if (settled) return;
+              settled = true;
+              vid.removeEventListener("seeked", finish);
+              vid.removeEventListener("loadeddata", onData);
+              requestAnimationFrame(() => requestAnimationFrame(drawFrame));
+            };
+            const onData = () => {
+              try { vid.currentTime = Math.min(Math.max(0.1, dur * 0.12), Math.max(0.1, dur - 0.1)); } catch (e) { finish(); }
+            };
+            vid.addEventListener("seeked", finish);
+            if (vid.readyState >= 2) onData();
+            else vid.addEventListener("loadeddata", onData);
+            setTimeout(finish, 1800);
           });
 
           const thumb = await capturePoster();
+          const bitrateMbps = dur > 0 ? ((file.size * 8) / (dur * 1000000)) : 0;
 
-          /* Read 100% raw original video bytes directly — ZERO transcoding, ZERO compression */
-          const reader = new FileReader();
-          reader.onload = () => {
-            cleanup();
-            const dataUrl = typeof reader.result === "string" ? reader.result : "";
-            if (!dataUrl) return reject(new Error("讀取影片資料失敗"));
-            resolve({
-              dataUrl,
-              mime: file.type || "video/mp4",
-              dur: Math.max(1, Math.round(dur)),
-              size: file.size,
-              width: vw,
-              height: vh,
-              thumb
-            });
-          };
-          reader.onerror = () => { cleanup(); reject(new Error("讀取影片檔案失敗")); };
-          reader.readAsDataURL(file);
+          resolve({
+            file,
+            previewUrl: objUrl,
+            sourceKind: sourceKind || "raw",
+            mime: inferVideoMime(file),
+            dur: Math.max(1, Math.round(dur)),
+            size: file.size,
+            width: vw,
+            height: vh,
+            bitrateMbps,
+            thumb
+          });
         };
       });
     }
 
-    async function saveVideoChunksToCloud(parentId, dataUrl, onProgress) {
-      if (!dataUrl) return { inline: "", chunkIds: [] };
-      if (dataUrl.length <= 360000) {
+    function readBlobSliceAsBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const s = typeof r.result === "string" ? r.result : "";
+          const comma = s.indexOf(",");
+          resolve(comma >= 0 ? s.slice(comma + 1) : s);
+        };
+        r.onerror = () => reject(new Error("讀取影片片段失敗"));
+        r.readAsDataURL(blob);
+      });
+    }
+
+    /* Stream raw original File slices (330,000 bytes -> exact 440,000 base64 chars, 0% re-encoding) directly to Firestore */
+    async function saveVideoFileToCloud(parentId, file, mime, onProgress) {
+      if (!file) return { inline: "", chunkIds: [] };
+      const finalMime = mime || inferVideoMime(file);
+      if (file.size <= 270000) {
+        const b64 = await readBlobSliceAsBase64(file);
         if (typeof onProgress === "function") onProgress(100);
-        return { inline: dataUrl, chunkIds: [] };
+        return { inline: `data:${finalMime};base64,${b64}`, chunkIds: [] };
       }
-      const CHUNK_SIZE = 450000;
-      const chunks = [];
-      for (let i = 0, idx = 0; i < dataUrl.length; i += CHUNK_SIZE, idx++) {
-        chunks.push({ cid: `vc_${parentId}_${idx}`, idx, data: dataUrl.slice(i, i + CHUNK_SIZE) });
-      }
-      const chunkIds = chunks.map((c) => c.cid);
+
+      const RAW_SLICE_BYTES = 330000; // Exact multiple of 3 -> 440,000 base64 chars per Firestore doc
+      const totalSlices = Math.ceil(file.size / RAW_SLICE_BYTES);
+      const chunkIds = [];
+      for (let idx = 0; idx < totalSlices; idx++) chunkIds.push(`vc_${parentId}_${idx}`);
+
       if (S.cloud.ready && S.cloud.db) {
         const BATCH = 4;
         let done = 0;
-        for (let b = 0; b < chunks.length; b += BATCH) {
-          const slice = chunks.slice(b, b + BATCH);
-          await Promise.all(
-            slice.map((c) =>
-              S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(c.cid).set({ parentId, idx: c.idx, data: c.data })
-            )
-          );
-          done += slice.length;
-          if (typeof onProgress === "function") onProgress(Math.round((done / chunks.length) * 100));
+        for (let b = 0; b < totalSlices; b += BATCH) {
+          const tasks = [];
+          for (let j = b; j < Math.min(totalSlices, b + BATCH); j++) {
+            const start = j * RAW_SLICE_BYTES;
+            const end = Math.min(file.size, start + RAW_SLICE_BYTES);
+            const cid = chunkIds[j];
+            tasks.push((async () => {
+              const b64 = await readBlobSliceAsBase64(file.slice(start, end));
+              const payload = j === 0 ? `data:${finalMime};base64,${b64}` : b64;
+              await S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).set({ parentId, idx: j, data: payload });
+            })());
+          }
+          await Promise.all(tasks);
+          done += tasks.length;
+          if (typeof onProgress === "function") onProgress(Math.round((done / totalSlices) * 100));
         }
       }
       return { inline: "", chunkIds };
+    }
+
+    function base64ToBlobChunked(rawB64, mime) {
+      const clean = rawB64.replace(/\s+/g, "");
+      const STEP = 4 * 1024 * 1024; // Multiple of 4 chars for safe chunked atob()
+      const arrays = [];
+      for (let i = 0; i < clean.length; i += STEP) {
+        const bin = atob(clean.slice(i, i + STEP));
+        const len = bin.length;
+        const arr = new Uint8Array(len);
+        for (let k = 0; k < len; k++) arr[k] = bin.charCodeAt(k);
+        arrays.push(arr);
+      }
+      return new Blob(arrays, { type: mime || "video/mp4" });
     }
 
     function dataUrlToBlobFast(dataUrl, fallbackMime) {
@@ -3002,11 +3301,7 @@
       const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
       const mimeMatch = header.match(/data:([^;]+);/i);
       const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "video/mp4";
-      const binStr = atob(b64);
-      const len = binStr.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
-      return new Blob([bytes], { type: mime });
+      return base64ToBlobChunked(b64, mime);
     }
 
     async function loadVideoSrcForPost(p) {
@@ -3037,8 +3332,29 @@
             });
           }
           if (parts.some((x) => !x)) return "";
-          const fullDataUrl = parts.join("");
-          const blob = dataUrlToBlobFast(fullDataUrl, p.videoMime);
+          /* Parse header from first chunk and decode without creating giant duplicate strings */
+          let mime = p.videoMime || "video/mp4";
+          if (parts[0].startsWith("data:")) {
+            const comma = parts[0].indexOf(",");
+            const hdr = comma >= 0 ? parts[0].slice(0, comma) : "";
+            const mm = hdr.match(/data:([^;]+);/i);
+            if (mm && mm[1]) mime = mm[1];
+            parts[0] = comma >= 0 ? parts[0].slice(comma + 1) : parts[0];
+          }
+          /* If every non-last part is a clean multiple of 4, decode chunk-by-chunk (ultra-low RAM!) */
+          const allAligned = parts.slice(0, -1).every((s) => s.length % 4 === 0 && !s.includes("="));
+          let blob;
+          if (allAligned) {
+            const arrays = parts.map((chunkB64) => {
+              const bin = atob(chunkB64);
+              const arr = new Uint8Array(bin.length);
+              for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+              return arr;
+            });
+            blob = new Blob(arrays, { type: mime });
+          } else {
+            blob = base64ToBlobChunked(parts.join(""), mime);
+          }
           const url = URL.createObjectURL(blob);
           S.videoBlobCache[p.id] = url;
           return url;
@@ -4018,7 +4334,13 @@
     }
 
     function switchTab(idx) {
+      const prevTab = S.tab;
       S.tab = Number(idx);
+      if (prevTab === 1 && S.tab !== 1) pauseAllReels();
+      const isReels = S.tab === 1;
+      document.documentElement.classList.toggle("lu-reels-lock", isReels);
+      document.body.classList.toggle("lu-reels-lock", isReels);
+
       if (S.me && S.tab === 0) setChatLastReadTs("tab_feed", Date.now());
       if (S.me && S.tab === 1) setChatLastReadTs("tab_video", Date.now());
       if (S.me && S.tab === 2) setChatLastReadTs("tab_thread", Date.now());
@@ -4031,6 +4353,9 @@
         $("tab" + i).classList.toggle("hidden", i !== S.tab);
       }
       renderAll();
+      if (S.tab === 1) {
+        setTimeout(() => activateVisibleReel(), 60);
+      }
     }
 
     /* =====================================================================
@@ -4205,24 +4530,30 @@
 
     function clearPostMediaDraft() {
       S.postImg = "";
+      if (S.postVideo && S.postVideo.previewUrl) {
+        try { URL.revokeObjectURL(S.postVideo.previewUrl); } catch (e) {}
+      }
       S.postVideo = null;
       $("postImgPrev").src = "";
       $("postImgPrev").classList.add("hidden");
       const pv = $("postVidPrev");
       if (pv) { try { pv.pause(); pv.removeAttribute("src"); pv.load(); } catch (e) {} }
       $("postVidPrevWrap").classList.add("hidden");
+      if ($("postVidWarn")) $("postVidWarn").classList.add("hidden");
       $("btnClrPostMedia").classList.add("hidden");
     }
 
     function openPostModal(startWithVideo) {
+      pauseAllReels();
       const isVidMode = startWithVideo === true;
       S.postMode = isVidMode ? "video" : "post";
       S.postVis = isVidMode ? "public" : "friends";
       clearPostMediaDraft();
       syncAudiencePickers();
-      $("postModalTitle").textContent = isVidMode ? "🎬 發佈短片" : "發佈動態";
+      $("postModalTitle").textContent = isVidMode ? "🎬 發佈原畫短片" : "發佈動態";
       $("postCap").placeholder = isVidMode ? "為短片加上簡介（選填）..." : "寫下此刻心情...";
       $("lblPostImgPick").classList.toggle("hidden", isVidMode);
+      $("lblPostVidRawPick").classList.toggle("hidden", !isVidMode);
       $("lblPostVidPick").classList.toggle("hidden", !isVidMode);
       if ($("postMediaHint")) $("postMediaHint").classList.toggle("hidden", !isVidMode);
       $("btnSubmitPost").textContent = isVidMode ? "發佈原畫短片" : "發佈動態";
@@ -4820,7 +5151,7 @@
                 ${vVisBadge}
               </div>
             </div>
-            <div class="video-poster-wrap mb-2 !max-h-56" data-play-video="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}<span class="video-play-pill">▶</span></div>
+            <div class="video-poster-wrap mb-2 !min-h-[150px] !max-h-64" data-play-video="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-auto max-h-64 object-contain block" />` : ""}<span class="video-play-pill">▶</span></div>
             ${p.caption ? `<div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</div>` : ""}
             <div class="flex items-center justify-between gap-2 mt-2.5">
               <div class="flex gap-2">
@@ -5152,6 +5483,7 @@
       if (!S.me || !peerRef) return;
       const pid = canonicalId(peerRef);
       if (!pid || pid === S.me.id) return;
+      pauseAllReels();
       if (S.voiceRec.active) stopVoiceRecording(false);
       stopVoicePlayback();
       $("modalUserProfile").classList.remove("open");
@@ -5175,6 +5507,7 @@
 
     function openGroupChat(gid) {
       if (!S.me || !gid || !S.groups[gid]) return;
+      pauseAllReels();
       if (S.voiceRec.active) stopVoiceRecording(false);
       stopVoicePlayback();
       $("modalCreateGroup").classList.remove("open");
@@ -6222,13 +6555,192 @@
       }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">暫未有自己或好友的動態貼文，按右上角「＋ 發佈動態」分享，或先加朋友吧！</div>`;
     }
 
-    function renderVideos() {
+    function pauseAllReels(exceptId) {
+      const feed = $("videosList");
+      if (!feed) return;
+      feed.querySelectorAll("video[data-reel-vid]").forEach((v) => {
+        const pid = v.getAttribute("data-reel-vid");
+        if (exceptId && pid === exceptId) return;
+        try { v.pause(); } catch (e) {}
+        const slide = v.closest(".reel-slide");
+        if (slide) {
+          const playIcon = slide.querySelector("[data-reel-playicon]");
+          if (playIcon) playIcon.classList.add("show");
+        }
+      });
+    }
+
+    function updateAllReelMuteUI() {
+      const feed = $("videosList");
+      if (!feed) return;
+      feed.querySelectorAll("video[data-reel-vid]").forEach((v) => {
+        v.muted = !!S.reelsMuted;
+      });
+      feed.querySelectorAll("[data-reel-mute-icon]").forEach((el) => {
+        el.textContent = S.reelsMuted ? "🔇" : "🔊";
+      });
+      feed.querySelectorAll("[data-reel-mute-lbl]").forEach((el) => {
+        el.textContent = S.reelsMuted ? "靜音" : "聲音";
+      });
+    }
+
+    async function activateReelSlide(pid) {
+      if (S.tab !== 1 || !pid) return;
+      const feed = $("videosList");
+      if (!feed) return;
+      const slide = feed.querySelector(`.reel-slide[data-reel-id="${pid}"]`);
+      if (!slide) return;
+      const vid = slide.querySelector("video[data-reel-vid]");
+      const loadPill = slide.querySelector("[data-reel-loading]");
+      const playIcon = slide.querySelector("[data-reel-playicon]");
+      const posterBg = slide.querySelector(".reel-poster-bg");
+      if (!vid) return;
+
+      S.reelsActiveId = pid;
+      pauseAllReels(pid);
+
+      const p = S.posts[pid];
+      if (!p) return;
+
+      if (!vid.getAttribute("data-loaded")) {
+        if (loadPill) loadPill.classList.remove("hidden");
+        const src = await loadVideoSrcForPost(p);
+        if (loadPill) loadPill.classList.add("hidden");
+        if (!src || S.reelsActiveId !== pid || S.tab !== 1) return;
+        vid.src = src;
+        vid.setAttribute("data-loaded", "1");
+      }
+
+      vid.muted = !!S.reelsMuted;
+      try {
+        await vid.play();
+        if (playIcon) playIcon.classList.remove("show");
+        if (posterBg) posterBg.style.opacity = "0";
+      } catch (err) {
+        /* Fallback to muted autoplay if iOS blocks unmuted autoplay before gesture */
+        if (!vid.muted) {
+          S.reelsMuted = true;
+          vid.muted = true;
+          updateAllReelMuteUI();
+          try {
+            await vid.play();
+            if (playIcon) playIcon.classList.remove("show");
+            if (posterBg) posterBg.style.opacity = "0";
+          } catch (e2) {
+            if (playIcon) playIcon.classList.add("show");
+          }
+        } else {
+          if (playIcon) playIcon.classList.add("show");
+        }
+      }
+
+      /* Quietly preload the next reel in background for instant swipe */
+      const nextSlide = slide.nextElementSibling;
+      if (nextSlide && nextSlide.hasAttribute("data-reel-id")) {
+        const nextPost = S.posts[nextSlide.getAttribute("data-reel-id")];
+        if (nextPost && !S.videoBlobCache[nextPost.id]) {
+          loadVideoSrcForPost(nextPost).catch(() => {});
+        }
+      }
+    }
+
+    function activateVisibleReel() {
+      if (S.tab !== 1) return;
+      const feed = $("videosList");
+      if (!feed) return;
+      const slides = Array.from(feed.querySelectorAll(".reel-slide[data-reel-id]"));
+      if (!slides.length) return;
+      const feedRect = feed.getBoundingClientRect();
+      const center = feedRect.top + feedRect.height / 2;
+      let best = slides[0], bestDist = Infinity;
+      slides.forEach((sl) => {
+        const r = sl.getBoundingClientRect();
+        const dist = Math.abs((r.top + r.height / 2) - center);
+        if (dist < bestDist) { bestDist = dist; best = sl; }
+      });
+      if (best) activateReelSlide(best.getAttribute("data-reel-id"));
+    }
+
+    function toggleReelPlayPause(pid) {
+      const feed = $("videosList");
+      if (!feed) return;
+      const slide = feed.querySelector(`.reel-slide[data-reel-id="${pid}"]`);
+      if (!slide) return;
+      const vid = slide.querySelector("video[data-reel-vid]");
+      const playIcon = slide.querySelector("[data-reel-playicon]");
+      const posterBg = slide.querySelector(".reel-poster-bg");
+      if (!vid) return;
+
+      if (!vid.getAttribute("data-loaded")) {
+        activateReelSlide(pid);
+        return;
+      }
+      if (vid.paused) {
+        vid.muted = !!S.reelsMuted;
+        vid.play().then(() => {
+          if (playIcon) playIcon.classList.remove("show");
+          if (posterBg) posterBg.style.opacity = "0";
+        }).catch(() => {});
+      } else {
+        vid.pause();
+        if (playIcon) playIcon.classList.add("show");
+      }
+    }
+
+    function patchReelSlidesInPlace(vids) {
+      const feed = $("videosList");
+      if (!feed || !S.me) return;
+      vids.forEach((p) => {
+        const slide = feed.querySelector(`.reel-slide[data-reel-id="${p.id}"]`);
+        if (!slide) return;
+        const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+        const cmts = Array.isArray(p.comments) ? p.comments : [];
+        const likeIcon = slide.querySelector("[data-reel-like-icon]");
+        const likeCnt = slide.querySelector("[data-reel-like-cnt]");
+        const cmtCnt = slide.querySelector("[data-reel-cmt-cnt]");
+        if (likeIcon) likeIcon.textContent = likes.includes(S.me.id) ? "❤️" : "🤍";
+        if (likeCnt) likeCnt.textContent = String(likes.length);
+        if (cmtCnt) cmtCnt.textContent = String(cmts.length);
+      });
+      updateAllReelMuteUI();
+    }
+
+    function openVideoCommentsModal(pid) {
+      const p = S.posts[pid];
+      if (!p || !canViewPost(p)) return;
+      S.videoCmtPostId = pid;
+      renderVideoCommentsModal();
+      $("modalVideoComments").classList.add("open");
+    }
+
+    function renderVideoCommentsModal() {
+      const pid = S.videoCmtPostId;
+      const p = pid ? S.posts[pid] : null;
+      if (!p) return;
+      const cmts = Array.isArray(p.comments) ? p.comments : [];
+      $("vcTitle").textContent = `💬 留言 (${cmts.length})`;
+      $("vcList").innerHTML = cmts.length ? cmts.map((c) => {
+        const cu = getUser(c.authorUid || c.authorId);
+        return `<div class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/5">
+          <div class="shrink-0 cursor-pointer" data-view-user="${esc(cu.id)}">${avHtml(cu, 32)}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1.5">
+              <strong class="text-xs text-white truncate cursor-pointer" data-view-user="${esc(cu.id)}">${esc(cu.name)}</strong>
+              ${c.createdAt ? `<span class="text-[10px] text-slate-500">${fmtTime(c.createdAt)}</span>` : ""}
+            </div>
+            <div class="text-xs text-slate-200 mt-0.5 break-words leading-relaxed">${esc(c.text || "")}</div>
+          </div>
+        </div>`;
+      }).join("") : '<div class="py-8 text-center text-xs text-slate-400">暫未有留言，寫下第一則留言吧！</div>';
+    }
+
+    function renderVideos(forceRebuild) {
       if (!S.me) return;
       document.querySelectorAll("[data-video-filter]").forEach((b) => {
         const active = b.getAttribute("data-video-filter") === S.videoFilter;
         b.className = active
-          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-blue-600 text-white border-transparent"
-          : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10";
+          ? "px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-white text-black border-transparent"
+          : "px-3 py-1 rounded-full text-[11.5px] font-extrabold border shrink-0 bg-black/45 text-white border-white/20";
       });
 
       const allVids = Object.values(S.posts)
@@ -6246,6 +6758,21 @@
         return true;
       });
 
+      const feed = $("videosList");
+      if (!feed) return;
+
+      const renderKey = S.videoFilter + "|" + vids.map((v) => v.id).join(",");
+      if (!forceRebuild && S.reelsRenderKey === renderKey && vids.length > 0 && feed.querySelector(".reel-slide")) {
+        patchReelSlidesInPlace(vids);
+        return;
+      }
+
+      if (S.reelsObserver) {
+        try { S.reelsObserver.disconnect(); } catch (e) {}
+        S.reelsObserver = null;
+      }
+      S.reelsRenderKey = renderKey;
+
       const emptyMap = {
         public: "暫未有公開短片，按右上角「＋ 發佈短片」選擇「🌐 全部人」分享第一部吧！",
         friends: "暫未有好友限定短片",
@@ -6254,57 +6781,129 @@
         all: "暫未有短片，按右上角「＋ 發佈短片」分享吧！"
       };
 
-      $("videosList").innerHTML = vids.length ? vids.map((p) => {
+      if (!vids.length) {
+        S.reelsActiveId = null;
+        feed.innerHTML = `<div class="reel-slide px-6 text-center"><div class="glass-card p-6 max-w-[340px]"><div class="text-3xl mb-2">🎬</div><div class="text-xs text-slate-300 leading-relaxed mb-3.5">${emptyMap[S.videoFilter] || emptyMap.all}</div><button type="button" class="lu-btn lu-btn-primary lu-btn-sm" onclick="document.getElementById('btnOpenShortVideo').click()">＋ 發佈原畫短片</button></div></div>`;
+        return;
+      }
+
+      feed.innerHTML = vids.map((p, idx) => {
         const aid = canonicalId(p.authorUid || p.authorId);
         const u = getUser(aid);
         const isOwn = u.id === S.me.id;
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         const cmts = Array.isArray(p.comments) ? p.comments : [];
+        const liked = likes.includes(S.me.id);
         const vis = p.visibility || "friends";
         const isCf = vis === "close_friends";
         const visBadge = vis === "public"
-          ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">🌐 公開</span>'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/40">🌐 公開</span>'
           : (isCf
-              ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>'
-              : '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">👥 好友</span>');
-        return `<article class="glass-card p-4 mb-3${isCf ? " border-emerald-500/35" : ""}">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
-              ${avHtml(u, 38)}
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill">⭐ 摯友</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/25 text-blue-200 border border-blue-400/40">👥 好友</span>');
+        const isLandscape = p.videoWidth && p.videoHeight && (p.videoWidth > p.videoHeight);
+        const fitCls = isLandscape ? "fit-contain" : "fit-cover";
+        const resTag = (p.videoWidth && p.videoHeight) ? formatResTag(p.videoWidth, p.videoHeight) : "";
+
+        return `<div class="reel-slide" data-reel-id="${esc(p.id)}" data-reel-idx="${idx}">
+          ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="reel-poster-bg ${fitCls}" />` : ""}
+          <video class="reel-video ${fitCls}" data-reel-vid="${esc(p.id)}" playsinline webkit-playsinline loop preload="metadata"${p.thumb ? ` poster="${esc(p.thumb)}"` : ""}></video>
+          <div class="reel-grad-bottom"></div>
+          <div class="heart-burst" id="rhb_${esc(p.id)}" style="z-index:18;">❤️</div>
+          <div class="reel-loading-pill hidden" data-reel-loading>⏳ 載入原畫短片...</div>
+          <div class="reel-center-play" data-reel-playicon>▶</div>
+
+          <!-- Right Action Rail (Instagram Reels Style) -->
+          <div class="reel-right-rail">
+            <button type="button" class="reel-act-btn" data-like-post="${esc(p.id)}">
+              <span class="reel-act-icon" data-reel-like-icon>${liked ? "❤️" : "🤍"}</span>
+              <span class="reel-act-cnt" data-reel-like-cnt>${likes.length}</span>
+            </button>
+            <button type="button" class="reel-act-btn" data-open-vc="${esc(p.id)}">
+              <span class="reel-act-icon">💬</span>
+              <span class="reel-act-cnt" data-reel-cmt-cnt>${cmts.length}</span>
+            </button>
+            ${!isOwn ? `<button type="button" class="reel-act-btn" data-dm-post="${esc(p.id)}">
+              <span class="reel-act-icon">✈️</span>
+              <span class="reel-act-cnt">私訊</span>
+            </button>` : ""}
+            <button type="button" class="reel-act-btn" data-reel-toggle-mute="1">
+              <span class="reel-act-icon" data-reel-mute-icon>${S.reelsMuted ? "🔇" : "🔊"}</span>
+              <span class="reel-act-cnt" data-reel-mute-lbl>${S.reelsMuted ? "靜音" : "聲音"}</span>
+            </button>
+            ${isOwn
+              ? `<button type="button" class="reel-act-btn" data-del-post="${esc(p.id)}">
+                  <span class="reel-act-icon text-rose-300">🗑️</span>
+                  <span class="reel-act-cnt">刪除</span>
+                </button>`
+              : `<button type="button" class="reel-act-btn" data-report-kind="video" data-report-id="${esc(p.id)}">
+                  <span class="reel-act-icon text-amber-300">🚩</span>
+                  <span class="reel-act-cnt">檢舉</span>
+                </button>`}
+          </div>
+
+          <!-- Bottom-Left Author & Caption Overlay -->
+          <div class="reel-info-box">
+            <div class="flex items-center gap-2 mb-1.5 cursor-pointer" data-view-user="${esc(u.id)}">
+              ${avHtml(u, 36)}
               <div class="min-w-0">
-                <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
-                <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-extrabold text-white truncate max-w-[160px]">${esc(u.name)}</span>
+                  <span class="text-xs font-semibold text-white/75 truncate">${esc(u.handle)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  ${visBadge}
+                  ${resTag ? `<span class="px-1.5 py-0.5 rounded-full bg-black/55 border border-white/15 text-[10px] font-bold text-cyan-300">${esc(resTag)}</span>` : ""}
+                  <span class="text-[10.5px] text-white/75">${idx + 1} / ${vids.length}</span>
+                </div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${visBadge}
-              ${isOwn
-                ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除短片">🗑️</button>`
-                : `<button type="button" class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-amber-300 text-xs flex items-center justify-center" data-report-kind="video" data-report-id="${esc(p.id)}" title="檢舉短片">🚩</button>`}
-            </div>
+            ${p.caption ? `<p class="text-[13px] text-white/95 leading-snug m-0 line-clamp-3">${esc(p.caption)}</p>` : ""}
+            ${p.loc ? `<div class="text-[11px] text-white/75 mt-1">${esc(p.loc)}</div>` : ""}
           </div>
-          <div class="video-poster-wrap mt-2.5" data-play-video="${esc(p.id)}">
-            ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}
-            <span class="video-play-pill">▶</span>
-            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-extrabold text-white">🎬 ${fmtDur(p.videoDur)}</span>
+
+          <!-- Interactive Bottom Scrubber Bar -->
+          <div class="reel-progress-wrap" data-reel-seek="${esc(p.id)}">
+            <div class="reel-progress-track"><div class="reel-progress-fill" data-reel-bar="${esc(p.id)}"></div></div>
           </div>
-          ${p.caption ? `<p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</p>` : ""}
-          <div class="flex gap-2 mt-3 pt-2.5 border-t border-white/10">
-            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-            ${!isOwn ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
-          </div>
-          <div class="mt-2.5 flex flex-col gap-1.5">
-            ${cmts.map((c) => {
-              const cu = getUser(c.authorUid || c.authorId);
-              return `<div class="text-xs"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(cu.id)}">${esc(cu.name)}：</strong><span class="text-slate-300">${esc(c.text)}</span></div>`;
-            }).join("")}
-            <div class="flex gap-2 mt-1.5">
-              <input type="text" id="pc_${esc(p.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="留言回應這部短片..." />
-              <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-cmt-post="${esc(p.id)}">留言</button>
-            </div>
-          </div>
-        </article>`;
-      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">${emptyMap[S.videoFilter] || emptyMap.all}</div>`;
+        </div>`;
+      }).join("");
+
+      /* Wire video progress updates */
+      feed.querySelectorAll("video[data-reel-vid]").forEach((v) => {
+        const pid = v.getAttribute("data-reel-vid");
+        const bar = feed.querySelector(`[data-reel-bar="${pid}"]`);
+        const posterBg = v.parentElement && v.parentElement.querySelector(".reel-poster-bg");
+        v.addEventListener("timeupdate", () => {
+          if (bar && v.duration > 0) {
+            bar.style.width = Math.min(100, (v.currentTime / v.duration) * 100).toFixed(2) + "%";
+          }
+        });
+        v.addEventListener("playing", () => {
+          if (posterBg) posterBg.style.opacity = "0";
+        });
+      });
+
+      /* Setup IntersectionObserver for auto-play on vertical swipe */
+      if (typeof IntersectionObserver !== "undefined") {
+        S.reelsObserver = new IntersectionObserver((entries) => {
+          if (S.tab !== 1) return;
+          entries.forEach((entry) => {
+            const pid = entry.target.getAttribute("data-reel-id");
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+              activateReelSlide(pid);
+            } else if (!entry.isIntersecting) {
+              const v = entry.target.querySelector("video[data-reel-vid]");
+              if (v && !v.paused) { try { v.pause(); } catch (e) {} }
+            }
+          });
+        }, { root: feed, threshold: [0.25, 0.65] });
+        feed.querySelectorAll(".reel-slide[data-reel-id]").forEach((sl) => S.reelsObserver.observe(sl));
+      }
+
+      if (S.tab === 1) {
+        setTimeout(() => activateVisibleReel(), 50);
+      }
     }
 
     function renderMyStoriesGrid() {
@@ -6578,6 +7177,7 @@
         if ($("modalGroupInfo").classList.contains("open") && S.groupId) renderGroupInfoModal();
         if ($("modalCloseFriends").classList.contains("open")) renderCloseFriendsModal();
         if ($("modalAdminReview").classList.contains("open") && isSafetyAdmin()) renderAdminReviewModal();
+        if ($("modalVideoComments").classList.contains("open") && S.videoCmtPostId) renderVideoCommentsModal();
         if ($("modalPost").classList.contains("open") || $("modalStory").classList.contains("open")) syncAudiencePickers();
       } catch (e) {}
     }
@@ -6651,6 +7251,33 @@
       $("btnOpenShortVideo").addEventListener("click", () => openPostModal(true));
       $("btnClrPostMedia").addEventListener("click", clearPostMediaDraft);
       $("btnCloseVP").addEventListener("click", closeVideoPlayerModal);
+      $("btnSendVC").addEventListener("click", () => {
+        const pid = S.videoCmtPostId;
+        const inp = $("vcInput");
+        const txt = inp ? inp.value.trim() : "";
+        const p = pid ? S.posts[pid] : null;
+        if (!p || !txt) return;
+        if (!canViewPost(p)) { toast("僅限有權限的好友可留言"); return; }
+        if (!Array.isArray(p.comments)) p.comments = [];
+        p.comments.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
+        inp.value = "";
+        saveAll();
+        cloudSet(p._col || COL.POSTS, p.id, { comments: p.comments });
+        renderVideoCommentsModal();
+        renderAll();
+      });
+      $("vcInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSendVC").click(); });
+
+      /* Reels scroll settle fallback (for older iOS Safari where IntersectionObserver lags on momentum snap) */
+      $("videosList").addEventListener("scroll", () => {
+        clearTimeout(S.reelsScrollTimer);
+        S.reelsScrollTimer = setTimeout(() => { if (S.tab === 1) activateVisibleReel(); }, 120);
+      }, { passive: true });
+
+      /* Pause reels automatically when app goes to background */
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pauseAllReels();
+      });
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
       $("btnExecContentDelete").addEventListener("click", execContentDelete);
       $("btnSubmitReport").addEventListener("click", handleSubmitReport);
@@ -6754,6 +7381,10 @@
         if (S.voiceRec.active) stopVoiceRecording(false);
         stopVoicePlayback();
         logoutOneSignalUser();
+        pauseAllReels();
+        document.documentElement.classList.remove("lu-reels-lock");
+        document.body.classList.remove("lu-reels-lock");
+        S.reelsRenderKey = "";
         S.me = null; S.chatMode = "dm"; S.chatId = null; S.peerId = null; S.groupId = null;
         $("chatScreen").classList.remove("open");
         unlockPageScroll();
@@ -6910,24 +7541,43 @@
         }, 800000);
         e.target.value = "";
       });
-      $("postVidIn").addEventListener("change", async (e) => {
-        const f = e.target.files[0];
-        e.target.value = "";
+      async function handleVideoFilePicked(f, sourceKind) {
         if (!f) return;
         clearPostMediaDraft();
         toast("正在載入原畫短片（無壓縮）...");
         try {
-          const v = await processShortVideoFile(f);
+          const v = await processShortVideoFile(f, sourceKind);
           S.postVideo = v;
           const pv = $("postVidPrev");
-          pv.src = v.dataUrl;
+          pv.src = v.previewUrl;
           const resStr = (v.width && v.height) ? ` · ${v.width}×${v.height}` : "";
-          $("postVidMeta").textContent = `🎬 原畫無壓縮 · ${fmtDur(v.dur)}${resStr} · ${(v.size / (1024 * 1024)).toFixed(2)} MB`;
+          const brStr = v.bitrateMbps ? ` · ${v.bitrateMbps.toFixed(1)} Mbps` : "";
+          $("postVidMeta").textContent = `🎬 ${fmtDur(v.dur)}${resStr} · ${(v.size / (1024 * 1024)).toFixed(2)} MB${brStr}`;
+          const warnEl = $("postVidWarn");
+          if (warnEl) {
+            const maxDim = Math.max(v.width || 0, v.height || 0);
+            if (sourceKind === "gallery" && isIOSDevice() && (maxDim < 1200 || v.bitrateMbps < 3.5)) {
+              warnEl.innerHTML = `⚠️ 偵測到 <strong>iOS 相片圖庫已自動壓縮此影片</strong>（目前僅 ${v.width}×${v.height}，${v.bitrateMbps.toFixed(1)} Mbps）。建議先在「相片」按分享 →「儲存到檔案」，再點上方「<strong>📁 從檔案選原畫片</strong>」即可 100% 保持原畫！`;
+              warnEl.classList.remove("hidden");
+            } else {
+              warnEl.classList.add("hidden");
+            }
+          }
           $("postVidPrevWrap").classList.remove("hidden");
           $("btnClrPostMedia").classList.remove("hidden");
         } catch (err) {
           toast(err && err.message ? err.message : "無法載入短片");
         }
+      }
+      $("postVidRawIn").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        handleVideoFilePicked(f, "raw");
+      });
+      $("postVidIn").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        handleVideoFilePicked(f, "gallery");
       });
       $("storyImgIn").addEventListener("change", (e) => {
         compressImg(e.target.files[0], 1600, (url) => { S.storyImg = url; $("storyImgPrev").src = url; $("storyImgPrev").classList.remove("hidden"); }, 800000);
@@ -6951,7 +7601,7 @@
 
           if (S.postVideo) {
             const v = S.postVideo;
-            const savedChunks = await saveVideoChunksToCloud(pid, v.dataUrl, (pct) => {
+            const savedChunks = await saveVideoFileToCloud(pid, v.file, v.mime, (pct) => {
               btn.textContent = `📤 正在上載原畫短片... ${pct}%`;
             });
             const postDraft = {
@@ -6969,6 +7619,7 @@
               videoDur: v.dur,
               videoWidth: v.width || 0,
               videoHeight: v.height || 0,
+              videoSize: v.size || 0,
               likes: [],
               comments: [],
               visibility: vis,
@@ -6976,10 +7627,9 @@
               _col: COL.POSTS
             };
 
-            /* Cache local ObjectURL immediately for instant zero-wait playback */
+            /* Cache original File ObjectURL immediately for instant 100% lossless playback */
             try {
-              const blob = dataUrlToBlobFast(v.dataUrl, v.mime);
-              S.videoBlobCache[pid] = URL.createObjectURL(blob);
+              S.videoBlobCache[pid] = URL.createObjectURL(v.file);
             } catch (e) {}
 
             S.posts[pid] = postDraft;
@@ -7121,8 +7771,25 @@
         if (hb) { hb.classList.add("pop"); setTimeout(() => { hb.classList.remove("pop"); renderFeed(); }, 400); }
       }
 
+      /* Reels single-tap (Play/Pause) vs double-tap (Like + Heart Burst) */
+      let reelTapTimer = null, reelLastTap = 0, reelLastId = "";
+
       /* Global Delegated Click Handler */
       document.addEventListener("click", (e) => {
+        const reelSeek = e.target.closest("[data-reel-seek]");
+        if (reelSeek) {
+          e.stopPropagation();
+          const pid = reelSeek.getAttribute("data-reel-seek");
+          const slide = reelSeek.closest(".reel-slide");
+          const v = slide && slide.querySelector("video[data-reel-vid]");
+          if (v && v.duration > 0) {
+            const rect = reelSeek.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            try { v.currentTime = v.duration * ratio; } catch (err) {}
+          }
+          return;
+        }
+
         const media = e.target.closest("[data-dbl-like]");
         if (media) {
           const pid = media.getAttribute("data-dbl-like"), now = Date.now();
@@ -7134,19 +7801,61 @@
         const viewEl = e.target.closest("[data-view-user]");
         if (viewEl) {
           e.stopPropagation();
+          pauseAllReels();
           openUserProfile(viewEl.getAttribute("data-view-user"));
           return;
         }
 
-        const el = e.target.closest("[data-video-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-play-video],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
-        if (!el) return;
+        const el = e.target.closest("[data-video-filter],[data-open-vc],[data-reel-toggle-mute],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-play-video],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        if (!el) {
+          const reelSlide = e.target.closest(".reel-slide[data-reel-id]");
+          if (reelSlide && !e.target.closest("button,a,input,textarea,.reel-right-rail,.reel-info-box,.reels-top-bar")) {
+            const pid = reelSlide.getAttribute("data-reel-id");
+            const now = Date.now();
+            if (pid === reelLastId && now - reelLastTap < 300) {
+              clearTimeout(reelTapTimer);
+              reelLastTap = 0; reelLastId = "";
+              const p = S.posts[pid];
+              if (p && S.me && canViewPost(p)) {
+                const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+                if (!likes.includes(S.me.id)) {
+                  likes.push(S.me.id);
+                  p.likes = likes;
+                  saveAll();
+                  cloudSet(p._col || COL.POSTS, p.id, { likes });
+                  renderAll();
+                }
+                const hb = $("rhb_" + pid);
+                if (hb) { hb.classList.add("pop"); setTimeout(() => hb.classList.remove("pop"), 420); }
+              }
+            } else {
+              reelLastTap = now; reelLastId = pid;
+              clearTimeout(reelTapTimer);
+              reelTapTimer = setTimeout(() => toggleReelPlayPause(pid), 260);
+            }
+          }
+          return;
+        }
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
         if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
         if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-story-vis")) { S.storyVis = el.getAttribute("data-story-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-thread-vis")) { S.threadVis = el.getAttribute("data-thread-vis"); syncAudiencePickers(); return; }
-        if (el.hasAttribute("data-video-filter")) { S.videoFilter = el.getAttribute("data-video-filter"); renderVideos(); return; }
+        if (el.hasAttribute("data-video-filter")) {
+          S.videoFilter = el.getAttribute("data-video-filter");
+          S.reelsRenderKey = "";
+          renderVideos(true);
+          const feed = $("videosList");
+          if (feed) feed.scrollTop = 0;
+          return;
+        }
+        if (el.hasAttribute("data-open-vc")) { openVideoCommentsModal(el.getAttribute("data-open-vc")); return; }
+        if (el.hasAttribute("data-reel-toggle-mute")) {
+          S.reelsMuted = !S.reelsMuted;
+          updateAllReelMuteUI();
+          return;
+        }
         if (el.hasAttribute("data-note-vis")) { S.noteVis = el.getAttribute("data-note-vis"); renderNoteComposerUI(); return; }
         if (el.hasAttribute("data-note-emoji")) { S.noteEmoji = el.getAttribute("data-note-emoji"); renderNoteComposerUI(); return; }
         if (el.hasAttribute("data-view-note")) { openViewNoteModal(el.getAttribute("data-view-note")); return; }
