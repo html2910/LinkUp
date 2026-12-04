@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d14" />
+  <meta name="theme-color" content="#0f131f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="LinkUp" />
   <link rel="manifest" href="/LinkUp/manifest.json?v=3" />
   <link rel="apple-touch-icon" href="/LinkUp/icon-512.png?v=3" />
@@ -64,7 +64,7 @@
         radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.11), transparent 36%);
       color: var(--txt);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Noto Sans TC", sans-serif;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -98,11 +98,10 @@
       position: sticky;
       top: 0;
       z-index: 35;
-      padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-      background: var(--bg-elev);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      background: #0f131f;
       border-bottom: 1px solid var(--bdr);
+      isolation: isolate;
     }
 
     /* Floating Bottom Navigation Dock */
@@ -337,14 +336,16 @@
       -webkit-backdrop-filter: blur(26px) saturate(190%);
       border: 1px solid rgba(96, 165, 250, 0.32);
       box-shadow: 0 20px 44px -8px rgba(0, 0, 0, 0.72);
-      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s, visibility 0.25s;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       cursor: pointer;
     }
     .notif-banner.show {
       transform: translate(-50%, 0);
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
     }
 
@@ -675,7 +676,7 @@
       left: 0;
       right: 0;
       z-index: 20;
-      padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 12px;
       background: linear-gradient(180deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 72%, transparent 100%);
       pointer-events: none;
     }
@@ -1468,7 +1469,7 @@
 
     <!-- FULL-SCREEN CHAT ROOM (1-ON-1 & GROUP) -->
     <div id="chatScreen" class="chat-screen">
-      <div class="flex items-center gap-2.5 px-3.5 pb-3 border-b border-white/10 bg-[#0f131f]/95 backdrop-blur-xl shrink-0" style="padding-top:max(12px,env(safe-area-inset-top));">
+      <div class="flex items-center gap-2.5 px-3.5 pb-3 border-b border-white/10 bg-[#0f131f] shrink-0" style="padding-top:calc(env(safe-area-inset-top, 0px) + 12px);">
         <button type="button" id="btnCloseChat" class="lu-btn lu-btn-glass lu-btn-sm !px-3">←</button>
         <div id="chatPeerHeader" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
           <div id="chatPeerAv"></div>
@@ -3243,7 +3244,7 @@
       });
     }
 
-    /* Stream raw original File slices (330,000 bytes -> exact 440,000 base64 chars, 0% re-encoding) directly to Firestore */
+    /* Stream raw original File slices (540,000 bytes -> exact 720,000 base64 chars, 0% re-encoding) directly to Firestore */
     async function saveVideoFileToCloud(parentId, file, mime, onProgress) {
       if (!file) return { inline: "", chunkIds: [] };
       const finalMime = mime || inferVideoMime(file);
@@ -3253,7 +3254,7 @@
         return { inline: `data:${finalMime};base64,${b64}`, chunkIds: [] };
       }
 
-      const RAW_SLICE_BYTES = 330000; // Exact multiple of 3 -> 440,000 base64 chars per Firestore doc
+      const RAW_SLICE_BYTES = 540000; // Exact multiple of 3 -> 720,000 base64 chars per Firestore doc (supports up to 50MB cleanly)
       const totalSlices = Math.ceil(file.size / RAW_SLICE_BYTES);
       const chunkIds = [];
       for (let idx = 0; idx < totalSlices; idx++) chunkIds.push(`vc_${parentId}_${idx}`);
@@ -3261,6 +3262,17 @@
       if (S.cloud.ready && S.cloud.db) {
         const BATCH = 4;
         let done = 0;
+        const writeWithRetry = async (cid, docObj) => {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              await S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).set(docObj);
+              return;
+            } catch (err) {
+              if (attempt === 2) throw err;
+              await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+            }
+          }
+        };
         for (let b = 0; b < totalSlices; b += BATCH) {
           const tasks = [];
           for (let j = b; j < Math.min(totalSlices, b + BATCH); j++) {
@@ -3270,7 +3282,7 @@
             tasks.push((async () => {
               const b64 = await readBlobSliceAsBase64(file.slice(start, end));
               const payload = j === 0 ? `data:${finalMime};base64,${b64}` : b64;
-              await S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).set({ parentId, idx: j, data: payload });
+              await writeWithRetry(cid, { parentId, idx: j, data: payload });
             })());
           }
           await Promise.all(tasks);
@@ -3304,7 +3316,7 @@
       return base64ToBlobChunked(b64, mime);
     }
 
-    async function loadVideoSrcForPost(p) {
+    async function loadVideoSrcForPost(p, onProgress) {
       if (!p) return "";
       if (S.videoBlobCache[p.id]) return S.videoBlobCache[p.id];
       if (p.videoData) {
@@ -3320,41 +3332,64 @@
       }
       if (Array.isArray(p.videoChunks) && p.videoChunks.length && S.cloud.ready && S.cloud.db) {
         try {
-          const parts = new Array(p.videoChunks.length);
-          const BATCH = 6;
-          for (let b = 0; b < p.videoChunks.length; b += BATCH) {
+          const total = p.videoChunks.length;
+          const decodedArrays = new Array(total);
+          let fallbackParts = null;
+          let mime = p.videoMime || "video/mp4";
+          let alignedMode = true;
+          const BATCH = 8;
+
+          const decodeSlice = (b64) => {
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+            return arr;
+          };
+
+          for (let b = 0; b < total; b += BATCH) {
             const slice = p.videoChunks.slice(b, b + BATCH);
             const snaps = await Promise.all(
               slice.map((cid) => S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).get())
             );
-            snaps.forEach((d, idx) => {
-              parts[b + idx] = (d.exists && d.data() && d.data().data) ? d.data().data : "";
-            });
+            for (let idx = 0; idx < snaps.length; idx++) {
+              const globalIdx = b + idx;
+              const d = snaps[idx];
+              let str = (d.exists && d.data() && d.data().data) ? d.data().data : "";
+              if (!str) return "";
+              if (globalIdx === 0 && str.startsWith("data:")) {
+                const comma = str.indexOf(",");
+                const hdr = comma >= 0 ? str.slice(0, comma) : "";
+                const mm = hdr.match(/data:([^;]+);/i);
+                if (mm && mm[1]) mime = mm[1];
+                str = comma >= 0 ? str.slice(comma + 1) : str;
+              }
+              const isLast = globalIdx === total - 1;
+              if (alignedMode && !isLast && (str.length % 4 !== 0 || str.includes("="))) {
+                /* Legacy unaligned chunks fallback */
+                alignedMode = false;
+                fallbackParts = new Array(total);
+                for (let prev = 0; prev < globalIdx; prev++) {
+                  const u8 = decodedArrays[prev];
+                  let bin = "";
+                  for (let k = 0; k < u8.length; k++) bin += String.fromCharCode(u8[k]);
+                  fallbackParts[prev] = btoa(bin);
+                  decodedArrays[prev] = null;
+                }
+              }
+              if (alignedMode) {
+                decodedArrays[globalIdx] = decodeSlice(str);
+              } else {
+                fallbackParts[globalIdx] = str;
+              }
+            }
+            if (typeof onProgress === "function") {
+              onProgress(Math.round((Math.min(total, b + BATCH) / total) * 100));
+            }
           }
-          if (parts.some((x) => !x)) return "";
-          /* Parse header from first chunk and decode without creating giant duplicate strings */
-          let mime = p.videoMime || "video/mp4";
-          if (parts[0].startsWith("data:")) {
-            const comma = parts[0].indexOf(",");
-            const hdr = comma >= 0 ? parts[0].slice(0, comma) : "";
-            const mm = hdr.match(/data:([^;]+);/i);
-            if (mm && mm[1]) mime = mm[1];
-            parts[0] = comma >= 0 ? parts[0].slice(comma + 1) : parts[0];
-          }
-          /* If every non-last part is a clean multiple of 4, decode chunk-by-chunk (ultra-low RAM!) */
-          const allAligned = parts.slice(0, -1).every((s) => s.length % 4 === 0 && !s.includes("="));
-          let blob;
-          if (allAligned) {
-            const arrays = parts.map((chunkB64) => {
-              const bin = atob(chunkB64);
-              const arr = new Uint8Array(bin.length);
-              for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
-              return arr;
-            });
-            blob = new Blob(arrays, { type: mime });
-          } else {
-            blob = base64ToBlobChunked(parts.join(""), mime);
-          }
+
+          const blob = alignedMode
+            ? new Blob(decodedArrays, { type: mime })
+            : base64ToBlobChunked(fallbackParts.join(""), mime);
           const url = URL.createObjectURL(blob);
           S.videoBlobCache[p.id] = url;
           return url;
@@ -4958,10 +4993,13 @@
       vid.pause();
       vid.removeAttribute("src");
       vid.poster = p.thumb || "";
+      $("vpLoading").textContent = "⏳ 正在載入原畫短片... 0%";
       $("vpLoading").classList.remove("hidden");
       $("modalVideoPlayer").classList.add("open");
 
-      const src = await loadVideoSrcForPost(p);
+      const src = await loadVideoSrcForPost(p, (pct) => {
+        if ($("vpLoading")) $("vpLoading").textContent = `⏳ 正在載入原畫短片... ${pct}%`;
+      });
       $("vpLoading").classList.add("hidden");
       if (!src) { toast("短片載入失敗或已移除"); return; }
       vid.src = src;
@@ -6603,8 +6641,10 @@
       if (!p) return;
 
       if (!vid.getAttribute("data-loaded")) {
-        if (loadPill) loadPill.classList.remove("hidden");
-        const src = await loadVideoSrcForPost(p);
+        if (loadPill) { loadPill.textContent = "⏳ 載入原畫短片... 0%"; loadPill.classList.remove("hidden"); }
+        const src = await loadVideoSrcForPost(p, (pct) => {
+          if (loadPill) loadPill.textContent = `⏳ 載入原畫短片... ${pct}%`;
+        });
         if (loadPill) loadPill.classList.add("hidden");
         if (!src || S.reelsActiveId !== pid || S.tab !== 1) return;
         vid.src = src;
