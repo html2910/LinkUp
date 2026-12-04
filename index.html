@@ -1017,6 +1017,186 @@
       font-weight: 800;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
     }
+
+    /* 1-on-1 Voice & Video Call Overlay */
+    @keyframes callPulseRing {
+      0% { transform: scale(0.95); opacity: 0.72; }
+      70% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    .call-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 105;
+      max-width: 520px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% 24%, #1a2748 0%, #0b0f1d 58%, #05070d 100%);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .call-screen.open { display: flex; }
+    .call-remote-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #05070d;
+      z-index: 1;
+    }
+    .call-local-pip {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 64px);
+      right: 14px;
+      width: 106px;
+      height: 156px;
+      border-radius: 18px;
+      object-fit: cover;
+      background: #0f172a;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      z-index: 14;
+      transform: scaleX(-1);
+    }
+    .call-local-pip.rear-cam { transform: none; }
+    .call-top-bar {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      background: linear-gradient(180deg, rgba(5, 7, 13, 0.72) 0%, transparent 100%);
+    }
+    .call-voice-stage {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .call-avatar-halo {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .call-pulse-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 2px solid rgba(59, 130, 246, 0.55);
+      animation: callPulseRing 2s infinite cubic-bezier(0.22, 0.61, 0.36, 1);
+      pointer-events: none;
+    }
+    .call-pulse-ring.r2 {
+      animation-delay: 0.9s;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .call-controls-wrap {
+      position: relative;
+      z-index: 16;
+      padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 26px);
+      background: linear-gradient(0deg, rgba(5, 7, 13, 0.9) 0%, rgba(5, 7, 13, 0.45) 70%, transparent 100%);
+    }
+    .call-ctrl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .call-ctrl-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 23px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background 0.18s ease;
+    }
+    .call-ctrl-btn:active .call-ctrl-circle { transform: scale(0.92); }
+    .call-ctrl-btn.active .call-ctrl-circle {
+      background: #fff;
+      color: #0f172a;
+      border-color: #fff;
+    }
+    .call-ctrl-circle.hangup {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #f43f5e, #dc2626);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 28px rgba(220, 38, 38, 0.55);
+    }
+    .call-ctrl-circle.accept {
+      width: 66px;
+      height: 66px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.55);
+    }
+    .call-mini-pill {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 112;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 28px rgba(5, 150, 105, 0.55);
+      cursor: pointer;
+    }
+    .call-mini-pill.hidden { display: none !important; }
+    .call-log-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 190px;
+      padding: 2px 0;
+    }
+    .call-log-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .call-log-icon.missed {
+      background: rgba(244, 63, 94, 0.24);
+      color: #fda4af;
+    }
   </style>
 </head>
 <body>
@@ -1478,7 +1658,11 @@
             <div id="chatPeerSub" class="text-[11.5px] text-slate-400 truncate"></div>
           </div>
         </div>
-        <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="群組資訊與管理">⚙️</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnChatVoiceCall" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="語音通話" aria-label="語音通話">📞</button>
+          <button type="button" id="btnChatVideoCall" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="視訊通話" aria-label="視訊通話">📹</button>
+          <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="群組資訊與管理">⚙️</button>
+        </div>
       </div>
 
       <div class="chat-stage">
@@ -1994,6 +2178,71 @@
         <div id="adminReportsList" class="space-y-3 max-h-[64dvh] overflow-y-auto pr-0.5"></div>
       </div>
     </div>
+
+    <!-- MINIMIZED ONGOING CALL FLOATING PILL -->
+    <button type="button" id="callMiniPill" class="call-mini-pill hidden">
+      <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+      <span id="callMiniText">📞 通話中 00:00 · 點擊返回</span>
+    </button>
+
+    <!-- FULL-SCREEN 1-ON-1 VOICE & VIDEO CALL OVERLAY -->
+    <div id="callScreen" class="call-screen">
+      <video id="callRemoteVideo" class="call-remote-video hidden" autoplay playsinline webkit-playsinline></video>
+      <audio id="callRemoteAudio" autoplay playsinline></audio>
+      <video id="callLocalVideo" class="call-local-pip hidden" autoplay muted playsinline webkit-playsinline></video>
+
+      <div class="call-top-bar">
+        <button type="button" id="btnCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-3" title="縮小通話畫面">↓ 縮小</button>
+        <div id="callTopBadge" class="px-3 py-1 rounded-full bg-black/50 border border-white/15 text-[11px] font-extrabold text-slate-200">🔒 點對點通話</div>
+        <div id="callTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[44px] text-right"></div>
+      </div>
+
+      <div id="callVoiceStage" class="call-voice-stage">
+        <div class="call-avatar-halo">
+          <span id="callRing1" class="call-pulse-ring"></span>
+          <span id="callRing2" class="call-pulse-ring r2"></span>
+          <div id="callPeerAv"></div>
+        </div>
+        <h2 id="callPeerName" class="text-2xl font-extrabold text-white m-0 drop-shadow"></h2>
+        <div id="callPeerHandle" class="text-xs font-bold text-blue-300 mt-1"></div>
+        <div id="callStatusText" class="mt-3 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-slate-100">正在連線...</div>
+        <button type="button" id="btnCallUnblockAudio" class="hidden mt-3 lu-btn lu-btn-primary lu-btn-sm">🔊 點擊開啟通話聲音</button>
+      </div>
+
+      <div class="call-controls-wrap">
+        <!-- Incoming Call Controls -->
+        <div id="callIncomingBar" class="hidden flex items-center justify-around max-w-[300px] mx-auto">
+          <button type="button" id="btnCallDecline" class="call-ctrl-btn">
+            <span class="call-ctrl-circle hangup">✕</span>
+            <span>拒絕</span>
+          </button>
+          <button type="button" id="btnCallAccept" class="call-ctrl-btn">
+            <span id="callAcceptIcon" class="call-ctrl-circle accept">📞</span>
+            <span>接聽</span>
+          </button>
+        </div>
+
+        <!-- Outgoing / Connected Call Controls -->
+        <div id="callActiveBar" class="flex items-center justify-center gap-5">
+          <button type="button" id="btnCallMute" class="call-ctrl-btn">
+            <span id="callMuteIcon" class="call-ctrl-circle">🎙️</span>
+            <span id="callMuteLbl">靜音</span>
+          </button>
+          <button type="button" id="btnCallCam" class="call-ctrl-btn hidden">
+            <span id="callCamIcon" class="call-ctrl-circle">📹</span>
+            <span id="callCamLbl">鏡頭開</span>
+          </button>
+          <button type="button" id="btnCallFlip" class="call-ctrl-btn hidden">
+            <span class="call-ctrl-circle">🔄</span>
+            <span>翻轉</span>
+          </button>
+          <button type="button" id="btnCallHangup" class="call-ctrl-btn">
+            <span class="call-ctrl-circle hangup">📵</span>
+            <span>掛斷</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -2032,7 +2281,8 @@
       GROUP_MSGS: "linkup_group_messages",
       NOTES: "linkup_notes",
       MEDIA_CHUNKS: "linkup_media_chunks",
-      REPORTS: "linkup_reports"
+      REPORTS: "linkup_reports",
+      CALLS: "linkup_calls"
     };
     const SAFETY_ADMIN_ID = "waiyinnn";
     const REPORT_REASONS = ["暴力／血腥內容", "色情／不雅內容", "騷擾／霸凌", "詐騙／垃圾訊息", "其他違規內容"];
@@ -2225,6 +2475,32 @@
       pendingAddParam: "",
       pendingChatParam: "",
       pendingGroupParam: "",
+      pendingCallParam: "",
+      calls: {},
+      call: {
+        id: null,
+        role: "",        // "caller" | "callee"
+        peerId: null,
+        kind: "voice",   // "voice" | "video"
+        phase: "idle",   // "idle" | "outgoing" | "incoming" | "connecting" | "active"
+        pc: null,
+        localStream: null,
+        remoteStream: null,
+        muted: false,
+        camOff: false,
+        facing: "user",
+        minimized: false,
+        connectedAt: 0,
+        timer: null,
+        ringTimer: null,
+        timeoutTimer: null,
+        docReady: false,
+        localIceQueue: [],
+        remoteIceQueue: [],
+        addedRemoteIce: new Set(),
+        handledIds: new Set(),
+        loggedIds: new Set()
+      },
       friendSearchState: { executed: false, query: "", loading: false, matchId: null, isSelf: false },
       regDraft: { grad: GRADS[0], avatar: "" },
       epDraft: { grad: GRADS[0], emoji: "", avatar: "" },
@@ -2540,6 +2816,15 @@
     function msgPreviewText(m) {
       if (!m) return "";
       if (m.deleted) return "🚫 訊息已收回";
+      if (m.callLog) {
+        const icon = m.callLog.kind === "video" ? "📹" : "📞";
+        const label = m.callLog.kind === "video" ? "視訊通話" : "語音通話";
+        if (m.callLog.status === "ended" && m.callLog.dur > 0) return `${icon} ${label} (${fmtDur(m.callLog.dur)})`;
+        if (m.callLog.status === "missed") return `${icon} 未接${label}`;
+        if (m.callLog.status === "declined") return `${icon} 已婉拒${label}`;
+        if (m.callLog.status === "canceled") return `${icon} 已取消${label}`;
+        return `${icon} ${label}`;
+      }
       if (m.text) return m.text;
       if (m.voice && m.voice.data) return `🎤 語音訊息 (${fmtDur(m.voice.dur)})`;
       if (m.viewOnce) return "🔒 ① [一次性圖片]";
@@ -3690,6 +3975,792 @@
     }
 
     /* =====================================================================
+       6C. 1-ON-1 WEBRTC VOICE & VIDEO CALL ENGINE (FIRESTORE SIGNALING + PUSH)
+       ===================================================================== */
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" },
+        { urls: "stun:stun3.l.google.com:19302" },
+        { urls: "stun:stun4.l.google.com:19302" }
+      ]
+    };
+
+    function playCallToneBurst(mode) {
+      if (!S.notifPrefs.sound) return;
+      try {
+        unlockAudio();
+        const ctx = S.audioCtx;
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = mode === "incoming" ? [659.25, 783.99, 987.77] : [440, 480];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          const start = now + (mode === "incoming" ? i * 0.14 : 0);
+          const dur = mode === "incoming" ? 0.18 : 0.42;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(mode === "incoming" ? 0.12 : 0.045, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.03);
+        });
+      } catch (e) {}
+    }
+
+    function startCallTone(mode) {
+      stopCallTone();
+      playCallToneBurst(mode);
+      if (mode === "incoming") vibrateAlert();
+      S.call.ringTimer = setInterval(() => {
+        if (S.call.phase !== "incoming" && S.call.phase !== "outgoing") {
+          stopCallTone();
+          return;
+        }
+        playCallToneBurst(mode);
+        if (mode === "incoming") vibrateAlert();
+      }, mode === "incoming" ? 1850 : 2700);
+    }
+
+    function stopCallTone() {
+      clearInterval(S.call.ringTimer);
+      S.call.ringTimer = null;
+    }
+
+    function fmtCallClock(sec) {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function updateCallUI() {
+      const c = S.call;
+      const scr = $("callScreen");
+      const mini = $("callMiniPill");
+      if (!scr) return;
+
+      if (c.phase === "idle" || !c.id) {
+        scr.classList.remove("open");
+        if (mini) mini.classList.add("hidden");
+        return;
+      }
+
+      const peer = getUser(c.peerId);
+      const isVideo = c.kind === "video";
+      const isIncoming = c.phase === "incoming";
+      const isActive = c.phase === "active";
+
+      if (c.minimized && !isIncoming) {
+        scr.classList.remove("open");
+        if (mini) {
+          const clk = c.connectedAt ? fmtCallClock((Date.now() - c.connectedAt) / 1000) : "連線中";
+          $("callMiniText").textContent = `${isVideo ? "📹" : "📞"} ${peer.name} · ${clk} · 點擊返回`;
+          mini.classList.remove("hidden");
+        }
+      } else {
+        scr.classList.add("open");
+        if (mini) mini.classList.add("hidden");
+      }
+
+      $("callPeerAv").innerHTML = avHtml(peer, 108);
+      $("callPeerName").textContent = peer.name;
+      $("callPeerHandle").textContent = peer.handle;
+      $("callTopBadge").textContent = isVideo ? "📹 1 對 1 視訊通話" : "📞 1 對 1 語音通話";
+
+      const showRings = c.phase === "incoming" || c.phase === "outgoing";
+      if ($("callRing1")) $("callRing1").classList.toggle("hidden", !showRings);
+      if ($("callRing2")) $("callRing2").classList.toggle("hidden", !showRings);
+
+      const hasRemoteVid = isVideo && isActive && c.remoteStream && c.remoteStream.getVideoTracks().length > 0;
+      $("callRemoteVideo").classList.toggle("hidden", !hasRemoteVid);
+      $("callVoiceStage").classList.toggle("hidden", hasRemoteVid);
+
+      const showLocalPip = isVideo && !!c.localStream && !c.camOff && !isIncoming;
+      const localVidEl = $("callLocalVideo");
+      localVidEl.classList.toggle("hidden", !showLocalPip);
+      localVidEl.classList.toggle("rear-cam", c.facing === "environment");
+
+      $("callIncomingBar").classList.toggle("hidden", !isIncoming);
+      $("callActiveBar").classList.toggle("hidden", isIncoming);
+      $("btnCallMinimize").classList.toggle("hidden", isIncoming);
+
+      if ($("callAcceptIcon")) $("callAcceptIcon").textContent = isVideo ? "📹" : "📞";
+
+      const muteBtn = $("btnCallMute");
+      if (muteBtn) {
+        muteBtn.classList.toggle("active", !!c.muted);
+        $("callMuteIcon").textContent = c.muted ? "🔇" : "🎙️";
+        $("callMuteLbl").textContent = c.muted ? "已靜音" : "靜音";
+      }
+
+      const camBtn = $("btnCallCam");
+      const flipBtn = $("btnCallFlip");
+      if (camBtn) {
+        camBtn.classList.toggle("hidden", !isVideo);
+        camBtn.classList.toggle("active", !!c.camOff);
+        $("callCamIcon").textContent = c.camOff ? "🚫" : "📹";
+        $("callCamLbl").textContent = c.camOff ? "鏡頭關" : "鏡頭開";
+      }
+      if (flipBtn) flipBtn.classList.toggle("hidden", !isVideo || !!c.camOff);
+
+      if (c.phase === "incoming") {
+        $("callStatusText").textContent = isVideo ? "📹 視訊來電中..." : "📞 語音來電中...";
+        $("callTopTimer").textContent = "";
+      } else if (c.phase === "outgoing") {
+        $("callStatusText").textContent = "正在等待對方接聽...";
+        $("callTopTimer").textContent = "";
+      } else if (c.phase === "connecting") {
+        $("callStatusText").textContent = "正在建立加密連線...";
+        $("callTopTimer").textContent = "";
+      } else if (c.phase === "active") {
+        const clk = c.connectedAt ? fmtCallClock((Date.now() - c.connectedAt) / 1000) : "00:00";
+        $("callStatusText").textContent = `通話中 · ${clk}`;
+        $("callTopTimer").textContent = clk;
+      }
+    }
+
+    function startCallClock() {
+      clearInterval(S.call.timer);
+      if (!S.call.connectedAt) S.call.connectedAt = Date.now();
+      S.call.timer = setInterval(() => {
+        if (S.call.phase !== "active") {
+          clearInterval(S.call.timer);
+          S.call.timer = null;
+          return;
+        }
+        const clk = fmtCallClock((Date.now() - S.call.connectedAt) / 1000);
+        if ($("callStatusText")) $("callStatusText").textContent = `通話中 · ${clk}`;
+        if ($("callTopTimer")) $("callTopTimer").textContent = clk;
+        if (S.call.minimized && $("callMiniText")) {
+          const peer = getUser(S.call.peerId);
+          $("callMiniText").textContent = `${S.call.kind === "video" ? "📹" : "📞"} ${peer.name} · ${clk} · 點擊返回`;
+        }
+      }, 1000);
+    }
+
+    function recordCallLogMessage({ callId, fromId, toId, kind, status, dur }) {
+      if (!callId || !fromId || !toId) return;
+      const from = canonicalId(fromId);
+      const to = canonicalId(toId);
+      if (!from || !to) return;
+      if (S.call.loggedIds.has(callId)) return;
+      S.call.loggedIds.add(callId);
+
+      const cid = cidOf(from, to);
+      const mid = `callmsg_${callId}`;
+      const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
+      S.hlc[cid] = ts;
+      const seq = ++S.seq;
+      const msgObj = {
+        id: mid,
+        chatId: cid,
+        _canonChatId: cid,
+        from,
+        to,
+        text: "",
+        img: "",
+        voice: null,
+        callLog: {
+          callId,
+          kind: kind === "video" ? "video" : "voice",
+          status: status || "ended",
+          dur: Math.max(0, Math.round(Number(dur || 0)))
+        },
+        deleted: false,
+        read: status === "ended",
+        ts,
+        seq
+      };
+      S.seenMsgIds.add(mid);
+      mergeMsgs(cid, [msgObj]);
+      saveAll();
+      cloudSet(COL.MSGS, mid, msgObj);
+      if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
+      else renderChats();
+    }
+
+    function pushLocalIceCandidate(callId, role, candObj) {
+      if (!callId || !candObj || !S.cloud.ready || !S.cloud.db) return;
+      const str = JSON.stringify(candObj);
+      if (!S.call.docReady) {
+        S.call.localIceQueue.push(str);
+        return;
+      }
+      const field = role === "caller" ? "callerIce" : "calleeIce";
+      try {
+        S.cloud.db.collection(COL.CALLS).doc(callId).set({
+          [field]: firebase.firestore.FieldValue.arrayUnion(str)
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function flushLocalIceQueue(callId, role) {
+      if (!S.call.localIceQueue.length || !S.cloud.ready || !S.cloud.db) return;
+      const items = S.call.localIceQueue.splice(0);
+      const field = role === "caller" ? "callerIce" : "calleeIce";
+      try {
+        S.cloud.db.collection(COL.CALLS).doc(callId).set({
+          [field]: firebase.firestore.FieldValue.arrayUnion.apply(firebase.firestore.FieldValue, items)
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    async function flushRemoteIceQueue() {
+      const pc = S.call.pc;
+      if (!pc || !pc.remoteDescription) return;
+      while (S.call.remoteIceQueue.length) {
+        const raw = S.call.remoteIceQueue.shift();
+        try {
+          const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+          if (parsed && parsed.candidate) {
+            await pc.addIceCandidate(new RTCIceCandidate(parsed));
+          }
+        } catch (e) {}
+      }
+    }
+
+    function enqueueRemoteIceList(list) {
+      if (!Array.isArray(list)) return;
+      list.forEach((raw) => {
+        if (!raw) return;
+        const key = typeof raw === "string" ? raw : JSON.stringify(raw);
+        if (S.call.addedRemoteIce.has(key)) return;
+        S.call.addedRemoteIce.add(key);
+        S.call.remoteIceQueue.push(key);
+      });
+      flushRemoteIceQueue();
+    }
+
+    function attachRemoteMedia(stream) {
+      if (!stream) return;
+      S.call.remoteStream = stream;
+      const isVideo = S.call.kind === "video";
+      const vidEl = $("callRemoteVideo");
+      const audEl = $("callRemoteAudio");
+      const unblockBtn = $("btnCallUnblockAudio");
+      if (unblockBtn) unblockBtn.classList.add("hidden");
+
+      const tryPlay = (el) => {
+        if (!el) return;
+        const p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => { if (unblockBtn) unblockBtn.classList.remove("hidden"); });
+        }
+      };
+
+      if (isVideo) {
+        if (audEl) { try { audEl.pause(); audEl.srcObject = null; } catch (e) {} }
+        if (vidEl) {
+          vidEl.srcObject = stream;
+          vidEl.muted = false;
+          tryPlay(vidEl);
+        }
+      } else {
+        if (vidEl) { try { vidEl.pause(); vidEl.srcObject = null; } catch (e) {} }
+        if (audEl) {
+          audEl.srcObject = stream;
+          audEl.muted = false;
+          tryPlay(audEl);
+        }
+      }
+      updateCallUI();
+    }
+
+    function createCallPeerConnection(callId, role) {
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      S.call.pc = pc;
+      const remoteStream = new MediaStream();
+      S.call.remoteStream = remoteStream;
+
+      if (S.call.localStream) {
+        S.call.localStream.getTracks().forEach((tr) => pc.addTrack(tr, S.call.localStream));
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && S.call.id === callId) {
+          pushLocalIceCandidate(callId, role, ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate);
+        }
+      };
+
+      pc.ontrack = (ev) => {
+        if (S.call.id !== callId) return;
+        if (ev.streams && ev.streams[0]) {
+          attachRemoteMedia(ev.streams[0]);
+        } else if (ev.track) {
+          remoteStream.addTrack(ev.track);
+          attachRemoteMedia(remoteStream);
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (S.call.id !== callId) return;
+        const st = pc.connectionState;
+        if (st === "connected") {
+          stopCallTone();
+          clearTimeout(S.call.timeoutTimer);
+          S.call.phase = "active";
+          if (!S.call.connectedAt) S.call.connectedAt = Date.now();
+          startCallClock();
+          updateCallUI();
+        } else if (st === "failed") {
+          toast("網絡防火牆限制導致通話連線失敗，請切換 Wi-Fi 或流動網絡重試");
+          hangupCurrentCall("ended");
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (S.call.id !== callId) return;
+        const ist = pc.iceConnectionState;
+        if (ist === "connected" || ist === "completed") {
+          stopCallTone();
+          clearTimeout(S.call.timeoutTimer);
+          if (S.call.phase !== "active") {
+            S.call.phase = "active";
+            if (!S.call.connectedAt) S.call.connectedAt = Date.now();
+            startCallClock();
+            updateCallUI();
+          }
+        }
+      };
+
+      return pc;
+    }
+
+    function cleanupCallResources(keepHandledId) {
+      stopCallTone();
+      clearInterval(S.call.timer);
+      clearTimeout(S.call.timeoutTimer);
+      S.call.timer = null;
+      S.call.timeoutTimer = null;
+
+      if (S.call.pc) {
+        try { S.call.pc.onicecandidate = null; S.call.pc.ontrack = null; S.call.pc.onconnectionstatechange = null; S.call.pc.oniceconnectionstatechange = null; S.call.pc.close(); } catch (e) {}
+        S.call.pc = null;
+      }
+      if (S.call.localStream) {
+        try { S.call.localStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        S.call.localStream = null;
+      }
+      S.call.remoteStream = null;
+
+      ["callRemoteVideo", "callLocalVideo", "callRemoteAudio"].forEach((id) => {
+        const el = $(id);
+        if (el) { try { el.pause(); el.srcObject = null; } catch (e) {} }
+      });
+      if ($("btnCallUnblockAudio")) $("btnCallUnblockAudio").classList.add("hidden");
+
+      if (keepHandledId) S.call.handledIds.add(keepHandledId);
+      S.call.id = null;
+      S.call.role = "";
+      S.call.peerId = null;
+      S.call.kind = "voice";
+      S.call.phase = "idle";
+      S.call.muted = false;
+      S.call.camOff = false;
+      S.call.facing = "user";
+      S.call.minimized = false;
+      S.call.connectedAt = 0;
+      S.call.docReady = false;
+      S.call.localIceQueue = [];
+      S.call.remoteIceQueue = [];
+      S.call.addedRemoteIce = new Set();
+
+      updateCallUI();
+    }
+
+    async function requestCallMedia(kind, facingMode) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof RTCPeerConnection === "undefined") {
+        throw new Error("此瀏覽器不支援即時通話，請在 Safari 或主畫面 App 中開啟");
+      }
+      const constraints = {
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: kind === "video" ? { facingMode: facingMode || "user", width: { ideal: 720 }, height: { ideal: 1280 } } : false
+      };
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        if (kind === "video") {
+          throw new Error("無法存取鏡頭或麥克風，請允許 LinkUp 使用相關權限");
+        }
+        throw new Error("無法存取麥克風，請允許 LinkUp 使用麥克風權限");
+      }
+    }
+
+    async function startCall(peerRef, kind) {
+      if (!S.me || !peerRef) return;
+      const peerId = canonicalId(peerRef);
+      if (!peerId || peerId === S.me.id) return;
+      if (!S.cloud.ready || !S.cloud.db) {
+        toast("雲端尚未連線，暫時無法撥打通話");
+        return;
+      }
+      if (S.call.phase !== "idle") {
+        toast("你目前正在通話中");
+        return;
+      }
+
+      const callKind = kind === "video" ? "video" : "voice";
+      pauseAllReels();
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      unlockAudio();
+
+      let stream;
+      try {
+        stream = await requestCallMedia(callKind, "user");
+      } catch (err) {
+        toast(err && err.message ? err.message : "無法啟動通話裝置");
+        return;
+      }
+
+      const now = Date.now();
+      const callId = `call_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      S.call.handledIds.add(callId);
+      S.call.id = callId;
+      S.call.role = "caller";
+      S.call.peerId = peerId;
+      S.call.kind = callKind;
+      S.call.phase = "outgoing";
+      S.call.localStream = stream;
+      S.call.muted = false;
+      S.call.camOff = false;
+      S.call.facing = "user";
+      S.call.minimized = false;
+      S.call.connectedAt = 0;
+      S.call.docReady = false;
+      S.call.localIceQueue = [];
+      S.call.remoteIceQueue = [];
+      S.call.addedRemoteIce = new Set();
+
+      if (callKind === "video") {
+        const lv = $("callLocalVideo");
+        if (lv) { lv.srcObject = stream; lv.play().catch(() => {}); }
+      }
+      updateCallUI();
+      startCallTone("outgoing");
+
+      try {
+        const pc = createCallPeerConnection(callId, "caller");
+        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: callKind === "video" });
+        await pc.setLocalDescription(offer);
+
+        const callDoc = {
+          id: callId,
+          from: S.me.id,
+          to: peerId,
+          kind: callKind,
+          status: "ringing",
+          offer: { type: offer.type, sdp: offer.sdp },
+          answer: null,
+          callerIce: [],
+          calleeIce: [],
+          createdAt: now,
+          connectedAt: 0,
+          endedAt: 0,
+          endedBy: ""
+        };
+        S.calls[callId] = callDoc;
+        await S.cloud.db.collection(COL.CALLS).doc(callId).set(callDoc);
+        S.call.docReady = true;
+        flushLocalIceQueue(callId, "caller");
+
+        /* Send Lock-Screen Push Notification to Callee */
+        sendLockScreenPush({
+          to: peerId,
+          title: callKind === "video" ? "📹 LinkUp 視訊來電" : "📞 LinkUp 語音來電",
+          body: `${S.me.name || ("@" + S.me.id)} 正在致電給你，點擊接聽`,
+          url: APP_PUBLIC_URL + "?call=" + encodeURIComponent(callId)
+        });
+
+        /* Auto-timeout after 45 seconds if unanswered */
+        S.call.timeoutTimer = setTimeout(() => {
+          if (S.call.id === callId && S.call.phase === "outgoing") {
+            toast("對方未接聽");
+            hangupCurrentCall("missed");
+          }
+        }, 45000);
+      } catch (err) {
+        cleanupCallResources(callId);
+        toast("建立通話連線失敗，請稍後重試");
+      }
+    }
+
+    function presentIncomingCall(callDoc) {
+      if (!S.me || !callDoc || !callDoc.id) return;
+      if (S.call.handledIds.has(callDoc.id)) return;
+      if (S.call.phase !== "idle") {
+        /* Already busy on another call -> politely decline */
+        if (S.call.id !== callDoc.id) {
+          S.call.handledIds.add(callDoc.id);
+          cloudSet(COL.CALLS, callDoc.id, { status: "declined", endedAt: Date.now(), endedBy: S.me.id });
+        }
+        return;
+      }
+
+      pauseAllReels();
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+
+      S.call.id = callDoc.id;
+      S.call.role = "callee";
+      S.call.peerId = canonicalId(callDoc.from);
+      S.call.kind = callDoc.kind === "video" ? "video" : "voice";
+      S.call.phase = "incoming";
+      S.call.muted = false;
+      S.call.camOff = false;
+      S.call.facing = "user";
+      S.call.minimized = false;
+      S.call.connectedAt = 0;
+      S.call.docReady = true;
+      S.call.localIceQueue = [];
+      S.call.remoteIceQueue = [];
+      S.call.addedRemoteIce = new Set();
+
+      updateCallUI();
+      startCallTone("incoming");
+    }
+
+    async function acceptIncomingCall() {
+      const callId = S.call.id;
+      if (!S.me || !callId || S.call.phase !== "incoming") return;
+      const callDoc = S.calls[callId];
+      if (!callDoc || callDoc.status !== "ringing" || !callDoc.offer) {
+        toast("來電已結束");
+        cleanupCallResources(callId);
+        return;
+      }
+
+      stopCallTone();
+      unlockAudio();
+      S.call.phase = "connecting";
+      updateCallUI();
+
+      let stream;
+      try {
+        stream = await requestCallMedia(S.call.kind, "user");
+      } catch (err) {
+        toast(err && err.message ? err.message : "無法啟動通話裝置");
+        declineIncomingCall();
+        return;
+      }
+
+      if (S.call.id !== callId) {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        return;
+      }
+
+      S.call.localStream = stream;
+      if (S.call.kind === "video") {
+        const lv = $("callLocalVideo");
+        if (lv) { lv.srcObject = stream; lv.play().catch(() => {}); }
+      }
+
+      try {
+        const pc = createCallPeerConnection(callId, "callee");
+        await pc.setRemoteDescription(new RTCSessionDescription(callDoc.offer));
+        enqueueRemoteIceList(callDoc.callerIce);
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        S.call.docReady = true;
+        const now = Date.now();
+        S.call.connectedAt = now;
+        await S.cloud.db.collection(COL.CALLS).doc(callId).set({
+          status: "connected",
+          answer: { type: answer.type, sdp: answer.sdp },
+          connectedAt: now
+        }, { merge: true });
+
+        flushLocalIceQueue(callId, "callee");
+        S.call.phase = "active";
+        startCallClock();
+        updateCallUI();
+      } catch (err) {
+        toast("接聽通話失敗");
+        hangupCurrentCall("ended");
+      }
+    }
+
+    function declineIncomingCall() {
+      const callId = S.call.id;
+      if (!callId || !S.me) return;
+      const peerId = S.call.peerId;
+      const kind = S.call.kind;
+      cloudSet(COL.CALLS, callId, { status: "declined", endedAt: Date.now(), endedBy: S.me.id });
+      recordCallLogMessage({ callId, fromId: peerId, toId: S.me.id, kind, status: "declined", dur: 0 });
+      cleanupCallResources(callId);
+      toast("已拒絕來電");
+    }
+
+    function hangupCurrentCall(statusOverride) {
+      const callId = S.call.id;
+      if (!callId || !S.me) {
+        cleanupCallResources();
+        return;
+      }
+      const role = S.call.role;
+      const peerId = S.call.peerId;
+      const kind = S.call.kind;
+      const wasConnected = S.call.phase === "active" || S.call.connectedAt > 0;
+      const dur = wasConnected && S.call.connectedAt ? Math.max(1, Math.round((Date.now() - S.call.connectedAt) / 1000)) : 0;
+
+      let finalStatus = statusOverride;
+      if (!finalStatus) {
+        if (wasConnected) finalStatus = "ended";
+        else if (role === "caller") finalStatus = "canceled";
+        else finalStatus = "declined";
+      }
+
+      const fromId = role === "caller" ? S.me.id : peerId;
+      const toId = role === "caller" ? peerId : S.me.id;
+
+      cloudSet(COL.CALLS, callId, {
+        status: finalStatus,
+        endedAt: Date.now(),
+        endedBy: S.me.id,
+        duration: dur
+      });
+
+      recordCallLogMessage({ callId, fromId, toId, kind, status: finalStatus, dur });
+      cleanupCallResources(callId);
+    }
+
+    function toggleCallMute() {
+      if (!S.call.localStream) return;
+      S.call.muted = !S.call.muted;
+      S.call.localStream.getAudioTracks().forEach((t) => { t.enabled = !S.call.muted; });
+      updateCallUI();
+    }
+
+    function toggleCallCamera() {
+      if (!S.call.localStream || S.call.kind !== "video") return;
+      S.call.camOff = !S.call.camOff;
+      S.call.localStream.getVideoTracks().forEach((t) => { t.enabled = !S.call.camOff; });
+      updateCallUI();
+    }
+
+    async function flipCallCamera() {
+      if (!S.call.localStream || S.call.kind !== "video" || S.call.camOff) return;
+      const nextFacing = S.call.facing === "user" ? "environment" : "user";
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: nextFacing, width: { ideal: 720 }, height: { ideal: 1280 } },
+          audio: false
+        });
+        const newTrack = newStream.getVideoTracks()[0];
+        if (!newTrack) return;
+
+        const oldTracks = S.call.localStream.getVideoTracks();
+        if (S.call.pc) {
+          const sender = S.call.pc.getSenders().find((s) => s.track && s.track.kind === "video");
+          if (sender) await sender.replaceTrack(newTrack);
+        }
+        oldTracks.forEach((t) => {
+          try { S.call.localStream.removeTrack(t); t.stop(); } catch (e) {}
+        });
+        S.call.localStream.addTrack(newTrack);
+        S.call.facing = nextFacing;
+        const lv = $("callLocalVideo");
+        if (lv) { lv.srcObject = S.call.localStream; lv.play().catch(() => {}); }
+        updateCallUI();
+      } catch (err) {
+        toast("無法切換前後鏡頭");
+      }
+    }
+
+    async function handleCallDocUpdate(c) {
+      if (!S.me || !c || !c.id) return;
+      const fromId = canonicalId(c.from);
+      const toId = canonicalId(c.to);
+      if (fromId !== S.me.id && toId !== S.me.id) return;
+
+      /* Case 1: New incoming call ringing for me */
+      if (toId === S.me.id && c.status === "ringing") {
+        const ageMs = Date.now() - Number(c.createdAt || 0);
+        if (ageMs < 55000 && !S.call.handledIds.has(c.id)) {
+          if (S.call.id !== c.id) {
+            presentIncomingCall(c);
+          } else if (S.call.phase === "connecting" || S.call.phase === "active") {
+            enqueueRemoteIceList(c.callerIce);
+          }
+        }
+        return;
+      }
+
+      /* Case 2: Updates for my currently active/outgoing/incoming call */
+      if (S.call.id !== c.id) return;
+
+      if (c.status === "connected") {
+        if (S.call.role === "caller") {
+          if (c.answer && S.call.pc && !S.call.pc.remoteDescription) {
+            stopCallTone();
+            clearTimeout(S.call.timeoutTimer);
+            S.call.phase = "connecting";
+            updateCallUI();
+            try {
+              await S.call.pc.setRemoteDescription(new RTCSessionDescription(c.answer));
+              enqueueRemoteIceList(c.calleeIce);
+              if (!S.call.connectedAt) S.call.connectedAt = Number(c.connectedAt || Date.now());
+              S.call.phase = "active";
+              startCallClock();
+              updateCallUI();
+            } catch (e) {}
+          } else {
+            enqueueRemoteIceList(c.calleeIce);
+          }
+        } else if (S.call.role === "callee") {
+          enqueueRemoteIceList(c.callerIce);
+        }
+        return;
+      }
+
+      if (c.status === "ended" || c.status === "declined" || c.status === "missed" || c.status === "canceled") {
+        const endedByMe = canonicalId(c.endedBy) === S.me.id;
+        const dur = Number(c.duration || 0) || (S.call.connectedAt ? Math.max(1, Math.round((Date.now() - S.call.connectedAt) / 1000)) : 0);
+        recordCallLogMessage({ callId: c.id, fromId, toId, kind: c.kind, status: c.status, dur });
+        cleanupCallResources(c.id);
+        if (!endedByMe) {
+          if (c.status === "declined") toast("對方已婉拒通話");
+          else if (c.status === "canceled") toast("對方已取消來電");
+          else if (c.status === "missed") toast("未接來電");
+          else toast("對方已結束通話");
+        }
+      }
+    }
+
+    async function handlePendingCallDeepLink(callId) {
+      if (!callId || !S.me) return;
+      let c = S.calls[callId];
+      if (!c && S.cloud.ready && S.cloud.db) {
+        try {
+          const snap = await S.cloud.db.collection(COL.CALLS).doc(callId).get();
+          if (snap.exists) {
+            c = Object.assign({ id: snap.id }, snap.data());
+            S.calls[c.id] = c;
+          }
+        } catch (e) {}
+      }
+      if (!c) return;
+      const ageMs = Date.now() - Number(c.createdAt || 0);
+      if (canonicalId(c.to) === S.me.id && c.status === "ringing" && ageMs < 55000) {
+        presentIncomingCall(c);
+      } else {
+        const peer = canonicalId(c.from) === S.me.id ? canonicalId(c.to) : canonicalId(c.from);
+        if (peer) openChat(peer);
+        toast("通話已結束");
+      }
+    }
+
+    /* =====================================================================
        7. FIREBASE v10 COMPAT CLOUD SYNC (iOS PWA Long Polling Enabled)
        ===================================================================== */
     function getActiveFirebaseConfig() {
@@ -3894,6 +4965,7 @@
             }
             const incoming = newlyArrived.filter((m) =>
               !m.deleted &&
+              !(m.callLog && S.call.handledIds.has(m.callLog.callId)) &&
               canonicalId(m.to) === S.me.id &&
               canonicalId(m.from) !== S.me.id &&
               (S.chatMode !== "dm" || S.chatId !== m._canonChatId || document.hidden)
@@ -4045,6 +5117,18 @@
           S.reports = next;
           saveWorldLocalOnly();
           renderAll();
+        }, () => {}));
+
+        /* 12. linkup_calls (1-on-1 WebRTC Voice & Video Signaling) */
+        S.cloud.unsubs.push(db.collection(COL.CALLS).onSnapshot((snap) => {
+          markConnected();
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (!raw) return;
+            const c = Object.assign({ id: d.id }, raw);
+            S.calls[c.id] = c;
+            handleCallDocUpdate(c);
+          });
         }, () => {}));
 
         setTimeout(() => { if (!connectedSignaled) setSyncStatus("local", "本機模式"); }, 8000);
@@ -4226,8 +5310,13 @@
       /* Auto-bind OneSignal External ID */
       bindOneSignalUser(u.id);
 
-      /* Handle deep links ?add= or ?chat= */
-      if (S.pendingAddParam) {
+      /* Handle deep links ?call=, ?add=, ?chat=, ?group= */
+      if (S.pendingCallParam) {
+        const targetCall = S.pendingCallParam;
+        S.pendingCallParam = "";
+        switchTab(3);
+        setTimeout(() => handlePendingCallDeepLink(targetCall), 220);
+      } else if (S.pendingAddParam) {
         const target = S.pendingAddParam;
         S.pendingAddParam = "";
         switchTab(4);
@@ -5129,6 +6218,10 @@
               <button type="button" class="lu-btn lu-btn-primary" data-up-act="chat" data-uid="${esc(u.id)}">💬 傳送訊息</button>
               <button type="button" class="lu-btn ${isCF ? "cf-pill" : "lu-btn-glass"}" data-toggle-cf="${esc(u.id)}">${isCF ? "⭐ 已是摯友" : "☆ 設為摯友"}</button>
             </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="lu-btn lu-btn-green lu-btn-sm" data-call-voice="${esc(u.id)}">📞 語音通話</button>
+              <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-call-video="${esc(u.id)}">📹 視訊通話</button>
+            </div>
             <button type="button" class="lu-btn lu-btn-danger lu-btn-sm w-full" data-up-act="ask-unfriend" data-uid="${esc(u.id)}">移除好友</button>
           </div>`;
         }
@@ -5533,6 +6626,8 @@
       S.chatImg = "";
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
+      $("btnChatVoiceCall").classList.remove("hidden");
+      $("btnChatVideoCall").classList.remove("hidden");
       $("btnChatGroupInfo").classList.add("hidden");
       captureUnreadAnchor("dm", S.chatId);
       markActiveChatRead();
@@ -5558,6 +6653,8 @@
       S.chatImg = "";
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
+      $("btnChatVoiceCall").classList.add("hidden");
+      $("btnChatVideoCall").classList.add("hidden");
       $("btnChatGroupInfo").classList.remove("hidden");
       captureUnreadAnchor("group", gid);
       markActiveChatRead();
@@ -5921,6 +7018,29 @@
         if (m.deleted) {
           const delLabel = m.deletedByAdmin ? "🚫 管理員已收回此訊息" : "🚫 此訊息已收回";
           bubbleHtml = `<div class="bubble msg-deleted">${delLabel}</div>`;
+        } else if (m.callLog) {
+          const cl = m.callLog;
+          const isVid = cl.kind === "video";
+          const isMissed = cl.status === "missed" || cl.status === "declined" || cl.status === "canceled";
+          const title = isVid ? "視訊通話" : "語音通話";
+          let sub = "";
+          if (cl.status === "ended" && cl.dur > 0) sub = `通話時間 ${fmtDur(cl.dur)}`;
+          else if (cl.status === "missed") sub = sent ? "對方未接聽" : "未接來電";
+          else if (cl.status === "declined") sub = sent ? "對方已婉拒" : "已婉拒來電";
+          else if (cl.status === "canceled") sub = sent ? "已取消撥號" : "對方已取消";
+          else sub = "通話已結束";
+          const otherPeer = sent ? canonicalId(m.to) : canonicalId(m.from);
+          const cbAttr = isVid ? `data-call-video="${esc(otherPeer)}"` : `data-call-voice="${esc(otherPeer)}"`;
+          bubbleHtml = `<div class="bubble">
+            <div class="call-log-card">
+              <div class="call-log-icon${isMissed ? " missed" : ""}">${isVid ? "📹" : "📞"}</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[13.5px] font-extrabold leading-tight">${esc(title)}</div>
+                <div class="text-[11px] opacity-85 mt-0.5">${esc(sub)}</div>
+              </div>
+              <button type="button" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-extrabold text-white shrink-0" ${cbAttr}>回撥</button>
+            </div>
+          </div>`;
         } else {
           let imgPart = "";
           if (m.viewOnce) {
@@ -7418,6 +8538,7 @@
 
       /* Logout */
       $("btnLogout").addEventListener("click", () => {
+        if (S.call.phase !== "idle") hangupCurrentCall();
         if (S.voiceRec.active) stopVoiceRecording(false);
         stopVoicePlayback();
         logoutOneSignalUser();
@@ -7510,6 +8631,25 @@
           updateJumpUnreadBtn();
         }
       });
+      $("btnChatVoiceCall").addEventListener("click", () => { if (S.peerId) startCall(S.peerId, "voice"); });
+      $("btnChatVideoCall").addEventListener("click", () => { if (S.peerId) startCall(S.peerId, "video"); });
+      $("btnCallAccept").addEventListener("click", acceptIncomingCall);
+      $("btnCallDecline").addEventListener("click", declineIncomingCall);
+      $("btnCallHangup").addEventListener("click", () => hangupCurrentCall());
+      $("btnCallMute").addEventListener("click", toggleCallMute);
+      $("btnCallCam").addEventListener("click", toggleCallCamera);
+      $("btnCallFlip").addEventListener("click", flipCallCamera);
+      $("btnCallMinimize").addEventListener("click", () => { S.call.minimized = true; updateCallUI(); });
+      $("callMiniPill").addEventListener("click", () => { S.call.minimized = false; updateCallUI(); });
+      $("btnCallUnblockAudio").addEventListener("click", () => {
+        unlockAudio();
+        const el = S.call.kind === "video" ? $("callRemoteVideo") : $("callRemoteAudio");
+        if (el) el.play().then(() => $("btnCallUnblockAudio").classList.add("hidden")).catch(() => {});
+      });
+      window.addEventListener("pagehide", () => {
+        if (S.call.phase !== "idle") hangupCurrentCall();
+      });
+
       $("btnChatGroupInfo").addEventListener("click", openGroupInfoModal);
       $("btnCloseChat").addEventListener("click", closeActiveChat);
       $("btnSendChat").addEventListener("click", () => sendMsg());
@@ -7846,7 +8986,7 @@
           return;
         }
 
-        const el = e.target.closest("[data-video-filter],[data-open-vc],[data-reel-toggle-mute],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-play-video],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-call-voice],[data-call-video],[data-video-filter],[data-open-vc],[data-reel-toggle-mute],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-play-video],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) {
           const reelSlide = e.target.closest(".reel-slide[data-reel-id]");
           if (reelSlide && !e.target.closest("button,a,input,textarea,.reel-right-rail,.reel-info-box,.reels-top-bar")) {
@@ -7877,6 +9017,18 @@
           return;
         }
 
+        if (el.hasAttribute("data-call-voice")) {
+          e.stopPropagation();
+          $("modalUserProfile").classList.remove("open");
+          startCall(el.getAttribute("data-call-voice"), "voice");
+          return;
+        }
+        if (el.hasAttribute("data-call-video")) {
+          e.stopPropagation();
+          $("modalUserProfile").classList.remove("open");
+          startCall(el.getAttribute("data-call-video"), "video");
+          return;
+        }
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
         if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
         if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
@@ -8427,9 +9579,11 @@
         const addP = cleanId(params.get("add") || "");
         const chatP = cleanId(params.get("chat") || "");
         const groupP = String(params.get("group") || "").trim();
+        const callP = String(params.get("call") || "").trim();
         if (addP) S.pendingAddParam = addP;
         if (chatP) S.pendingChatParam = chatP;
         if (groupP) S.pendingGroupParam = groupP;
+        if (callP) S.pendingCallParam = callP;
       } catch (e) {}
 
       loadWorld();
