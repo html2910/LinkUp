@@ -1148,12 +1148,17 @@
       border-color: rgba(255, 255, 255, 0.28);
       box-shadow: 0 12px 28px rgba(220, 38, 38, 0.55);
     }
+    @keyframes callAcceptGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(16, 185, 129, 0.55), 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { transform: scale(1.07); box-shadow: 0 14px 34px rgba(16, 185, 129, 0.78), 0 0 0 14px rgba(16, 185, 129, 0); }
+    }
     .call-ctrl-circle.accept {
-      width: 66px;
-      height: 66px;
+      width: 68px;
+      height: 68px;
       background: linear-gradient(135deg, #10b981, #059669);
-      border-color: rgba(255, 255, 255, 0.28);
+      border-color: rgba(255, 255, 255, 0.35);
       box-shadow: 0 12px 28px rgba(16, 185, 129, 0.55);
+      animation: callAcceptGlow 1.5s infinite ease-in-out;
     }
     .call-mini-pill {
       position: fixed;
@@ -2206,6 +2211,7 @@
         <h2 id="callPeerName" class="text-2xl font-extrabold text-white m-0 drop-shadow"></h2>
         <div id="callPeerHandle" class="text-xs font-bold text-blue-300 mt-1"></div>
         <div id="callStatusText" class="mt-3 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-slate-100">正在連線...</div>
+        <div id="callSubHint" class="hidden mt-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11.5px] font-bold text-emerald-200"></div>
         <button type="button" id="btnCallUnblockAudio" class="hidden mt-3 lu-btn lu-btn-primary lu-btn-sm">🔊 點擊開啟通話聲音</button>
       </div>
 
@@ -2491,8 +2497,13 @@
         facing: "user",
         minimized: false,
         connectedAt: 0,
+        ringStartAt: 0,
         timer: null,
         ringTimer: null,
+        ringCountdownTimer: null,
+        pushTimer: null,
+        pushCount: 0,
+        fromNotif: false,
         timeoutTimer: null,
         docReady: false,
         localIceQueue: [],
@@ -2889,12 +2900,34 @@
             S.push.ready = true;
             S.push.initError = "";
 
-            /* React to real-time permission & subscription changes */
+            /* React to real-time permission, subscription & lock-screen click events */
             try {
               OneSignal.Notifications.addEventListener("permissionChange", () => updatePushStatusUI());
             } catch (e) {}
             try {
               OneSignal.User.PushSubscription.addEventListener("change", () => updatePushStatusUI());
+            } catch (e) {}
+            try {
+              OneSignal.Notifications.addEventListener("click", (ev) => {
+                const rawUrl = (ev && ev.result && ev.result.url) || (ev && ev.notification && ev.notification.launchURL) || "";
+                if (!rawUrl) return;
+                try {
+                  const u = new URL(rawUrl, location.href);
+                  const callP = String(u.searchParams.get("call") || "").trim();
+                  const chatP = cleanId(u.searchParams.get("chat") || "");
+                  const groupP = String(u.searchParams.get("group") || "").trim();
+                  if (callP) {
+                    if (S.me) handlePendingCallDeepLink(callP);
+                    else S.pendingCallParam = callP;
+                  } else if (chatP && S.me) {
+                    switchTab(3);
+                    openChat(chatP);
+                  } else if (groupP && S.me && S.groups[groupP]) {
+                    switchTab(3);
+                    openGroupChat(groupP);
+                  }
+                } catch (err) {}
+              });
             } catch (e) {}
 
             /* Auto-bind if user already logged in */
@@ -3986,6 +4019,74 @@
         { urls: "stun:stun4.l.google.com:19302" }
       ]
     };
+    const CALL_RING_TIMEOUT_MS = 60000;
+    const CALL_INCOMING_FRESH_MS = 68000;
+    const CALL_PUSH_INTERVAL_MS = 8000;
+    const CALL_PUSH_MAX_REPEATS = 3; // 1 initial push + 3 repeats = 4 lock-screen alerts total
+
+    function stopCallPushLoop() {
+      clearInterval(S.call.pushTimer);
+      S.call.pushTimer = null;
+    }
+
+    function stopCallRingCountdown() {
+      clearInterval(S.call.ringCountdownTimer);
+      S.call.ringCountdownTimer = null;
+    }
+
+    function sendCallPushAlert(callId, peerId, callKind, seqNum) {
+      if (!S.me || !callId || !peerId) return;
+      const callerName = S.me.name || ("@" + S.me.id);
+      const isVid = callKind === "video";
+      const title = seqNum > 1
+        ? (isVid ? "📹 LinkUp 視訊來電響鈴中" : "📞 LinkUp 語音來電響鈴中")
+        : (isVid ? "📹 LinkUp 視訊來電" : "📞 LinkUp 語音來電");
+      const body = seqNum > 1
+        ? `${callerName} 仍在等待你接聽（鎖屏第 ${seqNum} 次提醒），點擊立即接聽`
+        : `${callerName} 正在致電給你，點擊立即接聽`;
+      sendLockScreenPush({
+        to: peerId,
+        title,
+        body,
+        url: APP_PUBLIC_URL + "?call=" + encodeURIComponent(callId)
+      });
+    }
+
+    function startCallPushLoop(callId, peerId, callKind) {
+      stopCallPushLoop();
+      S.call.pushCount = 1;
+      sendCallPushAlert(callId, peerId, callKind, 1);
+      updateCallUI();
+
+      let repeatsSent = 0;
+      S.call.pushTimer = setInterval(() => {
+        if (S.call.id !== callId || S.call.phase !== "outgoing") {
+          stopCallPushLoop();
+          return;
+        }
+        repeatsSent++;
+        S.call.pushCount = 1 + repeatsSent;
+        sendCallPushAlert(callId, peerId, callKind, S.call.pushCount);
+        updateCallUI();
+        if (repeatsSent >= CALL_PUSH_MAX_REPEATS) {
+          stopCallPushLoop();
+        }
+      }, CALL_PUSH_INTERVAL_MS);
+    }
+
+    function startCallRingCountdown(callId) {
+      stopCallRingCountdown();
+      S.call.ringStartAt = Date.now();
+      S.call.ringCountdownTimer = setInterval(() => {
+        if (S.call.id !== callId || S.call.phase !== "outgoing") {
+          stopCallRingCountdown();
+          return;
+        }
+        const rem = Math.max(0, Math.ceil((CALL_RING_TIMEOUT_MS - (Date.now() - S.call.ringStartAt)) / 1000));
+        if ($("callStatusText")) $("callStatusText").textContent = `正在等待對方接聽... (${rem}s)`;
+        if ($("callTopTimer")) $("callTopTimer").textContent = rem > 0 ? `${rem}s` : "";
+      }, 1000);
+    }
 
     function playCallToneBurst(mode) {
       if (!S.notifPrefs.sound) return;
@@ -4111,19 +4212,38 @@
       }
       if (flipBtn) flipBtn.classList.toggle("hidden", !isVideo || !!c.camOff);
 
+      const subHint = $("callSubHint");
       if (c.phase === "incoming") {
         $("callStatusText").textContent = isVideo ? "📹 視訊來電中..." : "📞 語音來電中...";
         $("callTopTimer").textContent = "";
+        if (subHint) {
+          if (c.fromNotif) {
+            subHint.textContent = "⚡ 已由鎖屏通知快速開啟 · 點下方綠色鍵立即接聽";
+            subHint.classList.remove("hidden");
+          } else {
+            subHint.classList.add("hidden");
+          }
+        }
       } else if (c.phase === "outgoing") {
-        $("callStatusText").textContent = "正在等待對方接聽...";
-        $("callTopTimer").textContent = "";
+        const rem = c.ringStartAt ? Math.max(0, Math.ceil((CALL_RING_TIMEOUT_MS - (Date.now() - c.ringStartAt)) / 1000)) : 60;
+        $("callStatusText").textContent = `正在等待對方接聽... (${rem}s)`;
+        $("callTopTimer").textContent = `${rem}s`;
+        if (subHint) {
+          const totalPushes = 1 + CALL_PUSH_MAX_REPEATS;
+          subHint.textContent = c.pushCount > 0
+            ? `🔔 鎖屏連續提醒已發送 ${c.pushCount}/${totalPushes}（每 8 秒補發）`
+            : "🔔 正在發送鎖屏來電提醒...";
+          subHint.classList.remove("hidden");
+        }
       } else if (c.phase === "connecting") {
         $("callStatusText").textContent = "正在建立加密連線...";
         $("callTopTimer").textContent = "";
+        if (subHint) subHint.classList.add("hidden");
       } else if (c.phase === "active") {
         const clk = c.connectedAt ? fmtCallClock((Date.now() - c.connectedAt) / 1000) : "00:00";
         $("callStatusText").textContent = `通話中 · ${clk}`;
         $("callTopTimer").textContent = clk;
+        if (subHint) subHint.classList.add("hidden");
       }
     }
 
@@ -4305,6 +4425,8 @@
         const st = pc.connectionState;
         if (st === "connected") {
           stopCallTone();
+          stopCallPushLoop();
+          stopCallRingCountdown();
           clearTimeout(S.call.timeoutTimer);
           S.call.phase = "active";
           if (!S.call.connectedAt) S.call.connectedAt = Date.now();
@@ -4321,6 +4443,8 @@
         const ist = pc.iceConnectionState;
         if (ist === "connected" || ist === "completed") {
           stopCallTone();
+          stopCallPushLoop();
+          stopCallRingCountdown();
           clearTimeout(S.call.timeoutTimer);
           if (S.call.phase !== "active") {
             S.call.phase = "active";
@@ -4336,6 +4460,8 @@
 
     function cleanupCallResources(keepHandledId) {
       stopCallTone();
+      stopCallPushLoop();
+      stopCallRingCountdown();
       clearInterval(S.call.timer);
       clearTimeout(S.call.timeoutTimer);
       S.call.timer = null;
@@ -4368,6 +4494,9 @@
       S.call.facing = "user";
       S.call.minimized = false;
       S.call.connectedAt = 0;
+      S.call.ringStartAt = 0;
+      S.call.pushCount = 0;
+      S.call.fromNotif = false;
       S.call.docReady = false;
       S.call.localIceQueue = [];
       S.call.remoteIceQueue = [];
@@ -4435,6 +4564,9 @@
       S.call.facing = "user";
       S.call.minimized = false;
       S.call.connectedAt = 0;
+      S.call.ringStartAt = now;
+      S.call.pushCount = 0;
+      S.call.fromNotif = false;
       S.call.docReady = false;
       S.call.localIceQueue = [];
       S.call.remoteIceQueue = [];
@@ -4472,48 +4604,51 @@
         S.call.docReady = true;
         flushLocalIceQueue(callId, "caller");
 
-        /* Send Lock-Screen Push Notification to Callee */
-        sendLockScreenPush({
-          to: peerId,
-          title: callKind === "video" ? "📹 LinkUp 視訊來電" : "📞 LinkUp 語音來電",
-          body: `${S.me.name || ("@" + S.me.id)} 正在致電給你，點擊接聽`,
-          url: APP_PUBLIC_URL + "?call=" + encodeURIComponent(callId)
-        });
+        /* Continuous Lock-Screen Push Alerts (0s, 8s, 16s, 24s) + 60s Ring Countdown */
+        startCallRingCountdown(callId);
+        startCallPushLoop(callId, peerId, callKind);
 
-        /* Auto-timeout after 45 seconds if unanswered */
+        /* Auto-timeout after 60 seconds if unanswered */
         S.call.timeoutTimer = setTimeout(() => {
           if (S.call.id === callId && S.call.phase === "outgoing") {
-            toast("對方未接聽");
+            stopCallPushLoop();
+            stopCallRingCountdown();
+            toast("對方 60 秒內未接聽");
             hangupCurrentCall("missed");
           }
-        }, 45000);
+        }, CALL_RING_TIMEOUT_MS);
       } catch (err) {
         cleanupCallResources(callId);
         toast("建立通話連線失敗，請稍後重試");
       }
     }
 
-    function presentIncomingCall(callDoc) {
+    function presentIncomingCall(callDoc, fromNotif) {
       if (!S.me || !callDoc || !callDoc.id) return;
       if (S.call.handledIds.has(callDoc.id)) return;
       if (S.call.phase !== "idle") {
-        /* Already busy on another call -> politely decline */
-        if (S.call.id !== callDoc.id) {
-          S.call.handledIds.add(callDoc.id);
-          cloudSet(COL.CALLS, callDoc.id, { status: "declined", endedAt: Date.now(), endedBy: S.me.id });
+        if (S.call.id === callDoc.id) {
+          if (fromNotif) { S.call.fromNotif = true; S.call.minimized = false; updateCallUI(); }
+          return;
         }
+        /* Already busy on another call -> politely decline */
+        S.call.handledIds.add(callDoc.id);
+        cloudSet(COL.CALLS, callDoc.id, { status: "declined", endedAt: Date.now(), endedBy: S.me.id });
         return;
       }
 
       pauseAllReels();
       if (S.voiceRec.active) stopVoiceRecording(false);
       stopVoicePlayback();
+      hideNotifBanner();
+      document.querySelectorAll(".modal-overlay.open").forEach((m) => m.classList.remove("open"));
 
       S.call.id = callDoc.id;
       S.call.role = "callee";
       S.call.peerId = canonicalId(callDoc.from);
       S.call.kind = callDoc.kind === "video" ? "video" : "voice";
       S.call.phase = "incoming";
+      S.call.fromNotif = !!fromNotif;
       S.call.muted = false;
       S.call.camOff = false;
       S.call.facing = "user";
@@ -4686,9 +4821,9 @@
       /* Case 1: New incoming call ringing for me */
       if (toId === S.me.id && c.status === "ringing") {
         const ageMs = Date.now() - Number(c.createdAt || 0);
-        if (ageMs < 55000 && !S.call.handledIds.has(c.id)) {
+        if (ageMs < CALL_INCOMING_FRESH_MS && !S.call.handledIds.has(c.id)) {
           if (S.call.id !== c.id) {
-            presentIncomingCall(c);
+            presentIncomingCall(c, false);
           } else if (S.call.phase === "connecting" || S.call.phase === "active") {
             enqueueRemoteIceList(c.callerIce);
           }
@@ -4700,6 +4835,8 @@
       if (S.call.id !== c.id) return;
 
       if (c.status === "connected") {
+        stopCallPushLoop();
+        stopCallRingCountdown();
         if (S.call.role === "caller") {
           if (c.answer && S.call.pc && !S.call.pc.remoteDescription) {
             stopCallTone();
@@ -4737,11 +4874,32 @@
       }
     }
 
+    function clearCallQueryFromUrl() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has("call")) {
+          u.searchParams.delete("call");
+          const cleanUrl = u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash;
+          window.history.replaceState(null, "", cleanUrl);
+        }
+      } catch (e) {}
+    }
+
     async function handlePendingCallDeepLink(callId) {
       if (!callId || !S.me) return;
+      clearCallQueryFromUrl();
+
+      /* Wait briefly if Firestore instance is still initializing on cold PWA launch */
+      let waited = 0;
+      while ((!S.cloud.ready || !S.cloud.db) && waited < 2500) {
+        await new Promise((r) => setTimeout(r, 100));
+        waited += 100;
+      }
+
       let c = S.calls[callId];
-      if (!c && S.cloud.ready && S.cloud.db) {
+      if (S.cloud.ready && S.cloud.db) {
         try {
+          /* Always fetch latest call status directly by doc ID for fastest cold-start answer */
           const snap = await S.cloud.db.collection(COL.CALLS).doc(callId).get();
           if (snap.exists) {
             c = Object.assign({ id: snap.id }, snap.data());
@@ -4749,15 +4907,42 @@
           }
         } catch (e) {}
       }
-      if (!c) return;
+      if (!c) {
+        toast("找不到該來電紀錄或已逾時");
+        return;
+      }
+
       const ageMs = Date.now() - Number(c.createdAt || 0);
-      if (canonicalId(c.to) === S.me.id && c.status === "ringing" && ageMs < 55000) {
-        presentIncomingCall(c);
+      if (canonicalId(c.to) === S.me.id && c.status === "ringing" && ageMs < CALL_INCOMING_FRESH_MS) {
+        presentIncomingCall(c, true);
       } else {
         const peer = canonicalId(c.from) === S.me.id ? canonicalId(c.to) : canonicalId(c.from);
         if (peer) openChat(peer);
-        toast("通話已結束");
+        toast("這通來電已結束，可直接點「回撥」");
       }
+    }
+
+    async function checkActiveIncomingCallsOnResume() {
+      if (!S.me || S.call.phase !== "idle" || !S.cloud.ready || !S.cloud.db) return;
+      try {
+        /* Single-field query (no composite index needed) to catch ringing calls immediately upon iOS wake */
+        const snap = await S.cloud.db.collection(COL.CALLS).where("to", "==", S.me.id).get();
+        let freshest = null;
+        const now = Date.now();
+        snap.forEach((d) => {
+          const raw = d.data();
+          if (!raw) return;
+          const c = Object.assign({ id: d.id }, raw);
+          S.calls[c.id] = c;
+          if (c.status === "ringing" && !S.call.handledIds.has(c.id)) {
+            const ageMs = now - Number(c.createdAt || 0);
+            if (ageMs < CALL_INCOMING_FRESH_MS) {
+              if (!freshest || Number(c.createdAt || 0) > Number(freshest.createdAt || 0)) freshest = c;
+            }
+          }
+        });
+        if (freshest) presentIncomingCall(freshest, true);
+      } catch (e) {}
     }
 
     /* =====================================================================
@@ -5315,7 +5500,7 @@
         const targetCall = S.pendingCallParam;
         S.pendingCallParam = "";
         switchTab(3);
-        setTimeout(() => handlePendingCallDeepLink(targetCall), 220);
+        handlePendingCallDeepLink(targetCall);
       } else if (S.pendingAddParam) {
         const target = S.pendingAddParam;
         S.pendingAddParam = "";
@@ -8434,9 +8619,13 @@
         S.reelsScrollTimer = setTimeout(() => { if (S.tab === 1) activateVisibleReel(); }, 120);
       }, { passive: true });
 
-      /* Pause reels automatically when app goes to background */
+      /* Pause reels on background; immediately check live ringing calls on iOS wake */
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) pauseAllReels();
+        else checkActiveIncomingCallsOnResume();
+      });
+      window.addEventListener("focus", () => {
+        checkActiveIncomingCallsOnResume();
       });
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
       $("btnExecContentDelete").addEventListener("click", execContentDelete);
