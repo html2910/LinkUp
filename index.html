@@ -123,7 +123,7 @@
     .dock-bar {
       position: relative;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       padding: 6px;
       border-radius: 28px;
       background: rgba(18, 23, 38, 0.86);
@@ -136,7 +136,7 @@
       position: absolute;
       top: 6px;
       left: 6px;
-      width: calc((100% - 12px) / 5);
+      width: calc((100% - 12px) / 6);
       height: calc(100% - 12px);
       border-radius: 22px;
       background: linear-gradient(180deg, rgba(59, 130, 246, 0.24), rgba(37, 99, 235, 0.14));
@@ -164,7 +164,7 @@
     .nav-badge {
       position: absolute;
       top: 2px;
-      right: 12px;
+      right: 5px;
       min-width: 18px;
       height: 18px;
       padding: 0 5px;
@@ -370,30 +370,68 @@
     }
     .toast.show { transform: translate(-50%, 0); }
 
+    /* Background Scroll Lock while Chat Room is Open */
+    html.lu-lock-scroll,
+    body.lu-lock-scroll {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      height: 100% !important;
+    }
+    body.lu-lock-scroll {
+      position: fixed !important;
+      left: 0;
+      right: 0;
+      width: 100% !important;
+    }
+
     /* Chat Room */
     .chat-screen {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100dvh;
       z-index: 60;
       max-width: 520px;
       margin: 0 auto;
       background: var(--bg);
       display: none;
       flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
     }
     .chat-screen.open { display: flex; }
-    .chat-body {
+    .chat-stage {
+      position: relative;
       flex: 1;
-      overflow-y: auto;
-      padding: 14px;
+      min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       background-color: #090c13;
       background-image:
         radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
         radial-gradient(rgba(59, 130, 246, 0.045) 1px, transparent 1px);
       background-size: 24px 24px, 16px 16px;
       background-position: 0 0, 12px 12px;
+    }
+    .chat-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+    }
+    .chat-emoji-rail {
+      touch-action: pan-x;
+      overscroll-behavior-x: contain;
     }
     .msg-row {
       display: flex;
@@ -596,7 +634,141 @@
     #modalCreateGroup { z-index: 88; }
     #modalGroupInfo { z-index: 92; }
     #modalCloseFriends { z-index: 94; }
+    #modalNote { z-index: 95; }
+    #modalViewNote { z-index: 95; }
+    #modalConfirmDelete { z-index: 96; }
     #modalDeleteMsg { z-index: 96; }
+    #modalAppealAlert { z-index: 97; }
+    #modalAdminReview { z-index: 95; }
+    #modalVideoPlayer { z-index: 98; align-items: center; }
+    #modalViewOnce { z-index: 99; align-items: center; }
+
+    /* Notes Rail (24h Thought Bubbles) */
+    .note-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 76px;
+      max-width: 82px;
+      padding-top: 26px;
+      flex-shrink: 0;
+      background: transparent;
+      border: 0;
+      color: var(--txt);
+    }
+    .note-bubble {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 84px;
+      padding: 4px 8px;
+      border-radius: 13px;
+      background: #1c243b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      z-index: 3;
+    }
+    .note-bubble.cf {
+      background: rgba(6, 78, 59, 0.94);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+    }
+    .note-bubble.empty {
+      background: rgba(30, 41, 59, 0.85);
+      color: #94a3b8;
+      border-style: dashed;
+    }
+
+    /* View-Once Photo Bubble & Viewer */
+    .vo-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 13px;
+      border-radius: 15px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 180px;
+      cursor: pointer;
+    }
+    .vo-card.opened {
+      opacity: 0.68;
+      background: rgba(15, 23, 42, 0.2);
+      border-style: dashed;
+      cursor: default;
+    }
+    .vo-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px dashed #60a5fa;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .vo-protected-img {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      pointer-events: none;
+    }
+
+    /* Short Video Card */
+    .video-poster-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #070a12;
+      aspect-ratio: 9 / 12;
+      max-height: 410px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .video-play-pill {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Admin Blurred Media Preview */
+    .mod-blur {
+      filter: blur(18px);
+      transform: scale(1.06);
+      transition: filter 0.25s ease, transform 0.25s ease;
+    }
+    .mod-blur.unblurred {
+      filter: blur(0);
+      transform: scale(1);
+    }
 
     /* Unread Indicators */
     .chat-card-unread {
@@ -762,7 +934,7 @@
 
     <!-- MAIN AUTHENTICATED SHELL -->
     <main id="mainShell" class="hidden flex-1 px-4 pt-3.5 pb-28 flex-col">
-      <!-- TAB 0: 動態 (Feed) -->
+      <!-- TAB 0: 動態 (Feed — Stories & Photo/Text Posts Only) -->
       <section id="tab0" class="tab-view">
         <div class="flex items-center justify-between mb-3 gap-2">
           <div class="flex items-center gap-2 min-w-0">
@@ -781,8 +953,25 @@
         <div id="feedList"></div>
       </section>
 
-      <!-- TAB 1: 串文 (Threads) -->
+      <!-- TAB 1: 短片 (Dedicated Short Videos Tab) -->
       <section id="tab1" class="tab-view hidden">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-xl font-extrabold text-white m-0">短片</h2>
+            <span id="videosCount" class="text-xs font-bold text-slate-400">0 部</span>
+          </div>
+          <button type="button" id="btnOpenShortVideo" class="lu-btn lu-btn-primary lu-btn-sm shrink-0">＋ 發佈短片</button>
+        </div>
+        <div id="videoFilterBar" class="flex gap-2 mb-3">
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent" data-video-filter="all">全部短片</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-video-filter="close_friends">⭐ 摯友短片</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-video-filter="mine">我的短片</button>
+        </div>
+        <div id="videosList"></div>
+      </section>
+
+      <!-- TAB 2: 串文 (Threads) -->
+      <section id="tab2" class="tab-view hidden">
         <div class="flex items-center justify-between mb-3 gap-2">
           <h2 class="text-xl font-extrabold text-white m-0">串文</h2>
           <span id="threadsCount" class="text-xs font-bold text-slate-400">0 則</span>
@@ -819,8 +1008,8 @@
         <div id="threadsList"></div>
       </section>
 
-      <!-- TAB 2: 聊天 (Chat & Groups) -->
-      <section id="tab2" class="tab-view hidden">
+      <!-- TAB 3: 聊天 (Chat & Groups) -->
+      <section id="tab3" class="tab-view hidden">
         <div class="flex items-center justify-between mb-3 gap-2">
           <h2 class="text-xl font-extrabold text-white m-0">聊天</h2>
           <div class="flex items-center gap-1.5">
@@ -834,6 +1023,14 @@
           <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
           <input type="text" id="chatSearch" class="lu-inp pl-10" placeholder="搜尋對話、好友或群組..." />
         </div>
+        <!-- 24h Notes Rail -->
+        <div class="glass-card p-3 mb-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-400">📝 24 小時便籤（點擊即可留言或更新）</span>
+            <button type="button" id="btnQuickEditNote" class="text-[11px] font-extrabold text-blue-400 bg-transparent border-0 p-0" data-act="open-note">＋ 寫便籤</button>
+          </div>
+          <div id="notesRail" class="flex gap-2.5 overflow-x-auto no-scrollbar pt-1 pb-0.5"></div>
+        </div>
         <div id="chatFilterBar" class="flex gap-2 mb-3">
           <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent" data-chat-filter="all">全部</button>
           <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-chat-filter="dm">私訊</button>
@@ -842,8 +1039,8 @@
         <div id="chatList"></div>
       </section>
 
-      <!-- TAB 3: 好友 (Friends — Exact @帳號ID Search Only) -->
-      <section id="tab3" class="tab-view hidden">
+      <!-- TAB 4: 好友 (Friends — Exact @帳號ID Search Only) -->
+      <section id="tab4" class="tab-view hidden">
         <div class="flex items-center justify-between mb-3 gap-2">
           <div class="flex items-center gap-2">
             <h2 class="text-xl font-extrabold text-white m-0">好友</h2>
@@ -894,8 +1091,8 @@
         <div id="myFriendsList" class="mb-4"></div>
       </section>
 
-      <!-- TAB 4: 我的 (Profile & Push Control Center) -->
-      <section id="tab4" class="tab-view hidden">
+      <!-- TAB 5: 我的 (Profile & Push Control Center) -->
+      <section id="tab5" class="tab-view hidden">
         <!-- Profile Card -->
         <div class="glass-card p-5 text-center mb-3.5">
           <div class="flex justify-center mb-2.5">
@@ -974,6 +1171,25 @@
           </div>
         </div>
 
+        <!-- Admin Moderation Review Center (Exclusively for @waiyinnn) -->
+        <div id="adminReviewCard" class="hidden glass-card p-4 mb-3.5 border-rose-500/35">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="text-[15px] font-extrabold text-white">🛡️ 管理員審核中心 (@waiyinnn)</div>
+            <span id="adminPendingBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/35">0 待審核</span>
+          </div>
+          <div class="text-xs text-slate-300 mb-3">檢視自動安全過濾攔截的違規圖片／短片及用戶上訴申請。</div>
+          <button type="button" id="btnOpenAdminReview" class="lu-btn lu-btn-primary w-full">🔍 開啟上訴審核列表</button>
+        </div>
+
+        <!-- User Content Safety & Appeals Card -->
+        <div id="myAppealsCard" class="hidden glass-card p-4 mb-3.5 border-amber-500/30">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="text-sm font-extrabold text-white">🛡️ 我的內容安全與上訴記錄</div>
+            <span id="myAppealsCount" class="text-xs font-bold text-amber-300">0 筆</span>
+          </div>
+          <div id="myAppealsList" class="space-y-2"></div>
+        </div>
+
         <!-- My Stories Archive -->
         <div class="glass-card p-4 mb-3.5">
           <div class="flex items-center justify-between mb-2.5">
@@ -1000,45 +1216,52 @@
       </section>
     </main>
 
-    <!-- FLOATING BOTTOM NAVIGATION BAR (5 TABS) -->
+    <!-- FLOATING BOTTOM NAVIGATION BAR (6 TABS) -->
     <nav id="bottomDock" class="dock-wrap dock-hide hidden" aria-label="主導覽列">
       <div class="dock-bar">
         <div id="dockPill" class="dock-pill"></div>
         <!-- 0: 動態 -->
         <button type="button" class="nav-btn active" data-tab="0">
           <span id="badgeFeed" class="nav-badge hidden">0</span>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
-          <span class="text-[10.5px] font-bold">動態</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          <span class="text-[10px] font-bold">動態</span>
         </button>
-        <!-- 1: 串文 -->
+        <!-- 1: 短片 -->
         <button type="button" class="nav-btn" data-tab="1">
-          <span id="badgeThread" class="nav-badge hidden">0</span>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
-          <span class="text-[10.5px] font-bold">串文</span>
+          <span id="badgeVideo" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="4"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>
+          <span class="text-[10px] font-bold">短片</span>
         </button>
-        <!-- 2: 聊天 -->
+        <!-- 2: 串文 -->
         <button type="button" class="nav-btn" data-tab="2">
-          <span id="badgeChat" class="nav-badge hidden">0</span>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span class="text-[10.5px] font-bold">聊天</span>
+          <span id="badgeThread" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+          <span class="text-[10px] font-bold">串文</span>
         </button>
-        <!-- 3: 好友 -->
+        <!-- 3: 聊天 -->
         <button type="button" class="nav-btn" data-tab="3">
-          <span id="badgeFriend" class="nav-badge hidden">0</span>
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="text-[10.5px] font-bold">好友</span>
+          <span id="badgeChat" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span class="text-[10px] font-bold">聊天</span>
         </button>
-        <!-- 4: 我的 -->
+        <!-- 4: 好友 -->
         <button type="button" class="nav-btn" data-tab="4">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span class="text-[10.5px] font-bold">我的</span>
+          <span id="badgeFriend" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="text-[10px] font-bold">好友</span>
+        </button>
+        <!-- 5: 我的 -->
+        <button type="button" class="nav-btn" data-tab="5">
+          <span id="badgeProfile" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="text-[10px] font-bold">我的</span>
         </button>
       </div>
     </nav>
 
     <!-- FULL-SCREEN CHAT ROOM (1-ON-1 & GROUP) -->
     <div id="chatScreen" class="chat-screen">
-      <div class="flex items-center gap-2.5 px-3.5 pb-3 border-b border-white/10 bg-[#0f131f]/95 backdrop-blur-xl" style="padding-top:max(12px,env(safe-area-inset-top));">
+      <div class="flex items-center gap-2.5 px-3.5 pb-3 border-b border-white/10 bg-[#0f131f]/95 backdrop-blur-xl shrink-0" style="padding-top:max(12px,env(safe-area-inset-top));">
         <button type="button" id="btnCloseChat" class="lu-btn lu-btn-glass lu-btn-sm !px-3">←</button>
         <div id="chatPeerHeader" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
           <div id="chatPeerAv"></div>
@@ -1050,13 +1273,13 @@
         <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="群組資訊與管理">⚙️</button>
       </div>
 
-      <div class="relative flex-1 min-h-0 flex flex-col">
+      <div class="chat-stage">
         <div id="chatMsgs" class="chat-body"></div>
         <button type="button" id="btnJumpUnread" class="hidden jump-unread-btn">↓ 0 則新訊息</button>
       </div>
 
-      <div class="px-3 pt-2 border-t border-white/10 bg-[#0f131f]/95 backdrop-blur-xl" style="padding-bottom:max(12px,env(safe-area-inset-bottom));">
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
+      <div class="px-3 pt-2 border-t border-white/10 bg-[#0f131f]/95 backdrop-blur-xl shrink-0" style="padding-bottom:max(12px,env(safe-area-inset-bottom));">
+        <div class="chat-emoji-rail flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
           <button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-base shrink-0" data-qemoji="😂">😂</button>
           <button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-base shrink-0" data-qemoji="❤️">❤️</button>
           <button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-base shrink-0" data-qemoji="👍">👍</button>
@@ -1072,10 +1295,14 @@
           <button type="button" id="btnClrQuote" class="text-slate-400 font-bold px-1.5">✕</button>
         </div>
 
-        <div id="chatImgBar" class="hidden flex items-center gap-2.5 px-3 py-1.5 mb-2 rounded-xl bg-white/5">
-          <img id="chatImgThumb" src="" alt="" class="w-10 h-10 rounded-lg object-cover" />
-          <span class="flex-1 text-xs font-bold text-slate-200">已選取圖片</span>
-          <button type="button" id="btnClrImg" class="lu-btn lu-btn-glass lu-btn-sm">✕</button>
+        <div id="chatImgBar" class="hidden flex items-center gap-2 px-3 py-1.5 mb-2 rounded-xl bg-white/5 border border-white/10">
+          <img id="chatImgThumb" src="" alt="" class="w-10 h-10 rounded-lg object-cover shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div id="chatImgLabel" class="text-xs font-bold text-slate-200 truncate">已選取圖片</div>
+            <div class="text-[10.5px] text-slate-400">發送前會自動進行安全內容檢測</div>
+          </div>
+          <button type="button" id="btnToggleViewOnce" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0" title="設為閱後即焚一次性圖片">① 一次性</button>
+          <button type="button" id="btnClrImg" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0">✕</button>
         </div>
 
         <!-- Voice Message Recording Bar -->
@@ -1147,11 +1374,11 @@
       </div>
     </div>
 
-    <!-- CREATE POST MODAL -->
+    <!-- CREATE POST / SHORT VIDEO MODAL -->
     <div id="modalPost" class="modal-overlay">
       <div class="sheet">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-base font-extrabold text-white m-0">發佈動態</h3>
+          <h3 id="postModalTitle" class="text-base font-extrabold text-white m-0">發佈動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalPost">✕</button>
         </div>
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5">
@@ -1174,10 +1401,19 @@
             <option value="📍 屯門 Tuen Mun">📍 屯門 Tuen Mun</option>
           </select>
         </div>
-        <div class="mb-4">
-          <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 上載相片（選填）<input type="file" id="postImgIn" accept="image/*" class="hidden" /></label>
+        <div class="mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label id="lblPostImgPick" class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 上載相片<input type="file" id="postImgIn" accept="image/*" class="hidden" /></label>
+            <label id="lblPostVidPick" class="hidden lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🎬 選擇短片（≤60秒，上限 8MB）<input type="file" id="postVidIn" accept="video/*" class="hidden" /></label>
+            <button type="button" id="btnClrPostMedia" class="hidden lu-btn lu-btn-danger lu-btn-sm">移除媒體</button>
+          </div>
           <img id="postImgPrev" src="" alt="" class="hidden w-full max-h-48 object-cover rounded-xl mt-2.5" />
+          <div id="postVidPrevWrap" class="hidden mt-2.5 rounded-xl overflow-hidden bg-black border border-white/10">
+            <video id="postVidPrev" class="w-full max-h-56 block" controls playsinline webkit-playsinline muted></video>
+            <div id="postVidMeta" class="px-3 py-1.5 text-[11px] font-bold text-slate-300 bg-[#0b0d14]"></div>
+          </div>
         </div>
+        <div class="text-[11px] text-slate-400 mb-3">🛡️ 系統會自動檢測相片／短片是否含暴力、血腥或色情內容。</div>
         <button type="button" id="btnSubmitPost" class="lu-btn lu-btn-primary w-full">發佈動態</button>
       </div>
     </div>
@@ -1398,6 +1634,130 @@
         <button type="button" class="lu-btn lu-btn-green w-full" data-close="modalCloseFriends">完成</button>
       </div>
     </div>
+
+    <!-- CREATE / EDIT 24H NOTE MODAL -->
+    <div id="modalNote" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-base font-extrabold text-white m-0">📝 分享 24 小時便籤</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalNote">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
+          <button type="button" id="btnNoteVisFriends" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition" data-note-vis="friends">👥 所有好友</button>
+          <button type="button" id="btnNoteVisCF" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 transition" data-note-vis="close_friends">⭐ 摯友專屬 (0)</button>
+        </div>
+        <div class="mb-3">
+          <div class="text-xs font-bold text-slate-400 mb-1.5">選擇心情圖示</div>
+          <div id="noteEmojiList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="mb-3">
+          <div class="flex items-center justify-between mb-1">
+            <label for="noteInput" class="text-xs font-bold text-slate-300">便籤內容（最多 60 字）</label>
+            <span id="noteCharCount" class="text-[11px] text-slate-400 font-bold">0 / 60</span>
+          </div>
+          <input type="text" id="noteInput" class="lu-inp" maxlength="60" placeholder="分享此刻想法、正在聽的歌或去向..." />
+        </div>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="btnSaveNote" class="lu-btn lu-btn-primary w-full">發佈便籤</button>
+          <button type="button" id="btnDeleteMyNote" class="hidden lu-btn lu-btn-danger w-full">🗑️ 刪除目前便籤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW FRIEND'S NOTE & QUICK REPLY MODAL -->
+    <div id="modalViewNote" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-3">
+          <div id="vnHeader" class="flex items-center gap-2.5 min-w-0"></div>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm shrink-0" data-close="modalViewNote">✕</button>
+        </div>
+        <div id="vnBubble" class="p-4 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-center text-base font-extrabold text-white leading-relaxed mb-3.5"></div>
+        <div id="vnReplyRow" class="flex items-center gap-2">
+          <input type="text" id="vnReplyInput" class="lu-inp" placeholder="回覆此便籤並傳送私訊..." />
+          <button type="button" id="btnSendVNReply" class="lu-btn lu-btn-primary shrink-0">發送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRM DELETE OWN POST / VIDEO / THREAD MODAL -->
+    <div id="modalConfirmDelete" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 id="cdTitle" class="text-base font-extrabold text-white m-0">🗑️ 確認刪除</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalConfirmDelete">✕</button>
+        </div>
+        <div id="cdPreview" class="p-3 rounded-2xl bg-[#0b0d14]/85 border border-white/10 text-xs text-slate-300 mb-3.5 break-words"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="lu-btn lu-btn-glass" data-close="modalConfirmDelete">取消</button>
+          <button type="button" id="btnExecContentDelete" class="lu-btn lu-btn-danger">確認永久刪除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULLSCREEN SHORT VIDEO PLAYER MODAL -->
+    <div id="modalVideoPlayer" class="modal-overlay">
+      <div class="sheet !p-0 overflow-hidden !max-w-[460px] !bg-[#070a12]">
+        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-white/10 bg-[#0f131f]">
+          <div id="vpHeader" class="flex items-center gap-2 min-w-0"></div>
+          <button type="button" id="btnCloseVP" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <div class="relative bg-black flex items-center justify-center min-h-[300px] max-h-[68dvh]">
+          <div id="vpLoading" class="hidden absolute inset-0 flex items-center justify-center text-xs font-bold text-blue-300 bg-black/70 z-10">⏳ 正在載入短片...</div>
+          <video id="vpVideo" class="w-full max-h-[68dvh] block" controls playsinline webkit-playsinline loop></video>
+        </div>
+        <div id="vpFooter" class="p-3.5 bg-[#0f131f] border-t border-white/10"></div>
+      </div>
+    </div>
+
+    <!-- VIEW-ONCE DISAPPEARING PHOTO VIEWER MODAL -->
+    <div id="modalViewOnce" class="modal-overlay">
+      <div class="sheet !p-0 overflow-hidden !max-w-[480px] !bg-[#070a12]">
+        <div class="flex items-center justify-between px-3.5 py-3 border-b border-white/10 bg-[#0f131f]">
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-white">🔒 ① 一次性圖片</div>
+            <div class="text-[11px] text-amber-300 font-semibold">關閉後圖片將永久銷毀，無法再次開啟</div>
+          </div>
+          <button type="button" id="btnCloseViewOnce" class="lu-btn lu-btn-danger lu-btn-sm shrink-0">關閉並銷毀</button>
+        </div>
+        <div class="relative min-h-[320px] max-h-[75dvh] bg-black flex items-center justify-center p-3 select-none" oncontextmenu="return false;">
+          <img id="voImg" src="" alt="" class="vo-protected-img max-w-full max-h-[72dvh] object-contain rounded-xl" draggable="false" />
+        </div>
+      </div>
+    </div>
+
+    <!-- AUTO-MODERATION VIOLATION ALERT & APPEAL MODAL -->
+    <div id="modalAppealAlert" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-extrabold text-rose-400 m-0">⚠️ 內容違反安全守則並已自動刪除</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalAppealAlert">✕</button>
+        </div>
+        <div id="appealReasonBox" class="p-3 rounded-2xl bg-rose-500/12 border border-rose-500/35 text-xs text-rose-200 leading-relaxed mb-3"></div>
+        <div class="mb-3">
+          <label for="appealReasonInput" class="block text-xs font-bold text-slate-300 mb-1.5">如你認為系統誤判，可填寫理由提出上訴（將交由管理員 @waiyinnn 檢視）：</label>
+          <textarea id="appealReasonInput" class="lu-inp" rows="3" maxlength="200" placeholder="例如：這是夕陽／藝術畫作／日常食物照片，並非血腥或色情內容..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="lu-btn lu-btn-glass" data-close="modalAppealAlert">接受刪除</button>
+          <button type="button" id="btnSubmitAppeal" class="lu-btn lu-btn-primary">📩 提交上訴</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN MODERATION REVIEW MODAL (@waiyinnn ONLY) -->
+    <div id="modalAdminReview" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-extrabold text-white m-0">🛡️ 上訴審核中心 (@waiyinnn)</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalAdminReview">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
+          <button type="button" id="btnAdminTabPending" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white" data-admin-filter="pending">⏳ 待審核 (0)</button>
+          <button type="button" id="btnAdminTabAll" class="py-2 rounded-xl text-xs font-extrabold text-slate-400" data-admin-filter="all">📋 全部紀錄 (0)</button>
+        </div>
+        <div id="adminAppealsList" class="space-y-3 max-h-[64dvh] overflow-y-auto pr-0.5"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1433,8 +1793,13 @@
       STORIES: "linkup_stories",
       THREADS: "linkup_threads",
       GROUPS: "linkup_groups",
-      GROUP_MSGS: "linkup_group_messages"
+      GROUP_MSGS: "linkup_group_messages",
+      NOTES: "linkup_notes",
+      MEDIA_CHUNKS: "linkup_media_chunks",
+      APPEALS: "linkup_appeals"
     };
+    const SAFETY_ADMIN_ID = "waiyinnn";
+    const NOTE_EMOJIS = ["💭", "🎵", "☕", "🔥", "😴", "📚", "🎮", "🍜", "✨", "🌧️", "🏃", "❤️"];
 
     const K = {
       USER: "lu_active_u_v8",
@@ -1459,7 +1824,7 @@
     const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
     const GROUP_EMOJIS = ["👥", "🔥", "🎉", "💬", "🎮", "🍜", "✈️", "🎵", "⚡", "🌈", "🏠", "💼"];
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
-    const SUBS = ["限時動態與生活圈", "LinkUp 串文", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
+    const SUBS = ["限時動態與生活圈", "好友短片專區", "LinkUp 串文", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DAY_MS = 86400000;
@@ -1548,7 +1913,7 @@
       me: null,
       saved: [],
       keepIn: true,
-      tab: 2, // Default to 聊天 (Chat) once logged in
+      tab: 3, // Default to 聊天 (Chat) once logged in
       topicFilter: "全部",
       usersByDoc: {},   // key = docId
       usersById: {},    // key = lowercase account id (e.g. "html.2910")
@@ -1562,9 +1927,13 @@
       posts: {},
       stories: {},
       threads: {},
+      notes: {},
+      appeals: {},
+      videoBlobCache: {},
       expandedThreadReplies: {},
       unreadAnchor: null,
       liveNewUnread: 0,
+      savedScrollY: 0,
       hlc: {},
       seq: 0,
       readTs: {},
@@ -1582,11 +1951,23 @@
       groupId: null,
       quote: null,
       chatImg: "",
+      chatViewOnce: false,
       postImg: "",
+      postVideo: null,
       storyImg: "",
+      videoFilter: "all",
+      postMode: "post",
+      playingVideoId: null,
       postVis: "friends",
       storyVis: "friends",
       threadVis: "public",
+      noteVis: "friends",
+      noteEmoji: "💭",
+      viewingNoteId: null,
+      delContentTarget: null,
+      activeAppealId: null,
+      adminFilter: "pending",
+      unblurredAppeals: {},
       svQueue: [],
       svIdx: 0,
       rmTarget: null,
@@ -1917,7 +2298,10 @@
       if (m.deleted) return "🚫 訊息已收回";
       if (m.text) return m.text;
       if (m.voice && m.voice.data) return `🎤 語音訊息 (${fmtDur(m.voice.dur)})`;
+      if (m.viewOnce) return "🔒 ① [一次性圖片]";
       if (m.img) return "📷 [圖片訊息]";
+      if (m.preview && m.preview.kind === "note") return "📝 [回覆便籤]";
+      if (m.preview && m.preview.kind === "video") return "🎬 [回覆短片]";
       if (m.preview) return "✨ [動態回覆]";
       return "新訊息";
     }
@@ -2351,7 +2735,7 @@
       const base = getChatLastReadTs("tab_feed") || (Date.now() - DAY_MS);
       let cnt = 0;
       Object.values(S.posts).forEach((p) => {
-        if (!p) return;
+        if (!p || p.mediaType === "video") return;
         const aid = canonicalId(p.authorUid || p.authorId);
         if (aid && aid !== S.me.id && canViewPost(p) && Number(p.createdAt || 0) > base) cnt++;
       });
@@ -2359,6 +2743,18 @@
         if (!s) return;
         const aid = canonicalId(s.authorUid || s.authorId);
         if (aid && aid !== S.me.id && canViewStory(s) && isLive24(s) && Number(s.createdAt || 0) > base) cnt++;
+      });
+      return cnt;
+    }
+
+    function getVideoUnreadCount() {
+      if (!S.me) return 0;
+      const base = getChatLastReadTs("tab_video") || (Date.now() - DAY_MS);
+      let cnt = 0;
+      Object.values(S.posts).forEach((p) => {
+        if (!p || p.mediaType !== "video") return;
+        const aid = canonicalId(p.authorUid || p.authorId);
+        if (aid && aid !== S.me.id && canViewPost(p) && Number(p.createdAt || 0) > base) cnt++;
       });
       return cnt;
     }
@@ -2454,6 +2850,564 @@
       renderChats();
       updateBadges();
       toast("已將所有聊天標記為已讀");
+    }
+
+
+    /* =====================================================================
+       6B. AUTOMATIC SAFETY MODERATION (VIOLENCE / GORE / NSFW), APPEALS & VIDEO CHUNKING
+       ===================================================================== */
+    function isSafetyAdmin() {
+      return !!(S.me && S.me.id === SAFETY_ADMIN_ID);
+    }
+
+    const SAFETY_TEXT_RULES = [
+      {
+        reason: "色情／不雅內容",
+        rx: /(色情|裸照|約炮|性交|做愛|自慰|口交|強姦|迷姦|成人片|無碼|露點|porn|hentai|nsfw|nude|nudity|xxx|sex\s*video|blowjob|rape)/i
+      },
+      {
+        reason: "暴力／血腥內容",
+        rx: /(斬首|分屍|肢解|虐殺|噴血|血淋淋|開膛|割喉|自殺方法|殺死你|屠殺|gore|behead|dismember|mutilat|bloodbath|brutal\s*murder)/i
+      }
+    ];
+
+    function analyzeCanvasSafety(canvas) {
+      const w = canvas.width, h = canvas.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const total = w * h;
+      let skinPixels = 0, centerSkin = 0, centerTotal = 0;
+      let bloodPixels = 0, darkBloodClusters = 0, brightRedPixels = 0;
+      let skinEdges = 0, bloodEdges = 0;
+
+      const isSkinArr = new Uint8Array(total);
+      const isBloodArr = new Uint8Array(total);
+
+      const cx1 = Math.floor(w * 0.18), cx2 = Math.floor(w * 0.82);
+      const cy1 = Math.floor(h * 0.15), cy2 = Math.floor(h * 0.85);
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = y * w + x;
+          const p = idx * 4;
+          const r = data[p], g = data[p + 1], b = data[p + 2];
+
+          const inCenter = x >= cx1 && x <= cx2 && y >= cy1 && y <= cy2;
+          if (inCenter) centerTotal++;
+
+          /* 1. YCbCr + RGB human skin segmentation */
+          const yVal = 0.299 * r + 0.587 * g + 0.114 * b;
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+          const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+          const isSkin = (
+            yVal > 72 &&
+            cb >= 77 && cb <= 127 &&
+            cr >= 133 && cr <= 173 &&
+            r > 95 && g > 40 && b > 20 &&
+            (maxC - minC) > 15 &&
+            Math.abs(r - g) > 12 &&
+            r > g && r > b
+          );
+          if (isSkin) {
+            isSkinArr[idx] = 1;
+            skinPixels++;
+            if (inCenter) centerSkin++;
+          }
+
+          /* 2. Deep arterial / crimson gore & blood segmentation */
+          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+          const isDeepBlood = (
+            r >= 78 && r <= 215 &&
+            g <= 48 && b <= 48 &&
+            r > g * 2.35 && r > b * 2.35 &&
+            (r - g) >= 58 &&
+            sat >= 0.62
+          );
+          const isBrightBlood = (
+            r >= 165 &&
+            g <= 38 && b <= 42 &&
+            r > g * 3.4 && r > b * 3.2 &&
+            sat >= 0.72
+          );
+          if (isDeepBlood || isBrightBlood) {
+            isBloodArr[idx] = 1;
+            bloodPixels++;
+            if (isDeepBlood) darkBloodClusters++;
+            if (isBrightBlood) brightRedPixels++;
+          }
+        }
+      }
+
+      /* Spatial continuity check (reduces false positives on scattered pixels) */
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (isSkinArr[idx]) {
+            if (!isSkinArr[idx - 1] || !isSkinArr[idx + 1] || !isSkinArr[idx - w] || !isSkinArr[idx + w]) skinEdges++;
+          }
+          if (isBloodArr[idx]) {
+            if (!isBloodArr[idx - 1] || !isBloodArr[idx + 1] || !isBloodArr[idx - w] || !isBloodArr[idx + w]) bloodEdges++;
+          }
+        }
+      }
+
+      const skinRatio = skinPixels / total;
+      const centerSkinRatio = centerTotal ? (centerSkin / centerTotal) : 0;
+      const skinCohesion = skinPixels > 0 ? 1 - (skinEdges / skinPixels) : 0;
+
+      const bloodRatio = bloodPixels / total;
+      const deepBloodRatio = darkBloodClusters / total;
+      const bloodCohesion = bloodPixels > 0 ? 1 - (bloodEdges / bloodPixels) : 0;
+
+      /* Compute conservative scores (0-100) to flag blatant NSFW/Gore while minimizing everyday portrait false alarms */
+      let nsfwScore = 0;
+      if (skinRatio > 0.42 && centerSkinRatio > 0.54 && skinCohesion > 0.68) {
+        nsfwScore = Math.min(99, Math.round(55 + (skinRatio - 0.42) * 120 + (centerSkinRatio - 0.54) * 80));
+      } else if (skinRatio > 0.52 && skinCohesion > 0.62) {
+        nsfwScore = Math.min(98, Math.round(62 + (skinRatio - 0.52) * 110));
+      }
+
+      let goreScore = 0;
+      if ((deepBloodRatio > 0.14 && bloodCohesion > 0.42) || (bloodRatio > 0.22 && deepBloodRatio > 0.08 && bloodCohesion > 0.45)) {
+        goreScore = Math.min(99, Math.round(60 + deepBloodRatio * 140 + (bloodRatio - 0.14) * 70));
+      }
+
+      const reasons = [];
+      if (nsfwScore >= 72) reasons.push("色情／裸露內容");
+      if (goreScore >= 72) reasons.push("暴力／血腥內容");
+
+      return {
+        flagged: reasons.length > 0,
+        reasons,
+        reason: reasons.join("、"),
+        score: Math.max(nsfwScore, goreScore),
+        nsfwScore,
+        goreScore
+      };
+    }
+
+    function scanImageDataUrlSafety(dataUrl, captionText) {
+      return new Promise((resolve) => {
+        const textReasons = [];
+        const txt = String(captionText || "");
+        SAFETY_TEXT_RULES.forEach((rule) => {
+          if (rule.rx.test(txt)) textReasons.push(rule.reason);
+        });
+
+        if (!dataUrl) {
+          resolve({
+            flagged: textReasons.length > 0,
+            reasons: textReasons,
+            reason: textReasons.join("、"),
+            score: textReasons.length ? 92 : 0
+          });
+          return;
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const cv = document.createElement("canvas");
+            cv.width = 160; cv.height = 160;
+            const ctx = cv.getContext("2d");
+            ctx.drawImage(img, 0, 0, 160, 160);
+            const res = analyzeCanvasSafety(cv);
+            const mergedReasons = Array.from(new Set(res.reasons.concat(textReasons)));
+            resolve({
+              flagged: mergedReasons.length > 0,
+              reasons: mergedReasons,
+              reason: mergedReasons.join("、"),
+              score: Math.max(res.score, textReasons.length ? 92 : 0)
+            });
+          } catch (e) {
+            resolve({ flagged: textReasons.length > 0, reasons: textReasons, reason: textReasons.join("、"), score: textReasons.length ? 92 : 0 });
+          }
+        };
+        img.onerror = () => {
+          resolve({ flagged: textReasons.length > 0, reasons: textReasons, reason: textReasons.join("、"), score: textReasons.length ? 92 : 0 });
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function scanVideoFramesSafety(frameUrls, captionText) {
+      let maxScore = 0;
+      const reasonSet = new Set();
+      let worstFrame = (frameUrls && frameUrls[0]) || "";
+      for (let i = 0; i < (frameUrls || []).length; i++) {
+        const r = await scanImageDataUrlSafety(frameUrls[i], i === 0 ? captionText : "");
+        if (r.score > maxScore) {
+          maxScore = r.score;
+          worstFrame = frameUrls[i];
+        }
+        if (r.flagged) r.reasons.forEach((x) => reasonSet.add(x));
+      }
+      if (!frameUrls || !frameUrls.length) {
+        const tr = await scanImageDataUrlSafety("", captionText);
+        if (tr.flagged) tr.reasons.forEach((x) => reasonSet.add(x));
+        maxScore = tr.score;
+      }
+      const reasons = Array.from(reasonSet);
+      return {
+        flagged: reasons.length > 0,
+        reasons,
+        reason: reasons.join("、"),
+        score: maxScore,
+        flaggedThumb: worstFrame
+      };
+    }
+
+    function makeSmallThumb(dataUrl, maxDim) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve("");
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || 1, h = img.height || 1;
+          const m = maxDim || 420;
+          if (w > m || h > m) {
+            if (w > h) { h = Math.max(1, Math.round(h * m / w)); w = m; }
+            else { w = Math.max(1, Math.round(w * m / h)); h = m; }
+          }
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL("image/jpeg", 0.72));
+        };
+        img.onerror = () => resolve("");
+        img.src = dataUrl;
+      });
+    }
+
+    /* Extract poster thumbnail + up to 5 keyframes from a Video File */
+    function processShortVideoFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error("未選擇短片檔案"));
+        if (file.size > 8 * 1024 * 1024) return reject(new Error("短片檔案大小不能超過 8MB"));
+
+        const objUrl = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.src = objUrl;
+
+        const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
+
+        vid.onerror = () => { cleanup(); reject(new Error("無法讀取此影片格式，建議使用 MP4／MOV")); };
+        vid.onloadedmetadata = async () => {
+          const dur = Number(vid.duration || 0);
+          if (dur > 61) {
+            cleanup();
+            return reject(new Error("短片長度上限為 60 秒（目前 " + Math.round(dur) + " 秒）"));
+          }
+          const vw = vid.videoWidth || 360, vh = vid.videoHeight || 640;
+          const captureAt = (sec) => new Promise((res) => {
+            const done = () => {
+              try {
+                let tw = vw, th = vh;
+                const maxD = 480;
+                if (tw > maxD || th > maxD) {
+                  if (tw > th) { th = Math.max(1, Math.round(th * maxD / tw)); tw = maxD; }
+                  else { tw = Math.max(1, Math.round(tw * maxD / th)); th = maxD; }
+                }
+                const cv = document.createElement("canvas");
+                cv.width = tw; cv.height = th;
+                cv.getContext("2d").drawImage(vid, 0, 0, tw, th);
+                res(cv.toDataURL("image/jpeg", 0.78));
+              } catch (e) { res(""); }
+            };
+            let settled = false;
+            const onSeeked = () => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } };
+            vid.addEventListener("seeked", onSeeked);
+            try { vid.currentTime = Math.max(0, Math.min(Math.max(0.05, dur - 0.05), sec)); } catch (e) { onSeeked(); }
+            setTimeout(() => { if (!settled) { settled = true; vid.removeEventListener("seeked", onSeeked); done(); } }, 900);
+          });
+
+          const ratios = dur > 1 ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0.05];
+          const frames = [];
+          for (let i = 0; i < ratios.length; i++) {
+            const fUrl = await captureAt(dur * ratios[i]);
+            if (fUrl) frames.push(fUrl);
+          }
+
+          /* Read raw video as data URL for chunked Firestore storage */
+          const reader = new FileReader();
+          reader.onload = () => {
+            cleanup();
+            const dataUrl = typeof reader.result === "string" ? reader.result : "";
+            if (!dataUrl) return reject(new Error("讀取影片資料失敗"));
+            resolve({
+              dataUrl,
+              mime: file.type || "video/mp4",
+              dur: Math.max(1, Math.round(dur)),
+              size: file.size,
+              thumb: frames[0] || "",
+              frames
+            });
+          };
+          reader.onerror = () => { cleanup(); reject(new Error("讀取影片檔案失敗")); };
+          reader.readAsDataURL(file);
+        };
+      });
+    }
+
+    async function saveVideoChunksToCloud(parentId, dataUrl) {
+      if (!dataUrl) return { inline: "", chunkIds: [] };
+      if (dataUrl.length <= 520000) return { inline: dataUrl, chunkIds: [] };
+      const CHUNK_SIZE = 440000;
+      const chunkIds = [];
+      const jobs = [];
+      for (let i = 0, idx = 0; i < dataUrl.length; i += CHUNK_SIZE, idx++) {
+        const cid = `vc_${parentId}_${idx}`;
+        const slice = dataUrl.slice(i, i + CHUNK_SIZE);
+        chunkIds.push(cid);
+        if (S.cloud.ready && S.cloud.db) {
+          jobs.push(S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).set({ parentId, idx, data: slice }).catch(() => {}));
+        }
+      }
+      if (jobs.length) await Promise.all(jobs);
+      return { inline: "", chunkIds };
+    }
+
+    async function loadVideoSrcForPost(p) {
+      if (!p) return "";
+      if (S.videoBlobCache[p.id]) return S.videoBlobCache[p.id];
+      if (p.videoData) {
+        S.videoBlobCache[p.id] = p.videoData;
+        return p.videoData;
+      }
+      if (Array.isArray(p.videoChunks) && p.videoChunks.length && S.cloud.ready && S.cloud.db) {
+        try {
+          const snaps = await Promise.all(
+            p.videoChunks.map((cid) => S.cloud.db.collection(COL.MEDIA_CHUNKS).doc(cid).get())
+          );
+          const parts = snaps.map((d) => (d.exists && d.data() && d.data().data) ? d.data().data : "");
+          if (parts.some((x) => !x)) return "";
+          const fullDataUrl = parts.join("");
+          /* Convert to ObjectURL for smoother iOS video playback */
+          const res = await fetch(fullDataUrl);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          S.videoBlobCache[p.id] = url;
+          return url;
+        } catch (e) {
+          return "";
+        }
+      }
+      return "";
+    }
+
+    async function createAutoDeleteAppealRecord({ contentType, reason, score, caption, thumbUrl, restoreData }) {
+      if (!S.me) return null;
+      const aid = `ap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const smallThumb = await makeSmallThumb(thumbUrl, 420);
+      const rec = {
+        id: aid,
+        uid: S.me.id,
+        userName: S.me.name || S.me.id,
+        contentType: contentType || "post",
+        reason: reason || "疑似違規內容",
+        score: Number(score || 80),
+        caption: String(caption || "").slice(0, 200),
+        thumb: smallThumb,
+        restoreData: restoreData || null,
+        status: "auto_deleted",
+        appealText: "",
+        adminNote: "",
+        reviewedBy: "",
+        reviewedAt: 0,
+        createdAt: Date.now()
+      };
+      S.appeals[aid] = rec;
+      saveAll();
+      cloudSet(COL.APPEALS, aid, rec);
+      return rec;
+    }
+
+    function openAppealAlertModal(appealId) {
+      const rec = S.appeals[appealId];
+      if (!rec) return;
+      S.activeAppealId = appealId;
+      const typeLabel = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" }[rec.contentType] || "媒體內容";
+      $("appealReasonBox").innerHTML = `系統自動檢測到你的<strong>${esc(typeLabel)}</strong>疑似包含「<strong>${esc(rec.reason)}</strong>」（風險指數 ${esc(rec.score)}%），已自動刪除以維護社群安全。`;
+      $("appealReasonInput").value = rec.appealText || "";
+      $("modalAppealAlert").classList.add("open");
+    }
+
+    function handleSubmitAppeal() {
+      const aid = S.activeAppealId;
+      const rec = S.appeals[aid];
+      if (!rec || !S.me) return;
+      const txt = ($("appealReasonInput").value || "").trim();
+      if (!txt) { toast("請簡單填寫上訴理由"); return; }
+
+      rec.status = "pending";
+      rec.appealText = txt;
+      rec.appealedAt = Date.now();
+      saveAll();
+      cloudSet(COL.APPEALS, aid, { status: "pending", appealText: txt, appealedAt: rec.appealedAt });
+      $("modalAppealAlert").classList.remove("open");
+      S.activeAppealId = null;
+      renderAll();
+      toast("已提交上訴，管理員 @waiyinnn 將盡快檢視");
+
+      /* Push lock-screen notification to @waiyinnn */
+      sendLockScreenPush({
+        to: SAFETY_ADMIN_ID,
+        title: "LinkUp 用戶上訴通知",
+        body: `@${S.me.id} 就「${rec.reason}」提交上訴，請檢視審核`,
+        url: APP_PUBLIC_URL
+      });
+    }
+
+    function renderMyAppealsSection() {
+      const card = $("myAppealsCard"), listEl = $("myAppealsList"), cntEl = $("myAppealsCount");
+      if (!card || !listEl || !S.me) return;
+      const mine = Object.values(S.appeals)
+        .filter((a) => a && canonicalId(a.uid) === S.me.id)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      card.classList.toggle("hidden", !mine.length);
+      if (!mine.length) return;
+      if (cntEl) cntEl.textContent = mine.length + " 筆";
+
+      const typeMap = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" };
+      listEl.innerHTML = mine.slice(0, 8).map((a) => {
+        let badge = "";
+        if (a.status === "auto_deleted") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300">已自動刪除</span>';
+        else if (a.status === "pending") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 上訴審核中</span>';
+        else if (a.status === "approved") badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 上訴批准（已恢復）</span>';
+        else badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600/40 text-slate-300">❌ 維持刪除</span>';
+
+        return `<div class="p-3 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-extrabold text-white">${esc(typeMap[a.contentType] || "媒體")} · ${esc(a.reason)}</span>
+            ${badge}
+          </div>
+          <div class="text-[11px] text-slate-400">${fmtDatePill(a.createdAt)} ${fmtTime(a.createdAt)}${a.caption ? " · " + esc(a.caption) : ""}</div>
+          ${a.appealText ? `<div class="text-[11.5px] text-slate-300 mt-1">我的上訴：${esc(a.appealText)}</div>` : ""}
+          ${a.adminNote ? `<div class="text-[11.5px] text-blue-300 mt-1">管理員回覆：${esc(a.adminNote)}</div>` : ""}
+          ${a.status === "auto_deleted" ? `<button type="button" class="lu-btn lu-btn-primary lu-btn-sm mt-2" data-open-appeal="${esc(a.id)}">📩 提出上訴</button>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    function openAdminReviewModal() {
+      if (!isSafetyAdmin()) return;
+      renderAdminReviewModal();
+      $("modalAdminReview").classList.add("open");
+    }
+
+    function renderAdminReviewModal() {
+      if (!isSafetyAdmin()) return;
+      const all = Object.values(S.appeals).sort((a, b) => (b.appealedAt || b.createdAt || 0) - (a.appealedAt || a.createdAt || 0));
+      const pending = all.filter((a) => a.status === "pending");
+
+      const bp = $("btnAdminTabPending"), ba = $("btnAdminTabAll");
+      if (bp && ba) {
+        bp.textContent = `⏳ 待審核 (${pending.length})`;
+        ba.textContent = `📋 全部紀錄 (${all.length})`;
+        bp.className = S.adminFilter === "pending"
+          ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400";
+        ba.className = S.adminFilter === "all"
+          ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400";
+      }
+
+      const list = S.adminFilter === "pending" ? pending : all;
+      const typeMap = { post: "動態相片", video: "短片", story: "限時動態", chat_img: "聊天圖片" };
+      const container = $("adminAppealsList");
+      if (!container) return;
+
+      container.innerHTML = list.length ? list.map((a) => {
+        const u = getUser(a.uid);
+        const unblurred = !!S.unblurredAppeals[a.id];
+        let stTag = "";
+        if (a.status === "pending") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">⏳ 待審核</span>';
+        else if (a.status === "approved") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300">✅ 已批准恢復</span>';
+        else if (a.status === "rejected") stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300">❌ 已駁回</span>';
+        else stTag = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-600/40 text-slate-300">已自動刪除（未上訴）</span>';
+
+        return `<div class="p-3.5 rounded-2xl bg-[#0b0d14]/90 border border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
+              ${avHtml(u, 32)}
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-blue-400">${esc(u.handle)}</span></div>
+                <div class="text-[10.5px] text-slate-400">${esc(typeMap[a.contentType] || "媒體")} · ${fmtDatePill(a.createdAt)} ${fmtTime(a.createdAt)}</div>
+              </div>
+            </div>
+            ${stTag}
+          </div>
+          <div class="text-xs font-bold text-rose-300 mb-1.5">🚨 偵測類型：${esc(a.reason)}（風險 ${esc(a.score)}%）</div>
+          ${a.caption ? `<div class="text-xs text-slate-200 mb-1.5">原文字：${esc(a.caption)}</div>` : ""}
+          ${a.appealText ? `<div class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs text-blue-200 mb-2">💬 用戶上訴理由：${esc(a.appealText)}</div>` : ""}
+          ${a.thumb ? `<div class="relative rounded-xl overflow-hidden bg-black mb-2.5 border border-white/10">
+            <img src="${esc(a.thumb)}" alt="" class="w-full max-h-52 object-contain block mod-blur${unblurred ? " unblurred" : ""}" />
+            <button type="button" class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/75 border border-white/25 text-[11px] font-bold text-white" data-toggle-blur="${esc(a.id)}">${unblurred ? "🙈 重新模糊" : "👁️ 顯示受檢畫面"}</button>
+          </div>` : ""}
+          ${(a.status === "pending" || a.status === "auto_deleted") ? `<div class="grid grid-cols-2 gap-2 mt-2">
+            <button type="button" class="lu-btn lu-btn-green lu-btn-sm" data-admin-approve="${esc(a.id)}">✅ 批准並恢復</button>
+            <button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-admin-reject="${esc(a.id)}">❌ 維持刪除</button>
+          </div>` : ""}
+        </div>`;
+      }).join("") : `<div class="p-6 text-center text-xs text-slate-400">${S.adminFilter === "pending" ? "目前沒有待審核的上訴申請 🎉" : "暫無任何違規攔截紀錄"}</div>`;
+    }
+
+    function handleAdminDecision(aid, decision) {
+      if (!isSafetyAdmin()) return;
+      const rec = S.appeals[aid];
+      if (!rec) return;
+
+      rec.status = decision;
+      rec.reviewedBy = S.me.id;
+      rec.reviewedAt = Date.now();
+
+      if (decision === "approved") {
+        rec.adminNote = "經管理員檢視後確認無違規，已批准上訴。";
+        const rd = rec.restoreData;
+        if (rd && (rec.contentType === "post" || rec.contentType === "video") && rd.id) {
+          const restoredPost = Object.assign({}, rd, { moderatedApproved: true });
+          S.posts[restoredPost.id] = restoredPost;
+          cloudSet(COL.POSTS, restoredPost.id, restoredPost);
+        } else if (rd && rec.contentType === "story" && rd.id) {
+          const restoredStory = Object.assign({}, rd, { moderatedApproved: true });
+          S.stories[restoredStory.id] = restoredStory;
+          cloudSet(COL.STORIES, restoredStory.id, restoredStory);
+        }
+        toast("已批准上訴並恢復內容 ✅");
+        sendLockScreenPush({
+          to: rec.uid,
+          title: "LinkUp 上訴結果通知",
+          body: "你的上訴已獲管理員批准，內容已恢復發佈 ✅",
+          url: APP_PUBLIC_URL
+        });
+      } else {
+        rec.adminNote = "經管理員檢視後確認違反安全守則，維持刪除。";
+        /* Clean up any stored video chunks if rejected */
+        if (rec.restoreData && Array.isArray(rec.restoreData.videoChunks)) {
+          rec.restoreData.videoChunks.forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
+        }
+        toast("已駁回上訴並維持刪除");
+        sendLockScreenPush({
+          to: rec.uid,
+          title: "LinkUp 上訴結果通知",
+          body: "經管理員檢視後，你的上訴未獲批准，原內容維持刪除。",
+          url: APP_PUBLIC_URL
+        });
+      }
+
+      saveAll();
+      cloudSet(COL.APPEALS, aid, {
+        status: rec.status,
+        adminNote: rec.adminNote,
+        reviewedBy: rec.reviewedBy,
+        reviewedAt: rec.reviewedAt
+      });
+      renderAdminReviewModal();
+      renderAll();
     }
 
     /* =====================================================================
@@ -2612,7 +3566,7 @@
                   title: "LinkUp 好友邀請",
                   body: `${sender.name} 想加你為好友`,
                   ts: r.createdAt,
-                  action: () => switchTab(3)
+                  action: () => switchTab(4)
                 });
               } else if (prevStatus === "pending" && r.status === "accepted" && fromId === S.me.id) {
                 const accepter = getUser(r.to);
@@ -2788,6 +3742,32 @@
           renderAll();
         }, () => {}));
 
+        /* 10. linkup_notes */
+        S.cloud.unsubs.push(db.collection(COL.NOTES).onSnapshot((snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (raw) next[d.id] = Object.assign({ id: d.id }, raw);
+          });
+          S.notes = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, () => {}));
+
+        /* 11. linkup_appeals */
+        S.cloud.unsubs.push(db.collection(COL.APPEALS).onSnapshot((snap) => {
+          markConnected();
+          const next = {};
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (raw) next[d.id] = Object.assign({ id: d.id }, raw);
+          });
+          S.appeals = next;
+          saveWorldLocalOnly();
+          renderAll();
+        }, () => {}));
+
         setTimeout(() => { if (!connectedSignaled) setSyncStatus("local", "本機模式"); }, 8000);
       } catch (err) {
         S.cloud.ready = false;
@@ -2809,7 +3789,9 @@
           groupMsgs: S.groupMsgs,
           posts: S.posts,
           stories: S.stories,
-          threads: S.threads
+          threads: S.threads,
+          notes: S.notes,
+          appeals: S.appeals
         }));
       } catch (e) {}
     }
@@ -2853,6 +3835,8 @@
         if (w.stories && !Array.isArray(w.stories)) S.stories = w.stories;
         if (w.threads && !Array.isArray(w.threads)) S.threads = w.threads;
         if (w.groups && !Array.isArray(w.groups)) S.groups = w.groups;
+        if (w.notes && !Array.isArray(w.notes)) S.notes = w.notes;
+        if (w.appeals && !Array.isArray(w.appeals)) S.appeals = w.appeals;
         if (w.msgs) {
           Object.keys(w.msgs).forEach((c) => {
             (w.msgs[c] || []).forEach((m) => {
@@ -2967,18 +3951,18 @@
       if (S.pendingAddParam) {
         const target = S.pendingAddParam;
         S.pendingAddParam = "";
-        switchTab(3);
+        switchTab(4);
         $("friendSearch").value = "@" + target;
         executeExactFriendSearch();
       } else if (S.pendingChatParam) {
         const target = S.pendingChatParam;
         S.pendingChatParam = "";
-        switchTab(2);
+        switchTab(3);
         openChat(target);
       } else if (S.pendingGroupParam) {
         const targetG = S.pendingGroupParam;
         S.pendingGroupParam = "";
-        switchTab(2);
+        switchTab(3);
         if (S.groups[targetG]) openGroupChat(targetG);
       }
     }
@@ -3080,13 +4064,19 @@
       };
 
       const unreadFeed = S.tab === 0 ? 0 : getFeedUnreadCount();
-      const unreadThreads = S.tab === 1 ? 0 : getThreadUnreadCount();
+      const unreadVideos = S.tab === 1 ? 0 : getVideoUnreadCount();
+      const unreadThreads = S.tab === 2 ? 0 : getThreadUnreadCount();
       const pendingReqs = Object.values(S.reqs).filter((r) => canonicalId(r.to) === S.me.id && r.status === "pending").length;
 
       setB("badgeFeed", unreadFeed);
+      setB("badgeVideo", unreadVideos);
       setB("badgeThread", unreadThreads);
       setB("badgeChat", unreadMsgs);
       setB("badgeFriend", pendingReqs);
+      const pendingAppeals = isSafetyAdmin()
+        ? Object.values(S.appeals).filter((a) => a && a.status === "pending").length
+        : 0;
+      setB("badgeProfile", pendingAppeals);
 
       const btnAllRead = $("btnMarkAllRead");
       if (btnAllRead) btnAllRead.classList.toggle("hidden", unreadMsgs === 0);
@@ -3102,13 +4092,14 @@
     function switchTab(idx) {
       S.tab = Number(idx);
       if (S.me && S.tab === 0) setChatLastReadTs("tab_feed", Date.now());
-      if (S.me && S.tab === 1) setChatLastReadTs("tab_thread", Date.now());
+      if (S.me && S.tab === 1) setChatLastReadTs("tab_video", Date.now());
+      if (S.me && S.tab === 2) setChatLastReadTs("tab_thread", Date.now());
       $("hdrSub").textContent = SUBS[S.tab] || "LinkUp";
       $("dockPill").style.transform = `translateX(${S.tab * 100}%)`;
       document.querySelectorAll(".nav-btn").forEach((b) => {
         b.classList.toggle("active", Number(b.getAttribute("data-tab")) === S.tab);
       });
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         $("tab" + i).classList.toggle("hidden", i !== S.tab);
       }
       renderAll();
@@ -3263,9 +4254,28 @@
       }
     }
 
-    function openPostModal() {
+    function clearPostMediaDraft() {
+      S.postImg = "";
+      S.postVideo = null;
+      $("postImgPrev").src = "";
+      $("postImgPrev").classList.add("hidden");
+      const pv = $("postVidPrev");
+      if (pv) { try { pv.pause(); pv.removeAttribute("src"); pv.load(); } catch (e) {} }
+      $("postVidPrevWrap").classList.add("hidden");
+      $("btnClrPostMedia").classList.add("hidden");
+    }
+
+    function openPostModal(startWithVideo) {
+      const isVidMode = startWithVideo === true;
+      S.postMode = isVidMode ? "video" : "post";
       S.postVis = "friends";
+      clearPostMediaDraft();
       syncAudiencePickers();
+      $("postModalTitle").textContent = isVidMode ? "🎬 發佈短片" : "發佈動態";
+      $("postCap").placeholder = isVidMode ? "為短片加上簡介（選填）..." : "寫下此刻心情...";
+      $("lblPostImgPick").classList.toggle("hidden", isVidMode);
+      $("lblPostVidPick").classList.toggle("hidden", !isVidMode);
+      $("btnSubmitPost").textContent = isVidMode ? "發佈短片" : "發佈動態";
       $("modalPost").classList.add("open");
     }
 
@@ -3491,6 +4501,260 @@
       return true;
     }
 
+    function canViewNote(n) {
+      if (!n || !S.me || !isLive24(n)) return false;
+      const aid = canonicalId(n.authorUid || n.authorId || n.id);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      if (!myFriends().includes(aid)) return false;
+      if (n.visibility === "close_friends") return hasMeAsCloseFriend(aid);
+      return true;
+    }
+
+    function renderNoteComposerUI() {
+      const cfCount = myCloseFriends().length;
+      const isCF = S.noteVis === "close_friends";
+      const bnF = $("btnNoteVisFriends"), bnC = $("btnNoteVisCF");
+      if (bnF && bnC) {
+        bnC.textContent = `⭐ 摯友專屬 (${cfCount})`;
+        bnF.className = !isCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+        bnC.className = isCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+      }
+      const el = $("noteEmojiList");
+      if (el) {
+        el.innerHTML = NOTE_EMOJIS.map((em) =>
+          `<button type="button" class="w-9 h-9 rounded-xl border text-base flex items-center justify-center ${S.noteEmoji === em ? "border-blue-400 bg-blue-500/20" : "border-white/10 bg-white/5"}" data-note-emoji="${esc(em)}">${em}</button>`
+        ).join("");
+      }
+      const inp = $("noteInput");
+      if ($("noteCharCount") && inp) $("noteCharCount").textContent = `${inp.value.length} / 60`;
+    }
+
+    function openNoteModal() {
+      if (!S.me) return;
+      const mine = S.notes[S.me.id];
+      const activeMine = mine && isLive24(mine) ? mine : null;
+      S.noteVis = (activeMine && activeMine.visibility === "close_friends") ? "close_friends" : "friends";
+      S.noteEmoji = (activeMine && activeMine.emoji) || "💭";
+      $("noteInput").value = activeMine ? (activeMine.text || "") : "";
+      $("btnDeleteMyNote").classList.toggle("hidden", !activeMine);
+      renderNoteComposerUI();
+      $("modalNote").classList.add("open");
+      setTimeout(() => $("noteInput").focus(), 60);
+    }
+
+    function openViewNoteModal(noteId) {
+      const n = S.notes[noteId];
+      if (!n || !canViewNote(n)) { toast("此便籤已過期或不可見"); return; }
+      const aid = canonicalId(n.authorUid || n.authorId || n.id);
+      if (aid === S.me.id) { openNoteModal(); return; }
+      S.viewingNoteId = noteId;
+      const u = getUser(aid);
+      const isCf = n.visibility === "close_friends";
+      $("vnHeader").innerHTML = `${avHtml(u, 38)}<div class="min-w-0"><div class="flex items-center gap-1.5"><strong class="text-sm text-white truncate">${esc(u.name)}</strong>${isCf ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}</div><div class="text-[11px] text-slate-400">${fmtDatePill(n.createdAt)} ${fmtTime(n.createdAt)}</div></div>`;
+      $("vnBubble").innerHTML = `<div class="text-2xl mb-1">${esc(n.emoji || "💭")}</div><div>${esc(n.text || "")}</div>`;
+      $("vnReplyInput").value = "";
+      $("modalViewNote").classList.add("open");
+    }
+
+    function renderNotesRail() {
+      const rail = $("notesRail");
+      if (!rail || !S.me) return;
+      const me = getUser(S.me.id);
+      const myNoteRaw = S.notes[S.me.id];
+      const myNote = myNoteRaw && isLive24(myNoteRaw) ? myNoteRaw : null;
+      const myBubbleCls = myNote ? (myNote.visibility === "close_friends" ? " cf" : "") : " empty";
+      const myBubbleTxt = myNote ? `${myNote.emoji || "💭"} ${myNote.text}` : "＋ 寫下便籤...";
+
+      const mineHtml = `<button type="button" class="note-item" data-act="open-note">
+        <span class="note-bubble${myBubbleCls}">${esc(myBubbleTxt)}</span>
+        <div class="${myNote && myNote.visibility === "close_friends" ? "story-ring cf" : ""}">${avHtml(me, 48)}</div>
+        <span class="text-[11px] font-bold text-slate-200 mt-1 truncate max-w-[74px]">你的便籤</span>
+      </button>`;
+
+      const others = Object.values(S.notes)
+        .filter((n) => n && canViewNote(n) && canonicalId(n.authorUid || n.authorId || n.id) !== S.me.id)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      const othersHtml = others.map((n) => {
+        const aid = canonicalId(n.authorUid || n.authorId || n.id);
+        const u = getUser(aid);
+        const isCf = n.visibility === "close_friends";
+        return `<button type="button" class="note-item" data-view-note="${esc(n.id)}">
+          <span class="note-bubble${isCf ? " cf" : ""}">${esc((n.emoji || "💭") + " " + (n.text || ""))}</span>
+          <div class="${isCf ? "story-ring cf" : ""}">${avHtml(u, 48)}</div>
+          <span class="text-[11px] font-bold text-slate-300 mt-1 truncate max-w-[74px]">${esc(u.name)}</span>
+        </button>`;
+      }).join("");
+
+      rail.innerHTML = mineHtml + othersHtml;
+    }
+
+    /* Delete Own Post / Video / Thread Confirmation */
+    function openConfirmDeleteModal(kind, id) {
+      if (!S.me || !id) return;
+      if (kind === "post") {
+        const p = S.posts[id];
+        if (!p || canonicalId(p.authorUid || p.authorId) !== S.me.id) return;
+        S.delContentTarget = { kind: "post", id };
+        $("cdTitle").textContent = p.mediaType === "video" ? "🗑️ 刪除短片" : "🗑️ 刪除動態";
+        $("cdPreview").textContent = p.caption || (p.mediaType === "video" ? "🎬 短片貼文" : "🖼️ 圖片動態");
+        $("modalConfirmDelete").classList.add("open");
+      } else if (kind === "thread") {
+        const t = S.threads[id];
+        if (!t || canonicalId(t.authorUid || t.authorId) !== S.me.id) return;
+        S.delContentTarget = { kind: "thread", id };
+        $("cdTitle").textContent = "🗑️ 刪除串文";
+        $("cdPreview").textContent = t.text || "串文";
+        $("modalConfirmDelete").classList.add("open");
+      }
+    }
+
+    function execContentDelete() {
+      const dt = S.delContentTarget;
+      if (!dt || !S.me) return;
+      if (dt.kind === "post") {
+        const p = S.posts[dt.id];
+        if (p && canonicalId(p.authorUid || p.authorId) === S.me.id) {
+          if (Array.isArray(p.videoChunks)) {
+            p.videoChunks.forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
+          }
+          if (S.videoBlobCache[p.id]) {
+            try { URL.revokeObjectURL(S.videoBlobCache[p.id]); } catch (e) {}
+            delete S.videoBlobCache[p.id];
+          }
+          cloudDelete(p._col || COL.POSTS, p.id);
+          cloudDelete(COL.LEGACY_POSTS, p.id);
+          delete S.posts[p.id];
+          saveAll();
+          toast(p.mediaType === "video" ? "已永久刪除短片" : "已永久刪除動態");
+        }
+      } else if (dt.kind === "thread") {
+        const t = S.threads[dt.id];
+        if (t && canonicalId(t.authorUid || t.authorId) === S.me.id) {
+          cloudDelete(COL.THREADS, t.id);
+          delete S.threads[t.id];
+          saveAll();
+          toast("已永久刪除串文");
+        }
+      }
+      S.delContentTarget = null;
+      $("modalConfirmDelete").classList.remove("open");
+      renderAll();
+    }
+
+    /* Fullscreen Short Video Player */
+    async function openVideoPlayerModal(postId) {
+      const p = S.posts[postId];
+      if (!p || !canViewPost(p)) { toast("無權限觀看此短片"); return; }
+      S.playingVideoId = postId;
+      const u = getUser(p.authorUid || p.authorId);
+      const isOwn = u.id === S.me.id;
+      const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+
+      $("vpHeader").innerHTML = `${avHtml(u, 32)}<div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-slate-400">${esc(u.handle)}</span></div><div class="text-[10.5px] text-slate-400">${fmtTime(p.createdAt)}${p.videoDur ? " · 🎬 " + fmtDur(p.videoDur) : ""}</div></div>`;
+      $("vpFooter").innerHTML = `
+        ${p.caption ? `<div class="text-xs text-slate-100 leading-relaxed mb-2.5">${esc(p.caption)}</div>` : ""}
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+            ${!isOwn ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+          </div>
+          ${isOwn ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+        </div>`;
+
+      const vid = $("vpVideo");
+      vid.pause();
+      vid.removeAttribute("src");
+      vid.poster = p.thumb || "";
+      $("vpLoading").classList.remove("hidden");
+      $("modalVideoPlayer").classList.add("open");
+
+      const src = await loadVideoSrcForPost(p);
+      $("vpLoading").classList.add("hidden");
+      if (!src) { toast("短片載入失敗或已移除"); return; }
+      vid.src = src;
+      vid.play().catch(() => {});
+    }
+
+    function closeVideoPlayerModal() {
+      S.playingVideoId = null;
+      const vid = $("vpVideo");
+      if (vid) { try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {} }
+      $("modalVideoPlayer").classList.remove("open");
+    }
+
+    /* View-Once Disappearing Photo Controls */
+    function updateChatImgBarUI() {
+      const btn = $("btnToggleViewOnce"), lbl = $("chatImgLabel");
+      if (btn) {
+        btn.className = S.chatViewOnce
+          ? "lu-btn lu-btn-primary lu-btn-sm !px-2.5 shrink-0"
+          : "lu-btn lu-btn-glass lu-btn-sm !px-2.5 shrink-0";
+        btn.textContent = S.chatViewOnce ? "① 一次性 ✓" : "① 一次性";
+      }
+      if (lbl) {
+        lbl.textContent = S.chatViewOnce ? "① 一次性圖片（對方看一次後銷毀）" : "已選取圖片";
+      }
+    }
+
+    function openViewOncePhoto(mid) {
+      if (!S.me || !mid) return;
+      const isGroup = S.chatMode === "group";
+      const list = isGroup ? (S.groupMsgs[S.groupId] || []) : (S.msgs[S.chatId] || []);
+      const m = list.find((x) => x && x.id === mid);
+      if (!m || !m.viewOnce) return;
+
+      const sent = canonicalId(m.from) === S.me.id;
+      if (sent) { toast("一次性圖片僅供對方查看"); return; }
+
+      const viewedBy = Array.isArray(m.viewedBy) ? m.viewedBy.map(canonicalId) : [];
+      if (viewedBy.includes(S.me.id) || m.viewOnceOpened || !m.img) {
+        toast("此一次性圖片已開啟並銷毀");
+        return;
+      }
+
+      const imgSrc = m.img;
+      $("voImg").src = imgSrc;
+      $("modalViewOnce").classList.add("open");
+
+      /* Immediately mark viewed & destroy payload in DB so it cannot be reopened */
+      viewedBy.push(S.me.id);
+      m.viewedBy = viewedBy;
+
+      if (isGroup) {
+        const grp = S.groups[S.groupId];
+        const otherMembers = grp && Array.isArray(grp.members)
+          ? grp.members.map(canonicalId).filter((id) => id && id !== canonicalId(m.from))
+          : [];
+        const allSeen = otherMembers.length > 0 && otherMembers.every((id) => viewedBy.includes(id));
+        const patch = { viewedBy };
+        if (allSeen) {
+          m.viewOnceOpened = true;
+          m.img = "";
+          patch.viewOnceOpened = true;
+          patch.img = "";
+        }
+        cloudSet(COL.GROUP_MSGS, m.id, patch);
+      } else {
+        m.viewOnceOpened = true;
+        m.viewedAt = Date.now();
+        m.img = "";
+        cloudSet(COL.MSGS, m.id, { viewedBy, viewOnceOpened: true, viewedAt: m.viewedAt, img: "" });
+      }
+      saveAll();
+    }
+
+    function closeViewOncePhoto() {
+      $("voImg").removeAttribute("src");
+      $("modalViewOnce").classList.remove("open");
+      renderChatMsgs(false);
+    }
+
     function openUserProfile(ref) {
       if (!ref || !S.me) return;
       S.viewingId = canonicalId(ref);
@@ -3510,11 +4774,13 @@
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       const hasCfStory = activeStories.some((s) => s.visibility === "close_friends");
       const canSeePosts = canViewPostsOf(u.id);
-      const userPosts = canSeePosts
+      const allVisiblePosts = canSeePosts
         ? Object.values(S.posts)
             .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id && canViewPost(p))
             .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         : [];
+      const userPosts = allVisiblePosts.filter((p) => p.mediaType !== "video");
+      const userVideos = allVisiblePosts.filter((p) => p.mediaType === "video");
       const userThreads = Object.values(S.threads)
         .filter((t) => t && canonicalId(t.authorUid || t.authorId) === u.id && canViewThread(t))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -3569,12 +4835,41 @@
               </div>
               ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-56 object-cover rounded-xl mb-2 block" />` : ""}
               <div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</div>
-              <div class="flex gap-2 mt-2.5">
-                <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-                ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+              <div class="flex items-center justify-between gap-2 mt-2.5">
+                <div class="flex gap-2">
+                  <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+                  ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+                </div>
+                ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
               </div>
             </div>`;
           }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈動態</div>';
+        }
+      } else if (S.viewingTab === "videos") {
+        if (!canSeePosts) {
+          tabContent = '<div class="py-6 text-center text-xs text-slate-400">🔒 短片僅限好友可見，加為好友後即可瀏覽</div>';
+        } else {
+          tabContent = userVideos.length ? userVideos.map((p) => {
+            const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+            return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${p.visibility === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
+                <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">🎬 ${fmtDur(p.videoDur)}</span>
+                  ${p.visibility === "close_friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
+                </div>
+              </div>
+              <div class="video-poster-wrap mb-2 !max-h-56" data-play-video="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}<span class="video-play-pill">▶</span></div>
+              ${p.caption ? `<div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</div>` : ""}
+              <div class="flex items-center justify-between gap-2 mt-2.5">
+                <div class="flex gap-2">
+                  <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+                  ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+                </div>
+                ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+              </div>
+            </div>`;
+          }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈短片</div>';
         }
       } else {
         tabContent = userThreads.length ? userThreads.map((t) => {
@@ -3594,9 +4889,12 @@
               </div>
             </div>
             <div class="text-sm text-slate-100 leading-relaxed">${esc(t.text || "")}</div>
-            <div class="flex items-center flex-wrap gap-2 mt-2.5">
-              <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-              <button type="button" class="lu-btn ${isOpen ? "lu-btn-primary" : "lu-btn-glass"} lu-btn-sm" data-toggle-th-replies="${esc(t.id)}">💬 ${replies.length} ${isOpen ? "▴" : "▾"}</button>
+            <div class="flex items-center justify-between flex-wrap gap-2 mt-2.5">
+              <div class="flex items-center gap-2">
+                <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-th="${esc(t.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+                <button type="button" class="lu-btn ${isOpen ? "lu-btn-primary" : "lu-btn-glass"} lu-btn-sm" data-toggle-th-replies="${esc(t.id)}">💬 ${replies.length} ${isOpen ? "▴" : "▾"}</button>
+              </div>
+              ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-thread="${esc(t.id)}">🗑️ 刪除</button>` : ""}
             </div>
             ${isOpen ? `<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
               ${replies.length ? replies.map((r) => {
@@ -3628,25 +4926,30 @@
           ${activeStories.length ? `<div class="mt-2.5"><button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-up-act="play-stories" data-uid="${esc(u.id)}">✨ 查看 24 小時限時動態 (${activeStories.length})</button></div>` : ""}
         </div>
 
-        <div class="grid grid-cols-3 gap-2 my-3.5">
-          <div class="p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
+        <div class="grid grid-cols-4 gap-1.5 my-3.5">
+          <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
             <div class="text-base font-extrabold text-white">${fCount}</div>
-            <div class="text-[11px] text-slate-400 font-bold">好友</div>
+            <div class="text-[10.5px] text-slate-400 font-bold">好友</div>
           </div>
-          <div class="p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
+          <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
             <div class="text-base font-extrabold text-white">${canSeePosts ? userPosts.length : "🔒"}</div>
-            <div class="text-[11px] text-slate-400 font-bold">動態</div>
+            <div class="text-[10.5px] text-slate-400 font-bold">動態</div>
           </div>
-          <div class="p-2.5 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
+          <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
+            <div class="text-base font-extrabold text-white">${canSeePosts ? userVideos.length : "🔒"}</div>
+            <div class="text-[10.5px] text-slate-400 font-bold">短片</div>
+          </div>
+          <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
             <div class="text-base font-extrabold text-white">${userThreads.length}</div>
-            <div class="text-[11px] text-slate-400 font-bold">串文</div>
+            <div class="text-[10.5px] text-slate-400 font-bold">串文</div>
           </div>
         </div>
 
         <div class="mb-3.5">${relBtns}</div>
 
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
           <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "moments" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="moments">動態 (${canSeePosts ? userPosts.length : "🔒"})</button>
+          <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "videos" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="videos">短片 (${canSeePosts ? userVideos.length : "🔒"})</button>
           <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "threads" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="threads">串文 (${userThreads.length})</button>
         </div>
         <div>${tabContent}</div>
@@ -3658,6 +4961,7 @@
        ===================================================================== */
     function renderChats() {
       if (!S.me) return;
+      renderNotesRail();
       const q = ($("chatSearch").value || "").trim().toLowerCase();
 
       /* Update filter pills with live unread counts */
@@ -3817,6 +5121,43 @@
       if (changed) saveAll();
     }
 
+    function syncChatViewport() {
+      const scr = $("chatScreen");
+      if (!scr || !scr.classList.contains("open")) return;
+      const vv = window.visualViewport;
+      if (vv) {
+        scr.style.height = Math.round(vv.height) + "px";
+        scr.style.top = Math.max(0, Math.round(vv.offsetTop)) + "px";
+      } else {
+        scr.style.height = "100dvh";
+        scr.style.top = "0px";
+      }
+    }
+
+    function lockPageScroll() {
+      if (!document.body.classList.contains("lu-lock-scroll")) {
+        S.savedScrollY = window.scrollY || window.pageYOffset || 0;
+        document.documentElement.classList.add("lu-lock-scroll");
+        document.body.classList.add("lu-lock-scroll");
+        document.body.style.top = (-S.savedScrollY) + "px";
+      }
+      syncChatViewport();
+    }
+
+    function unlockPageScroll() {
+      const scr = $("chatScreen");
+      if (scr) {
+        scr.style.height = "";
+        scr.style.top = "";
+      }
+      if (document.body.classList.contains("lu-lock-scroll")) {
+        document.documentElement.classList.remove("lu-lock-scroll");
+        document.body.classList.remove("lu-lock-scroll");
+        document.body.style.top = "";
+        window.scrollTo(0, S.savedScrollY || 0);
+      }
+    }
+
     function closeActiveChat() {
       if (S.voiceRec.active) stopVoiceRecording(false);
       stopVoicePlayback();
@@ -3827,6 +5168,8 @@
       S.groupId = null;
       S.quote = null;
       S.chatImg = "";
+      S.chatViewOnce = false;
+      updateChatImgBarUI();
       S.unreadAnchor = null;
       S.liveNewUnread = 0;
       updateJumpUnreadBtn();
@@ -3836,6 +5179,7 @@
       $("modalGroupInfo").classList.remove("open");
       $("modalDeleteMsg").classList.remove("open");
       $("bottomDock").classList.remove("dock-hide");
+      unlockPageScroll();
       renderChats();
       updateBadges();
     }
@@ -3860,6 +5204,7 @@
       markActiveChatRead();
       $("chatScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
+      lockPageScroll();
       renderChatMsgs(true);
       updateBadges();
     }
@@ -3883,12 +5228,25 @@
       markActiveChatRead();
       $("chatScreen").classList.add("open");
       $("bottomDock").classList.add("dock-hide");
+      lockPageScroll();
       renderChatMsgs(true);
       updateBadges();
     }
 
     function visCardHtml(mid, p) {
       S.prevMap[mid] = p;
+      if (p.kind === "note") {
+        return `<div class="px-2.5 py-2 mb-1.5 rounded-xl bg-black/25 border border-white/15 text-xs">
+          <div class="text-[10px] font-bold opacity-75 mb-0.5">📝 回覆便籤</div>
+          <div class="font-bold">${esc((p.emoji || "💭") + " " + (p.text || ""))}</div>
+        </div>`;
+      }
+      if (p.kind === "video") {
+        return `<div class="rounded-xl overflow-hidden mb-1.5 border border-white/20 bg-black/25 cursor-pointer max-w-[200px]" data-open-prev="${esc(mid)}">
+          ${p.img ? `<div class="relative"><img src="${esc(p.img)}" class="w-full aspect-[4/3] object-cover block" /><span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold">🎬 短片</span></div>` : ""}
+          ${p.text ? `<div class="p-2 text-xs font-semibold">${esc(p.text)}</div>` : ""}
+        </div>`;
+      }
       if (p.kind === "moment") {
         return `<div class="rounded-xl overflow-hidden mb-1.5 border border-white/20 bg-black/25 cursor-pointer max-w-[200px]" data-open-prev="${esc(mid)}">
           ${p.img ? `<img src="${esc(p.img)}" class="w-full aspect-[4/3] object-cover block" />` : ""}
@@ -4229,12 +5587,49 @@
           const delLabel = m.deletedByAdmin ? "🚫 管理員已收回此訊息" : "🚫 此訊息已收回";
           bubbleHtml = `<div class="bubble msg-deleted">${delLabel}</div>`;
         } else {
+          let imgPart = "";
+          if (m.viewOnce) {
+            const vb = Array.isArray(m.viewedBy) ? m.viewedBy.map(canonicalId) : [];
+            const iViewed = vb.includes(S.me.id);
+            const isOpened = !!m.viewOnceOpened || !m.img;
+            if (sent) {
+              const statusTxt = isGroup
+                ? (vb.length ? `已查看 (${vb.length} 人)` : "等待成員查看")
+                : (isOpened || vb.length ? "對方已查看" : "等待對方查看");
+              imgPart = `<div class="vo-card${(isOpened || vb.length) ? " opened" : ""} mt-1">
+                <span class="vo-badge">1</span>
+                <div class="text-left">
+                  <div class="text-xs font-extrabold">一次性圖片</div>
+                  <div class="text-[10.5px] opacity-80">${esc(statusTxt)}</div>
+                </div>
+              </div>`;
+            } else if (iViewed || isOpened) {
+              imgPart = `<div class="vo-card opened mt-1">
+                <span class="vo-badge">✓</span>
+                <div class="text-left">
+                  <div class="text-xs font-extrabold">一次性圖片已開啟</div>
+                  <div class="text-[10.5px] opacity-80">圖片已銷毀</div>
+                </div>
+              </div>`;
+            } else {
+              imgPart = `<button type="button" class="vo-card mt-1" data-open-vo="${esc(m.id)}">
+                <span class="vo-badge">1</span>
+                <div class="text-left">
+                  <div class="text-xs font-extrabold">一次性圖片</div>
+                  <div class="text-[10.5px] text-blue-200">點擊查看（閱後即焚）</div>
+                </div>
+              </button>`;
+            }
+          } else if (m.img) {
+            imgPart = `<img src="${esc(m.img)}" class="max-w-[215px] rounded-xl mt-1.5 block cursor-pointer" data-open-img="${esc(m.img)}" />`;
+          }
+
           bubbleHtml = `<div class="bubble">
             ${m.preview ? visCardHtml(m.id, m.preview) : ""}
             ${m.quote ? `<div class="px-2.5 py-1 mb-1.5 rounded-lg bg-black/25 border-l-2 border-white/80 text-xs">${esc(m.quote)}</div>` : ""}
             ${m.voice && m.voice.data ? voiceBubbleHtml(m) : ""}
             ${m.text ? `<div>${esc(m.text).replace(/\n/g, "<br/>")}</div>` : ""}
-            ${m.img ? `<img src="${esc(m.img)}" class="max-w-[215px] rounded-xl mt-1.5 block cursor-pointer" data-open-img="${esc(m.img)}" />` : ""}
+            ${imgPart}
           </div>`;
         }
 
@@ -4274,11 +5669,11 @@
       if (S.voicePlay.msgId) syncVoicePlayerUI();
     }
 
-    function sendMsg(textOverride, previewObj, targetPeerRef, voiceObj) {
+    async function sendMsg(textOverride, previewObj, targetPeerRef, voiceObj) {
       if (!S.me) return;
       /* If currently in group chat and called from standard chat input/send button */
       if (S.chatMode === "group" && S.groupId && typeof textOverride !== "string" && !previewObj && !targetPeerRef) {
-        sendGroupMsg(voiceObj || null);
+        await sendGroupMsg(voiceObj || null);
         return;
       }
 
@@ -4287,7 +5682,29 @@
       const cid = cidOf(S.me.id, peerId);
       const txt = typeof textOverride === "string" ? textOverride.trim() : (voiceObj ? "" : $("chatInput").value.trim());
       const img = (typeof textOverride === "string" || voiceObj) ? "" : S.chatImg;
+      const isVO = !!(img && S.chatViewOnce);
       if (!txt && !img && !previewObj && !voiceObj) return;
+
+      /* Auto safety moderation check for chat images */
+      if (img) {
+        const scan = await scanImageDataUrlSafety(img, txt);
+        if (scan.flagged) {
+          S.chatImg = "";
+          S.chatViewOnce = false;
+          $("chatImgBar").classList.add("hidden");
+          updateChatImgBarUI();
+          const rec = await createAutoDeleteAppealRecord({
+            contentType: "chat_img",
+            reason: scan.reason,
+            score: scan.score,
+            caption: txt,
+            thumbUrl: img,
+            restoreData: null
+          });
+          if (rec) openAppealAlertModal(rec.id);
+          return;
+        }
+      }
 
       const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
       S.hlc[cid] = ts;
@@ -4300,6 +5717,9 @@
         to: peerId,
         text: txt,
         img,
+        viewOnce: isVO,
+        viewOnceOpened: false,
+        viewedBy: [],
         voice: voiceObj || null,
         preview: previewObj || null,
         quote: (!previewObj && S.quote) ? S.quote : null,
@@ -4314,6 +5734,8 @@
         $("chatInput").value = "";
         S.quote = null;
         S.chatImg = "";
+        S.chatViewOnce = false;
+        updateChatImgBarUI();
         $("chatQuoteBar").classList.add("hidden");
         $("chatImgBar").classList.add("hidden");
         cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0, lastSeen: Date.now() });
@@ -4336,13 +5758,35 @@
       });
     }
 
-    function sendGroupMsg(voiceObj) {
+    async function sendGroupMsg(voiceObj) {
       if (!S.me || !S.groupId) return;
       const grp = S.groups[S.groupId];
       if (!grp) return;
       const txt = voiceObj ? "" : $("chatInput").value.trim();
       const img = voiceObj ? "" : S.chatImg;
+      const isVO = !!(img && S.chatViewOnce);
       if (!txt && !img && !voiceObj) return;
+
+      /* Auto safety moderation check for group chat images */
+      if (img) {
+        const scan = await scanImageDataUrlSafety(img, txt);
+        if (scan.flagged) {
+          S.chatImg = "";
+          S.chatViewOnce = false;
+          $("chatImgBar").classList.add("hidden");
+          updateChatImgBarUI();
+          const rec = await createAutoDeleteAppealRecord({
+            contentType: "chat_img",
+            reason: scan.reason,
+            score: scan.score,
+            caption: txt,
+            thumbUrl: img,
+            restoreData: null
+          });
+          if (rec) openAppealAlertModal(rec.id);
+          return;
+        }
+      }
 
       const gid = grp.id;
       const ts = Math.max(Date.now(), (S.hlc[gid] || 0) + 1);
@@ -4354,6 +5798,9 @@
         from: S.me.id,
         text: txt,
         img,
+        viewOnce: isVO,
+        viewOnceOpened: false,
+        viewedBy: [],
         voice: voiceObj || null,
         quote: S.quote || null,
         deleted: false,
@@ -4366,6 +5813,8 @@
       $("chatInput").value = "";
       S.quote = null;
       S.chatImg = "";
+      S.chatViewOnce = false;
+      updateChatImgBarUI();
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
 
@@ -4797,11 +6246,13 @@
       $("storiesRail").innerHTML = addHtml + myRing + otherRings;
 
       const posts = Object.values(S.posts)
-        .filter((p) => p && canViewPost(p))
+        .filter((p) => p && p.mediaType !== "video" && canViewPost(p))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
       $("feedList").innerHTML = posts.length ? posts.map((p) => {
         const aid = canonicalId(p.authorUid || p.authorId);
         const u = getUser(aid);
+        const isOwn = u.id === S.me.id;
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         const cmts = Array.isArray(p.comments) ? p.comments : [];
         const isCfPost = p.visibility === "close_friends";
@@ -4814,13 +6265,16 @@
                 <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
               </div>
             </div>
-            ${isCfPost ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>' : ""}
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isCfPost ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
+              ${isOwn ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除動態">🗑️</button>` : ""}
+            </div>
           </div>
           ${p.img ? `<div class="relative mt-2.5 rounded-2xl overflow-hidden cursor-pointer select-none" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" class="w-full max-h-80 object-cover block" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
-          <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</p>
+          ${p.caption ? `<p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</p>` : ""}
           <div class="flex gap-2 mt-3 pt-2.5 border-t border-white/10">
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-            ${u.id !== S.me.id ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+            ${!isOwn ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
           </div>
           <div class="mt-2.5 flex flex-col gap-1.5">
             ${cmts.map((c) => {
@@ -4834,6 +6288,72 @@
           </div>
         </article>`;
       }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">暫未有自己或好友的動態貼文，按右上角「＋ 發佈動態」分享，或先加朋友吧！</div>`;
+    }
+
+    function renderVideos() {
+      if (!S.me) return;
+      document.querySelectorAll("[data-video-filter]").forEach((b) => {
+        const active = b.getAttribute("data-video-filter") === S.videoFilter;
+        b.className = active
+          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent"
+          : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10";
+      });
+
+      const allVids = Object.values(S.posts)
+        .filter((p) => p && p.mediaType === "video" && canViewPost(p))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      if ($("videosCount")) $("videosCount").textContent = allVids.length + " 部";
+
+      const vids = allVids.filter((p) => {
+        if (S.videoFilter === "close_friends") return p.visibility === "close_friends";
+        if (S.videoFilter === "mine") return canonicalId(p.authorUid || p.authorId) === S.me.id;
+        return true;
+      });
+
+      $("videosList").innerHTML = vids.length ? vids.map((p) => {
+        const aid = canonicalId(p.authorUid || p.authorId);
+        const u = getUser(aid);
+        const isOwn = u.id === S.me.id;
+        const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+        const cmts = Array.isArray(p.comments) ? p.comments : [];
+        const isCf = p.visibility === "close_friends";
+        return `<article class="glass-card p-4 mb-3${isCf ? " border-emerald-500/35" : ""}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
+              ${avHtml(u, 38)}
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
+                <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isCf ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
+              ${isOwn ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除短片">🗑️</button>` : ""}
+            </div>
+          </div>
+          <div class="video-poster-wrap mt-2.5" data-play-video="${esc(p.id)}">
+            ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}
+            <span class="video-play-pill">▶</span>
+            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/75 text-[11px] font-extrabold text-white">🎬 ${fmtDur(p.videoDur)}</span>
+          </div>
+          ${p.caption ? `<p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</p>` : ""}
+          <div class="flex gap-2 mt-3 pt-2.5 border-t border-white/10">
+            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+            ${!isOwn ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
+          </div>
+          <div class="mt-2.5 flex flex-col gap-1.5">
+            ${cmts.map((c) => {
+              const cu = getUser(c.authorUid || c.authorId);
+              return `<div class="text-xs"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(cu.id)}">${esc(cu.name)}：</strong><span class="text-slate-300">${esc(c.text)}</span></div>`;
+            }).join("")}
+            <div class="flex gap-2 mt-1.5">
+              <input type="text" id="pc_${esc(p.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="留言回應這部短片..." />
+              <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-cmt-post="${esc(p.id)}">留言</button>
+            </div>
+          </div>
+        </article>`;
+      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">${S.videoFilter === "close_friends" ? "暫未有摯友專屬短片" : (S.videoFilter === "mine" ? "你暫未發佈過短片，按右上角「＋ 發佈短片」上載第一部吧！" : "暫未有自己或好友的短片，按右上角「＋ 發佈短片」分享吧！")}</div>`;
     }
 
     function renderMyStoriesGrid() {
@@ -4956,6 +6476,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
               ${tVisBadge}
               <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">${esc(t.topic || "日常")}</span>
+              ${u.id === S.me.id ? `<button type="button" class="w-7 h-7 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-thread="${esc(t.id)}" title="刪除串文">🗑️</button>` : ""}
             </div>
           </div>
           <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${hlText(t.text, q)}</p>
@@ -4999,6 +6520,17 @@
       $("profBio").textContent = me.bio || "尚未填寫個人簡介";
       const btnCfProf = $("btnOpenCloseFriendsProf");
       if (btnCfProf) btnCfProf.textContent = `⭐ 摯友名單 (${myCloseFriends().length})`;
+      const admCard = $("adminReviewCard");
+      if (admCard) {
+        const showAdmin = isSafetyAdmin();
+        admCard.classList.toggle("hidden", !showAdmin);
+        if (showAdmin) {
+          const pCnt = Object.values(S.appeals).filter((a) => a && a.status === "pending").length;
+          const b = $("adminPendingBadge");
+          if (b) b.textContent = `${pCnt} 待審核`;
+        }
+      }
+      renderMyAppealsSection();
       syncKeepToggles();
       updatePushStatusUI();
 
@@ -5082,14 +6614,16 @@
       if (!S.me) { try { renderSavedAccounts(); } catch (e) {} return; }
       try {
         if (S.tab === 0) renderFeed();
-        if (S.tab === 1) renderThreads();
-        if (S.tab === 2) renderChats();
-        if (S.tab === 3) renderFriends();
-        if (S.tab === 4) renderProfile();
+        if (S.tab === 1) renderVideos();
+        if (S.tab === 2) renderThreads();
+        if (S.tab === 3) renderChats();
+        if (S.tab === 4) renderFriends();
+        if (S.tab === 5) renderProfile();
         if ((S.chatMode === "dm" && S.chatId) || (S.chatMode === "group" && S.groupId)) renderChatMsgs(false);
         if ($("modalUserProfile").classList.contains("open") && S.viewingId) renderUserProfileModal();
         if ($("modalGroupInfo").classList.contains("open") && S.groupId) renderGroupInfoModal();
         if ($("modalCloseFriends").classList.contains("open")) renderCloseFriendsModal();
+        if ($("modalAdminReview").classList.contains("open") && isSafetyAdmin()) renderAdminReviewModal();
         if ($("modalPost").classList.contains("open") || $("modalStory").classList.contains("open")) syncAudiencePickers();
       } catch (e) {}
     }
@@ -5110,7 +6644,7 @@
 
       /* Push Notification Control Center */
       $("btnChatBell").addEventListener("click", () => {
-        switchTab(4);
+        switchTab(5);
         setTimeout(() => { const c = $("notifCard"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }, 70);
       });
       $("btnEnableLockPush").addEventListener("click", handleEnableLockScreenPush);
@@ -5158,8 +6692,58 @@
       document.querySelectorAll(".nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(Number(btn.getAttribute("data-tab"))));
       });
-      $("btnJumpAddFriend").addEventListener("click", () => { switchTab(3); setTimeout(() => $("friendSearch").focus(), 70); });
-      $("btnOpenPost").addEventListener("click", openPostModal);
+      $("btnJumpAddFriend").addEventListener("click", () => { switchTab(4); setTimeout(() => $("friendSearch").focus(), 70); });
+      $("btnOpenPost").addEventListener("click", () => openPostModal(false));
+      $("btnOpenShortVideo").addEventListener("click", () => openPostModal(true));
+      $("btnClrPostMedia").addEventListener("click", clearPostMediaDraft);
+      $("btnCloseVP").addEventListener("click", closeVideoPlayerModal);
+      $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
+      $("btnExecContentDelete").addEventListener("click", execContentDelete);
+      $("btnSubmitAppeal").addEventListener("click", handleSubmitAppeal);
+      $("btnOpenAdminReview").addEventListener("click", openAdminReviewModal);
+      $("noteInput").addEventListener("input", () => {
+        if ($("noteCharCount")) $("noteCharCount").textContent = `${$("noteInput").value.length} / 60`;
+      });
+      $("btnSaveNote").addEventListener("click", () => {
+        if (!S.me) return;
+        const txt = ($("noteInput").value || "").trim();
+        if (!txt) return toast("請輸入便籤內容");
+        const n = {
+          id: S.me.id,
+          authorUid: S.me.id,
+          authorId: S.me.id,
+          text: txt.slice(0, 60),
+          emoji: S.noteEmoji || "💭",
+          visibility: S.noteVis === "close_friends" ? "close_friends" : "friends",
+          createdAt: Date.now()
+        };
+        S.notes[S.me.id] = n;
+        saveAll();
+        cloudSet(COL.NOTES, S.me.id, n);
+        $("modalNote").classList.remove("open");
+        renderNotesRail();
+        toast(n.visibility === "close_friends" ? "已發佈摯友專屬便籤 ⭐" : "已發佈 24 小時便籤");
+      });
+      $("btnDeleteMyNote").addEventListener("click", () => {
+        if (!S.me) return;
+        delete S.notes[S.me.id];
+        cloudDelete(COL.NOTES, S.me.id);
+        saveAll();
+        $("modalNote").classList.remove("open");
+        renderNotesRail();
+        toast("已刪除便籤");
+      });
+      $("btnSendVNReply").addEventListener("click", () => {
+        const txt = ($("vnReplyInput").value || "").trim();
+        const n = S.viewingNoteId ? S.notes[S.viewingNoteId] : null;
+        if (!txt || !n) return;
+        const aid = canonicalId(n.authorUid || n.authorId || n.id);
+        $("vnReplyInput").value = "";
+        $("modalViewNote").classList.remove("open");
+        sendMsg(txt, { kind: "note", text: n.text, emoji: n.emoji }, aid);
+        toast("已回覆便籤並傳送私訊");
+      });
+      $("vnReplyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSendVNReply").click(); });
       $("btnOpenMyStories").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
       $("btnProfStoriesAll").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
       $("btnNewStoryFromArch").addEventListener("click", () => { $("modalMyStories").classList.remove("open"); openStoryModal(); });
@@ -5210,6 +6794,8 @@
         stopVoicePlayback();
         logoutOneSignalUser();
         S.me = null; S.chatMode = "dm"; S.chatId = null; S.peerId = null; S.groupId = null;
+        $("chatScreen").classList.remove("open");
+        unlockPageScroll();
         PersistVault.saveSession(null, S.saved, S.keepIn);
         showAuth();
         toast("已安全登出帳號");
@@ -5235,7 +6821,44 @@
       $("btnCancelVoice").addEventListener("click", () => stopVoiceRecording(false));
       $("btnSendVoice").addEventListener("click", () => stopVoiceRecording(true));
 
-      /* Chat Room Events */
+      /* Chat Room Events & Strict Scroll Containment (Keep Background Stationary on iOS) */
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncChatViewport);
+        window.visualViewport.addEventListener("scroll", syncChatViewport);
+      }
+      window.addEventListener("resize", syncChatViewport);
+
+      let chatTouchY = 0;
+      $("chatScreen").addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length) chatTouchY = e.touches[0].clientY;
+      }, { passive: true });
+      $("chatScreen").addEventListener("touchmove", (e) => {
+        if (!e.touches || !e.touches.length) return;
+        const curY = e.touches[0].clientY;
+        const dy = curY - chatTouchY;
+        chatTouchY = curY;
+
+        /* Allow horizontal scroll on quick emoji rail */
+        if (e.target.closest(".chat-emoji-rail")) return;
+
+        /* Block all touch dragging outside the message list (header / input bar) */
+        const msgs = e.target.closest("#chatMsgs");
+        if (!msgs) {
+          e.preventDefault();
+          return;
+        }
+
+        /* Inside #chatMsgs: prevent iOS rubber-band overscroll from pulling the background */
+        const maxScroll = msgs.scrollHeight - msgs.clientHeight;
+        if (maxScroll <= 1) {
+          e.preventDefault();
+          return;
+        }
+        if ((msgs.scrollTop <= 0 && dy > 0) || (msgs.scrollTop >= maxScroll - 1 && dy < 0)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
       $("chatPeerHeader").addEventListener("click", () => {
         if (S.chatMode === "group" && S.groupId) openGroupInfoModal();
         else if (S.peerId) openUserProfile(S.peerId);
@@ -5268,10 +6891,23 @@
         }
       });
       $("btnClrQuote").addEventListener("click", () => { S.quote = null; $("chatQuoteBar").classList.add("hidden"); });
-      $("btnClrImg").addEventListener("click", () => { S.chatImg = ""; $("chatImgBar").classList.add("hidden"); });
+      $("btnToggleViewOnce").addEventListener("click", () => {
+        S.chatViewOnce = !S.chatViewOnce;
+        updateChatImgBarUI();
+      });
+      $("btnClrImg").addEventListener("click", () => {
+        S.chatImg = "";
+        S.chatViewOnce = false;
+        updateChatImgBarUI();
+        $("chatImgBar").classList.add("hidden");
+      });
       $("chatImgInput").addEventListener("change", (e) => {
         compressImg(e.target.files[0], 1600, (url) => {
-          S.chatImg = url; $("chatImgThumb").src = url; $("chatImgBar").classList.remove("hidden");
+          S.chatImg = url;
+          S.chatViewOnce = false;
+          updateChatImgBarUI();
+          $("chatImgThumb").src = url;
+          $("chatImgBar").classList.remove("hidden");
         }, 800000);
         e.target.value = "";
       });
@@ -5300,68 +6936,212 @@
         toast("已回覆並傳送私訊");
       });
 
-      /* Publish Post, Story, Thread, Moment DM */
+      /* Publish Post, Short Video, Story, Thread, Moment DM (with Auto Safety Scan) */
       $("postImgIn").addEventListener("change", (e) => {
-        compressImg(e.target.files[0], 1600, (url) => { S.postImg = url; $("postImgPrev").src = url; $("postImgPrev").classList.remove("hidden"); }, 800000);
+        const f = e.target.files[0];
+        if (!f) return;
+        clearPostMediaDraft();
+        compressImg(f, 1600, (url) => {
+          S.postImg = url;
+          $("postImgPrev").src = url;
+          $("postImgPrev").classList.remove("hidden");
+          $("btnClrPostMedia").classList.remove("hidden");
+        }, 800000);
         e.target.value = "";
+      });
+      $("postVidIn").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        clearPostMediaDraft();
+        toast("正在處理短片...");
+        try {
+          const v = await processShortVideoFile(f);
+          S.postVideo = v;
+          const pv = $("postVidPrev");
+          pv.src = v.dataUrl;
+          $("postVidMeta").textContent = `🎬 長度 ${fmtDur(v.dur)} · 大小 ${(v.size / (1024 * 1024)).toFixed(2)} MB`;
+          $("postVidPrevWrap").classList.remove("hidden");
+          $("btnClrPostMedia").classList.remove("hidden");
+        } catch (err) {
+          toast(err && err.message ? err.message : "無法載入短片");
+        }
       });
       $("storyImgIn").addEventListener("change", (e) => {
         compressImg(e.target.files[0], 1600, (url) => { S.storyImg = url; $("storyImgPrev").src = url; $("storyImgPrev").classList.remove("hidden"); }, 800000);
         e.target.value = "";
       });
-      $("btnSubmitPost").addEventListener("click", () => {
+      $("btnSubmitPost").addEventListener("click", async () => {
         const cap = $("postCap").value.trim(), loc = $("postLoc").value;
-        if (!cap && !S.postImg) return toast("請輸入內容或選擇相片");
-        const p = {
-          id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-          authorUid: S.me.id,
-          authorId: S.me.id,
-          caption: cap,
-          loc,
-          img: S.postImg,
-          likes: [],
-          comments: [],
-          visibility: S.postVis === "close_friends" ? "close_friends" : "friends",
-          createdAt: Date.now(),
-          _col: COL.POSTS
-        };
-        S.posts[p.id] = p;
-        const wasCF = p.visibility === "close_friends";
-        $("postCap").value = ""; $("postLoc").value = ""; S.postImg = ""; $("postImgPrev").classList.add("hidden");
-        S.postVis = "friends";
-        $("modalPost").classList.remove("open");
-        saveAll();
-        cloudSet(COL.POSTS, p.id, p);
-        renderFeed();
-        toast(wasCF ? "已發佈摯友專屬動態 ⭐" : "已發佈動態");
+        const isVidMode = S.postMode === "video";
+        if (isVidMode && !S.postVideo) return toast("請先選擇一段短片（最長 60 秒）");
+        if (!isVidMode && !cap && !S.postImg) return toast("請輸入內容或選擇相片");
+
+        const btn = $("btnSubmitPost");
+        btn.disabled = true;
+        btn.textContent = "🛡️ 正在進行安全檢測與上載...";
+
+        try {
+          const pid = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+          const vis = S.postVis === "close_friends" ? "close_friends" : "friends";
+
+          if (S.postVideo) {
+            const v = S.postVideo;
+            const scan = await scanVideoFramesSafety(v.frames, cap);
+            const savedChunks = await saveVideoChunksToCloud(pid, v.dataUrl);
+            const postDraft = {
+              id: pid,
+              authorUid: S.me.id,
+              authorId: S.me.id,
+              caption: cap,
+              loc,
+              mediaType: "video",
+              img: "",
+              thumb: v.thumb,
+              videoData: savedChunks.inline,
+              videoChunks: savedChunks.chunkIds,
+              videoMime: v.mime,
+              videoDur: v.dur,
+              likes: [],
+              comments: [],
+              visibility: vis,
+              createdAt: Date.now(),
+              _col: COL.POSTS
+            };
+
+            $("postCap").value = ""; $("postLoc").value = "";
+            clearPostMediaDraft();
+            S.postVis = "friends";
+            $("modalPost").classList.remove("open");
+
+            if (scan.flagged) {
+              const rec = await createAutoDeleteAppealRecord({
+                contentType: "video",
+                reason: scan.reason,
+                score: scan.score,
+                caption: cap,
+                thumbUrl: scan.flaggedThumb || v.thumb,
+                restoreData: postDraft
+              });
+              if (rec) openAppealAlertModal(rec.id);
+              return;
+            }
+
+            S.posts[pid] = postDraft;
+            saveAll();
+            cloudSet(COL.POSTS, pid, postDraft);
+            renderAll();
+            toast(vis === "close_friends" ? "已發佈摯友專屬短片 ⭐" : "已發佈短片 🎬");
+          } else {
+            const postDraft = {
+              id: pid,
+              authorUid: S.me.id,
+              authorId: S.me.id,
+              caption: cap,
+              loc,
+              mediaType: "image",
+              img: S.postImg,
+              likes: [],
+              comments: [],
+              visibility: vis,
+              createdAt: Date.now(),
+              _col: COL.POSTS
+            };
+
+            if (S.postImg) {
+              const scan = await scanImageDataUrlSafety(S.postImg, cap);
+              if (scan.flagged) {
+                $("postCap").value = ""; $("postLoc").value = "";
+                clearPostMediaDraft();
+                S.postVis = "friends";
+                $("modalPost").classList.remove("open");
+                const rec = await createAutoDeleteAppealRecord({
+                  contentType: "post",
+                  reason: scan.reason,
+                  score: scan.score,
+                  caption: cap,
+                  thumbUrl: postDraft.img,
+                  restoreData: postDraft
+                });
+                if (rec) openAppealAlertModal(rec.id);
+                return;
+              }
+            }
+
+            S.posts[pid] = postDraft;
+            $("postCap").value = ""; $("postLoc").value = "";
+            clearPostMediaDraft();
+            S.postVis = "friends";
+            $("modalPost").classList.remove("open");
+            saveAll();
+            cloudSet(COL.POSTS, pid, postDraft);
+            renderFeed();
+            toast(vis === "close_friends" ? "已發佈摯友專屬動態 ⭐" : "已發佈動態");
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = S.postMode === "video" ? "發佈短片" : "發佈動態";
+        }
       });
-      $("btnSubmitStory").addEventListener("click", () => {
+
+      $("btnSubmitStory").addEventListener("click", async () => {
         const cap = $("storyCap").value.trim();
         if (!cap && !S.storyImg) return toast("請輸入文字或選擇相片");
-        const s = {
-          id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-          authorUid: S.me.id,
-          authorId: S.me.id,
-          text: cap,
-          img: S.storyImg,
-          grad: getUser(S.me.id).grad || GRADS[0],
-          visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
-          createdAt: Date.now()
-        };
-        S.stories[s.id] = s;
-        const wasCF = s.visibility === "close_friends";
-        $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
-        S.storyVis = "friends";
-        $("modalStory").classList.remove("open");
-        saveAll();
-        cloudSet(COL.STORIES, s.id, s);
-        renderAll();
-        toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
+        const btn = $("btnSubmitStory");
+        btn.disabled = true;
+        btn.textContent = "🛡️ 安全檢測中...";
+
+        try {
+          const s = {
+            id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+            authorUid: S.me.id,
+            authorId: S.me.id,
+            text: cap,
+            img: S.storyImg,
+            grad: getUser(S.me.id).grad || GRADS[0],
+            visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
+            createdAt: Date.now()
+          };
+
+          if (S.storyImg) {
+            const scan = await scanImageDataUrlSafety(S.storyImg, cap);
+            if (scan.flagged) {
+              $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+              S.storyVis = "friends";
+              $("modalStory").classList.remove("open");
+              const rec = await createAutoDeleteAppealRecord({
+                contentType: "story",
+                reason: scan.reason,
+                score: scan.score,
+                caption: cap,
+                thumbUrl: s.img,
+                restoreData: s
+              });
+              if (rec) openAppealAlertModal(rec.id);
+              return;
+            }
+          }
+
+          S.stories[s.id] = s;
+          const wasCF = s.visibility === "close_friends";
+          $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+          S.storyVis = "friends";
+          $("modalStory").classList.remove("open");
+          saveAll();
+          cloudSet(COL.STORIES, s.id, s);
+          renderAll();
+          toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "發佈限時動態";
+        }
       });
+
       $("btnSendRM").addEventListener("click", () => {
         const txt = $("rmInput").value.trim();
         if (!txt || !S.rmTarget) return;
-        sendMsg(txt, { kind: "moment", text: S.rmTarget.caption, img: S.rmTarget.img }, S.rmTarget.authorUid || S.rmTarget.authorId);
+        const isVid = S.rmTarget.mediaType === "video";
+        sendMsg(txt, { kind: isVid ? "video" : "moment", text: S.rmTarget.caption, img: isVid ? S.rmTarget.thumb : S.rmTarget.img }, S.rmTarget.authorUid || S.rmTarget.authorId);
         $("rmInput").value = "";
         $("modalReplyMoment").classList.remove("open");
         toast("已傳送私訊");
@@ -5446,7 +7226,7 @@
           return;
         }
 
-        const el = e.target.closest("[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-video-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-play-video],[data-open-vo],[data-open-appeal],[data-admin-filter],[data-toggle-blur],[data-admin-approve],[data-admin-reject],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
@@ -5454,6 +7234,33 @@
         if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-story-vis")) { S.storyVis = el.getAttribute("data-story-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-thread-vis")) { S.threadVis = el.getAttribute("data-thread-vis"); syncAudiencePickers(); return; }
+        if (el.hasAttribute("data-video-filter")) { S.videoFilter = el.getAttribute("data-video-filter"); renderVideos(); return; }
+        if (el.hasAttribute("data-note-vis")) { S.noteVis = el.getAttribute("data-note-vis"); renderNoteComposerUI(); return; }
+        if (el.hasAttribute("data-note-emoji")) { S.noteEmoji = el.getAttribute("data-note-emoji"); renderNoteComposerUI(); return; }
+        if (el.hasAttribute("data-view-note")) { openViewNoteModal(el.getAttribute("data-view-note")); return; }
+        if (el.hasAttribute("data-del-post")) {
+          e.stopPropagation();
+          closeVideoPlayerModal();
+          openConfirmDeleteModal("post", el.getAttribute("data-del-post"));
+          return;
+        }
+        if (el.hasAttribute("data-del-thread")) {
+          e.stopPropagation();
+          openConfirmDeleteModal("thread", el.getAttribute("data-del-thread"));
+          return;
+        }
+        if (el.hasAttribute("data-play-video")) { openVideoPlayerModal(el.getAttribute("data-play-video")); return; }
+        if (el.hasAttribute("data-open-vo")) { openViewOncePhoto(el.getAttribute("data-open-vo")); return; }
+        if (el.hasAttribute("data-open-appeal")) { openAppealAlertModal(el.getAttribute("data-open-appeal")); return; }
+        if (el.hasAttribute("data-admin-filter")) { S.adminFilter = el.getAttribute("data-admin-filter"); renderAdminReviewModal(); return; }
+        if (el.hasAttribute("data-toggle-blur")) {
+          const aid = el.getAttribute("data-toggle-blur");
+          S.unblurredAppeals[aid] = !S.unblurredAppeals[aid];
+          renderAdminReviewModal();
+          return;
+        }
+        if (el.hasAttribute("data-admin-approve")) { handleAdminDecision(el.getAttribute("data-admin-approve"), "approved"); return; }
+        if (el.hasAttribute("data-admin-reject")) { handleAdminDecision(el.getAttribute("data-admin-reject"), "rejected"); return; }
         if (el.hasAttribute("data-chat-filter")) { S.chatFilter = el.getAttribute("data-chat-filter"); renderChats(); return; }
         if (el.hasAttribute("data-open-group")) { openGroupChat(el.getAttribute("data-open-group")); return; }
         if (el.hasAttribute("data-vplay")) { toggleVoicePlay(el.getAttribute("data-vplay")); return; }
@@ -5686,6 +7493,7 @@
         }
         if (act === "new-story") { openStoryModal(); return; }
         if (act === "open-close-friends") { openCloseFriendsModal(); return; }
+        if (act === "open-note") { openNoteModal(); return; }
 
         if (el.hasAttribute("data-open-chat")) { openChat(el.getAttribute("data-open-chat")); return; }
 
@@ -5812,6 +7620,10 @@
             if (i >= 0) likes.splice(i, 1); else likes.push(S.me.id);
             p.likes = likes;
             saveAll(); cloudSet(p._col || COL.POSTS, p.id, { likes }); renderAll();
+            if ($("modalVideoPlayer").classList.contains("open") && S.playingVideoId === p.id) {
+              const vpLike = $("vpFooter") && $("vpFooter").querySelector("[data-like-post]");
+              if (vpLike) vpLike.textContent = `${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}`;
+            }
           }
           return;
         }
@@ -5821,7 +7633,7 @@
             if (!canViewPost(p)) { toast("僅限有權限的好友可留言"); return; }
             if (!Array.isArray(p.comments)) p.comments = [];
             p.comments.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
-            saveAll(); cloudSet(p._col || COL.POSTS, p.id, { comments: p.comments }); renderFeed();
+            saveAll(); cloudSet(p._col || COL.POSTS, p.id, { comments: p.comments }); renderAll();
           }
           return;
         }
@@ -5832,7 +7644,8 @@
           $("modalUserProfile").classList.remove("open");
           S.rmTarget = p;
           $("rmAuthor").textContent = "私訊給 " + getUser(p.authorUid || p.authorId).name;
-          $("rmPreview").innerHTML = `<div class="rounded-2xl overflow-hidden bg-[#0b0d14]/80 border border-white/10">${p.img ? `<img src="${esc(p.img)}" class="w-full max-h-44 object-cover block" />` : ""}<div class="p-3 text-xs text-slate-200">${esc(p.caption || "")}</div></div>`;
+          const prevThumb = p.mediaType === "video" ? p.thumb : p.img;
+          $("rmPreview").innerHTML = `<div class="rounded-2xl overflow-hidden bg-[#0b0d14]/80 border border-white/10">${prevThumb ? `<img src="${esc(prevThumb)}" class="w-full max-h-44 object-cover block" />` : ""}<div class="p-3 text-xs text-slate-200">${esc(p.caption || (p.mediaType === "video" ? "🎬 短片" : ""))}</div></div>`;
           $("modalReplyMoment").classList.add("open");
           return;
         }
