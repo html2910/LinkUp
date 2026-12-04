@@ -1070,39 +1070,71 @@
       -webkit-user-select: none;
     }
     .call-screen.open { display: flex; }
+    .call-media-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .call-screen.video-mode {
+      background: #05070d;
+    }
+    .call-screen.video-mode .call-media-stage {
+      background: #000;
+      border-radius: 18px;
+      margin: 0 8px;
+      width: calc(100% - 16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
     .call-remote-video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      background: #05070d;
+      background: #000;
       z-index: 1;
+    }
+    .call-remote-video.fit-contain {
+      object-fit: contain;
     }
     .call-local-pip {
       position: absolute;
-      top: calc(env(safe-area-inset-top, 0px) + 64px);
-      right: 14px;
-      width: 106px;
-      height: 156px;
-      border-radius: 18px;
+      top: 12px;
+      right: 12px;
+      width: 96px;
+      height: 140px;
+      border-radius: 16px;
       object-fit: cover;
       background: #0f172a;
-      border: 2px solid rgba(255, 255, 255, 0.32);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
       z-index: 14;
       transform: scaleX(-1);
+      cursor: pointer;
+      transition: top 0.2s ease, bottom 0.2s ease;
+    }
+    .call-local-pip.pip-bottom {
+      top: auto;
+      bottom: 12px;
     }
     .call-local-pip.rear-cam { transform: none; }
     .call-top-bar {
       position: relative;
       z-index: 15;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      gap: 8px;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
       background: linear-gradient(180deg, rgba(5, 7, 13, 0.72) 0%, transparent 100%);
+    }
+    .call-screen.video-mode .call-top-bar {
+      background: #05070d;
     }
     .call-voice-stage {
       position: relative;
@@ -1137,8 +1169,26 @@
     .call-controls-wrap {
       position: relative;
       z-index: 16;
-      padding: 18px 20px calc(env(safe-area-inset-bottom, 0px) + 26px);
+      flex-shrink: 0;
+      padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 22px);
       background: linear-gradient(0deg, rgba(5, 7, 13, 0.9) 0%, rgba(5, 7, 13, 0.45) 70%, transparent 100%);
+    }
+    .call-screen.video-mode .call-controls-wrap {
+      padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+      background: #05070d;
+    }
+    .call-screen.video-mode .call-ctrl-circle {
+      width: 50px;
+      height: 50px;
+      font-size: 20px;
+    }
+    .call-screen.video-mode .call-ctrl-circle.hangup {
+      width: 54px;
+      height: 54px;
+    }
+    .call-screen.video-mode .call-ctrl-btn {
+      gap: 4px;
+      font-size: 11px;
     }
     .call-ctrl-btn {
       display: flex;
@@ -1234,6 +1284,64 @@
     .call-log-icon.missed {
       background: rgba(244, 63, 94, 0.24);
       color: #fda4af;
+    }
+
+    /* Group Voice Call (Up to 6 Participants, Battery-Saving Audio Mesh) */
+    .gcall-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+    .gcall-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 10px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      min-height: 132px;
+    }
+    .gcall-tile.speaking {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    .gcall-tile.empty-slot {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.025);
+      cursor: pointer;
+    }
+    .gcall-av-ring {
+      position: relative;
+      padding: 3px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .gcall-tile.speaking .gcall-av-ring {
+      border-color: #34d399;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.55);
+    }
+    .gcall-dropin-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.26));
+      border-bottom: 1px solid rgba(52, 211, 153, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 12;
+      shrink: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1733,11 +1841,19 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="btnChatVoiceCall" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="語音通話" aria-label="語音通話">📞</button>
           <button type="button" id="btnChatVideoCall" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="視訊通話" aria-label="視訊通話">📹</button>
+          <button type="button" id="btnChatGroupVoiceCall" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="群組語音通話（最多 6 人）" aria-label="群組語音通話">📞</button>
           <button type="button" id="btnChatGroupInfo" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="群組資訊與管理">⚙️</button>
         </div>
       </div>
 
       <div class="chat-stage">
+        <div id="groupActiveCallBar" class="hidden gcall-dropin-bar">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span id="groupActiveCallText" class="text-xs font-extrabold text-emerald-100 truncate">群組語音通話中（1/6 人）</span>
+          </div>
+          <button type="button" id="btnJoinGroupActiveCall" class="lu-btn lu-btn-green lu-btn-sm !min-h-[34px] !py-1 !px-3 shrink-0">立即加入</button>
+        </div>
         <div id="chatMsgs" class="chat-body"></div>
         <button type="button" id="btnJumpUnread" class="hidden jump-unread-btn">↓ 0 則新訊息</button>
       </div>
@@ -2272,27 +2388,33 @@
 
     <!-- FULL-SCREEN 1-ON-1 VOICE & VIDEO CALL OVERLAY -->
     <div id="callScreen" class="call-screen">
-      <video id="callRemoteVideo" class="call-remote-video hidden" autoplay playsinline webkit-playsinline></video>
       <audio id="callRemoteAudio" autoplay playsinline></audio>
-      <video id="callLocalVideo" class="call-local-pip hidden" autoplay muted playsinline webkit-playsinline></video>
 
       <div class="call-top-bar">
         <button type="button" id="btnCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-3" title="縮小通話畫面">↓ 縮小</button>
-        <div id="callTopBadge" class="px-3 py-1 rounded-full bg-black/50 border border-white/15 text-[11px] font-extrabold text-slate-200">🔒 點對點通話</div>
-        <div id="callTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[44px] text-right"></div>
+        <div id="callTopBadge" class="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-extrabold text-slate-200 truncate">🔒 點對點通話</div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnCallFitToggle" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 !text-[11px]" title="切換畫面比例">完整畫面</button>
+          <div id="callTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[42px] text-right"></div>
+        </div>
       </div>
 
-      <div id="callVoiceStage" class="call-voice-stage">
-        <div class="call-avatar-halo">
-          <span id="callRing1" class="call-pulse-ring"></span>
-          <span id="callRing2" class="call-pulse-ring r2"></span>
-          <div id="callPeerAv"></div>
+      <div id="callMediaStage" class="call-media-stage">
+        <video id="callRemoteVideo" class="call-remote-video hidden" autoplay playsinline webkit-playsinline></video>
+        <video id="callLocalVideo" class="call-local-pip hidden" autoplay muted playsinline webkit-playsinline title="點擊切換小窗位置"></video>
+
+        <div id="callVoiceStage" class="call-voice-stage">
+          <div class="call-avatar-halo">
+            <span id="callRing1" class="call-pulse-ring"></span>
+            <span id="callRing2" class="call-pulse-ring r2"></span>
+            <div id="callPeerAv"></div>
+          </div>
+          <h2 id="callPeerName" class="text-2xl font-extrabold text-white m-0 drop-shadow"></h2>
+          <div id="callPeerHandle" class="text-xs font-bold text-blue-300 mt-1"></div>
+          <div id="callStatusText" class="mt-3 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-slate-100">正在連線...</div>
+          <div id="callSubHint" class="hidden mt-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11.5px] font-bold text-emerald-200"></div>
+          <button type="button" id="btnCallUnblockAudio" class="hidden mt-3 lu-btn lu-btn-primary lu-btn-sm">🔊 點擊開啟通話聲音</button>
         </div>
-        <h2 id="callPeerName" class="text-2xl font-extrabold text-white m-0 drop-shadow"></h2>
-        <div id="callPeerHandle" class="text-xs font-bold text-blue-300 mt-1"></div>
-        <div id="callStatusText" class="mt-3 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-slate-100">正在連線...</div>
-        <div id="callSubHint" class="hidden mt-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11.5px] font-bold text-emerald-200"></div>
-        <button type="button" id="btnCallUnblockAudio" class="hidden mt-3 lu-btn lu-btn-primary lu-btn-sm">🔊 點擊開啟通話聲音</button>
       </div>
 
       <div class="call-controls-wrap">
@@ -2309,10 +2431,14 @@
         </div>
 
         <!-- Outgoing / Connected Call Controls -->
-        <div id="callActiveBar" class="flex items-center justify-center gap-5">
+        <div id="callActiveBar" class="flex items-center justify-center gap-3 sm:gap-5">
           <button type="button" id="btnCallMute" class="call-ctrl-btn">
             <span id="callMuteIcon" class="call-ctrl-circle">🎙️</span>
             <span id="callMuteLbl">靜音</span>
+          </button>
+          <button type="button" id="btnCallSpeaker" class="call-ctrl-btn active">
+            <span id="callSpeakerIcon" class="call-ctrl-circle">🔊</span>
+            <span id="callSpeakerLbl">擴音</span>
           </button>
           <button type="button" id="btnCallCam" class="call-ctrl-btn hidden">
             <span id="callCamIcon" class="call-ctrl-circle">📹</span>
@@ -2325,6 +2451,84 @@
           <button type="button" id="btnCallHangup" class="call-ctrl-btn">
             <span class="call-ctrl-circle hangup">📵</span>
             <span>掛斷</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MINIMIZED GROUP VOICE CALL FLOATING PILL -->
+    <button type="button" id="gcallMiniPill" class="call-mini-pill hidden">
+      <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+      <span id="gcallMiniText">🎙️ 群組語音 · 1/6 人 · 00:00 · 點擊返回</span>
+    </button>
+
+    <!-- FULL-SCREEN 6-PERSON GROUP VOICE CALL OVERLAY -->
+    <div id="groupCallScreen" class="call-screen">
+      <div id="gcallAudioBin" class="hidden"></div>
+
+      <div class="call-top-bar">
+        <button type="button" id="btnGCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-3" title="縮小通話畫面">↓ 縮小</button>
+        <div id="gcallTopBadge" class="px-3 py-1 rounded-full bg-black/50 border border-white/15 text-[11px] font-extrabold text-emerald-200">🎙️ 群組語音 · 最多 6 人</div>
+        <div id="gcallTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[44px] text-right"></div>
+      </div>
+
+      <!-- Incoming Group Call Stage -->
+      <div id="gcallIncomingStage" class="hidden call-voice-stage">
+        <div class="call-avatar-halo">
+          <span class="call-pulse-ring"></span>
+          <span class="call-pulse-ring r2"></span>
+          <div id="gcallIncomingAv"></div>
+        </div>
+        <h2 id="gcallIncomingTitle" class="text-2xl font-extrabold text-white m-0 drop-shadow"></h2>
+        <div id="gcallIncomingSub" class="text-xs font-bold text-blue-300 mt-1.5"></div>
+        <div id="gcallIncomingHint" class="mt-3 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-xs font-extrabold text-emerald-200">🎙️ 純語音低耗電模式 · 隨時可自由進出</div>
+      </div>
+
+      <!-- Active Group Voice Room Stage -->
+      <div id="gcallActiveStage" class="flex-1 flex flex-col justify-between px-4 py-2 overflow-y-auto">
+        <div class="text-center mb-3">
+          <h2 id="gcallRoomTitle" class="text-lg font-extrabold text-white m-0 truncate"></h2>
+          <div id="gcallRoomSubtitle" class="text-xs font-bold text-emerald-300 mt-0.5">1 / 6 人通話中 · 省電純語音</div>
+          <div id="gcallPushStatus" class="hidden mt-1.5 inline-block px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200"></div>
+        </div>
+
+        <div id="gcallGrid" class="gcall-grid my-auto"></div>
+
+        <div class="text-center mt-2">
+          <button type="button" id="btnGCallUnblockAudio" class="hidden lu-btn lu-btn-primary lu-btn-sm">🔊 點擊開啟群組通話聲音</button>
+        </div>
+      </div>
+
+      <div class="call-controls-wrap">
+        <!-- Incoming Controls -->
+        <div id="gcallIncomingBar" class="hidden flex items-center justify-around max-w-[300px] mx-auto">
+          <button type="button" id="btnGCallDismiss" class="call-ctrl-btn">
+            <span class="call-ctrl-circle hangup">✕</span>
+            <span>稍後再說</span>
+          </button>
+          <button type="button" id="btnGCallJoin" class="call-ctrl-btn">
+            <span class="call-ctrl-circle accept">📞</span>
+            <span>加入通話</span>
+          </button>
+        </div>
+
+        <!-- Active Controls -->
+        <div id="gcallActiveBar" class="flex items-center justify-center gap-4 sm:gap-6">
+          <button type="button" id="btnGCallMute" class="call-ctrl-btn">
+            <span id="gcallMuteIcon" class="call-ctrl-circle">🎙️</span>
+            <span id="gcallMuteLbl">靜音</span>
+          </button>
+          <button type="button" id="btnGCallSpeaker" class="call-ctrl-btn active">
+            <span id="gcallSpeakerIcon" class="call-ctrl-circle">🔊</span>
+            <span id="gcallSpeakerLbl">擴音</span>
+          </button>
+          <button type="button" id="btnGCallRingOthers" class="call-ctrl-btn">
+            <span class="call-ctrl-circle">🔔</span>
+            <span>提醒成員</span>
+          </button>
+          <button type="button" id="btnGCallLeave" class="call-ctrl-btn">
+            <span class="call-ctrl-circle hangup">📵</span>
+            <span>離開通話</span>
           </button>
         </div>
       </div>
@@ -2373,7 +2577,8 @@
       NOTES: "linkup_notes",
       MEDIA_CHUNKS: "linkup_media_chunks",
       REPORTS: "linkup_reports",
-      CALLS: "linkup_calls"
+      CALLS: "linkup_calls",
+      GROUP_CALLS: "linkup_group_calls"
     };
     const SAFETY_ADMIN_ID = "waiyinnn";
     const REPORT_REASONS = ["暴力／血腥內容", "色情／不雅內容", "騷擾／霸凌", "詐騙／垃圾訊息", "其他違規內容"];
@@ -2568,7 +2773,31 @@
       pendingChatParam: "",
       pendingGroupParam: "",
       pendingCallParam: "",
+      pendingGCallParam: "",
       calls: {},
+      groupCalls: {},
+      gcall: {
+        roomId: null,
+        groupId: null,
+        phase: "idle",       // "idle" | "incoming" | "active"
+        localStream: null,
+        muted: false,
+        speakerOn: true,
+        speaking: false,
+        minimized: false,
+        joinedAt: 0,
+        timer: null,
+        heartbeatTimer: null,
+        pushTimer: null,
+        pushCount: 0,
+        fromNotif: false,
+        pairUnsub: null,
+        peers: {},
+        localVadTimer: null,
+        localVadSrc: null,
+        dismissedIds: new Set(),
+        loggedIds: new Set()
+      },
       call: {
         id: null,
         role: "",        // "caller" | "callee"
@@ -2579,8 +2808,11 @@
         localStream: null,
         remoteStream: null,
         muted: false,
+        speakerOn: true,
         camOff: false,
         facing: "user",
+        videoContain: false,
+        pipBottom: false,
         minimized: false,
         connectedAt: 0,
         ringStartAt: 0,
@@ -3000,9 +3232,13 @@
                 try {
                   const u = new URL(rawUrl, location.href);
                   const callP = String(u.searchParams.get("call") || "").trim();
+                  const gcallP = String(u.searchParams.get("gcall") || "").trim();
                   const chatP = cleanId(u.searchParams.get("chat") || "");
                   const groupP = String(u.searchParams.get("group") || "").trim();
-                  if (callP) {
+                  if (gcallP) {
+                    if (S.me) handlePendingGroupCallDeepLink(gcallP);
+                    else S.pendingGCallParam = gcallP;
+                  } else if (callP) {
                     if (S.me) handlePendingCallDeepLink(callP);
                     else S.pendingCallParam = callP;
                   } else if (chatP && S.me) {
@@ -4347,6 +4583,8 @@
       const isIncoming = c.phase === "incoming";
       const isActive = c.phase === "active";
 
+      scr.classList.toggle("video-mode", isVideo && !isIncoming);
+
       if (c.minimized && !isIncoming) {
         scr.classList.remove("open");
         if (mini) {
@@ -4362,20 +4600,29 @@
       $("callPeerAv").innerHTML = avHtml(peer, 108);
       $("callPeerName").textContent = peer.name;
       $("callPeerHandle").textContent = peer.handle;
-      $("callTopBadge").textContent = isVideo ? "📹 1 對 1 視訊通話" : "📞 1 對 1 語音通話";
+      $("callTopBadge").textContent = isVideo ? `📹 ${peer.name}` : "📞 1 對 1 語音通話";
 
       const showRings = c.phase === "incoming" || c.phase === "outgoing";
       if ($("callRing1")) $("callRing1").classList.toggle("hidden", !showRings);
       if ($("callRing2")) $("callRing2").classList.toggle("hidden", !showRings);
 
       const hasRemoteVid = isVideo && isActive && c.remoteStream && c.remoteStream.getVideoTracks().length > 0;
-      $("callRemoteVideo").classList.toggle("hidden", !hasRemoteVid);
+      const remoteVidEl = $("callRemoteVideo");
+      remoteVidEl.classList.toggle("hidden", !hasRemoteVid);
+      remoteVidEl.classList.toggle("fit-contain", !!c.videoContain);
       $("callVoiceStage").classList.toggle("hidden", hasRemoteVid);
+
+      const fitBtn = $("btnCallFitToggle");
+      if (fitBtn) {
+        fitBtn.classList.toggle("hidden", !hasRemoteVid);
+        fitBtn.textContent = c.videoContain ? "填滿畫面" : "完整畫面";
+      }
 
       const showLocalPip = isVideo && !!c.localStream && !c.camOff && !isIncoming;
       const localVidEl = $("callLocalVideo");
       localVidEl.classList.toggle("hidden", !showLocalPip);
       localVidEl.classList.toggle("rear-cam", c.facing === "environment");
+      localVidEl.classList.toggle("pip-bottom", !!c.pipBottom);
 
       $("callIncomingBar").classList.toggle("hidden", !isIncoming);
       $("callActiveBar").classList.toggle("hidden", isIncoming);
@@ -4388,6 +4635,14 @@
         muteBtn.classList.toggle("active", !!c.muted);
         $("callMuteIcon").textContent = c.muted ? "🔇" : "🎙️";
         $("callMuteLbl").textContent = c.muted ? "已靜音" : "靜音";
+      }
+
+      const spkBtn = $("btnCallSpeaker");
+      if (spkBtn) {
+        const spk = c.speakerOn !== false;
+        spkBtn.classList.toggle("active", spk);
+        $("callSpeakerIcon").textContent = spk ? "🔊" : "🔈";
+        $("callSpeakerLbl").textContent = spk ? "擴音" : "非擴音";
       }
 
       const camBtn = $("btnCallCam");
@@ -4579,6 +4834,7 @@
           tryPlay(audEl);
         }
       }
+      applyMediaElementsSpeakerMode([vidEl, audEl], S.call.speakerOn !== false);
       updateCallUI();
     }
 
@@ -4678,8 +4934,11 @@
       S.call.kind = "voice";
       S.call.phase = "idle";
       S.call.muted = false;
+      S.call.speakerOn = true;
       S.call.camOff = false;
       S.call.facing = "user";
+      S.call.videoContain = false;
+      S.call.pipBottom = false;
       S.call.minimized = false;
       S.call.connectedAt = 0;
       S.call.ringStartAt = 0;
@@ -4964,6 +5223,48 @@
       updateCallUI();
     }
 
+    async function applyMediaElementsSpeakerMode(elements, speakerOn) {
+      const vol = speakerOn ? 1.0 : 0.24;
+      let sinkId = "";
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          const outs = devs.filter((d) => d.kind === "audiooutput" && d.deviceId);
+          if (outs.length > 1) {
+            if (!speakerOn) {
+              const ear = outs.find((d) => /earpiece|handset|receiver|聽筒/i.test(d.label || ""));
+              if (ear) sinkId = ear.deviceId;
+            } else {
+              const spk = outs.find((d) => /speaker|default|揚聲器|擴音/i.test(d.label || ""));
+              if (spk) sinkId = spk.deviceId;
+            }
+          }
+        }
+      } catch (e) {}
+
+      for (const el of (elements || [])) {
+        if (!el) continue;
+        try { el.volume = vol; } catch (e) {}
+        if (sinkId && typeof el.setSinkId === "function") {
+          try { await el.setSinkId(sinkId); } catch (e) {}
+        }
+      }
+    }
+
+    function toggleCallSpeaker() {
+      S.call.speakerOn = !(S.call.speakerOn !== false);
+      const spk = S.call.speakerOn;
+      applyMediaElementsSpeakerMode([$("callRemoteVideo"), $("callRemoteAudio")], spk);
+      updateCallUI();
+      if (spk) {
+        toast("🔊 已開啟擴音模式");
+      } else {
+        toast(isIOSDevice()
+          ? "🔈 已切換至非擴音（低音量・如需聽筒可於 iOS 控制中心切換）"
+          : "🔈 已切換至非擴音模式");
+      }
+    }
+
     function toggleCallCamera() {
       if (!S.call.localStream || S.call.kind !== "video") return;
       S.call.camOff = !S.call.camOff;
@@ -5131,6 +5432,996 @@
         });
         if (freshest) presentIncomingCall(freshest, true);
       } catch (e) {}
+    }
+
+    /* =====================================================================
+       6D. 6-PERSON GROUP VOICE CALL ENGINE (BATTERY-SAVING AUDIO MESH)
+       ===================================================================== */
+    const GCALL_MAX_PARTICIPANTS = 6;
+    const GCALL_STALE_PARTICIPANT_MS = 85000;
+    const GCALL_RING_FRESH_MS = 65000;
+
+    function getActiveRoomParticipants(room) {
+      if (!room || room.status !== "active" || !room.participants || typeof room.participants !== "object") return [];
+      const now = Date.now();
+      return Object.values(room.participants)
+        .filter((p) => {
+          if (!p || !p.uid) return false;
+          const lastBeat = Number(p.pingAt || p.joinedAt || 0);
+          return lastBeat > 0 && (now - lastBeat) < GCALL_STALE_PARTICIPANT_MS;
+        })
+        .sort((a, b) => Number(a.joinedAt || 0) - Number(b.joinedAt || 0));
+    }
+
+    function getActiveGroupCallForGroup(gid) {
+      if (!gid) return null;
+      let best = null;
+      Object.values(S.groupCalls).forEach((room) => {
+        if (!room || room.groupId !== gid || room.status !== "active") return;
+        const activeList = getActiveRoomParticipants(room);
+        if (!activeList.length) return;
+        if (!best || Number(room.createdAt || 0) > Number(best.createdAt || 0)) {
+          best = room;
+        }
+      });
+      return best;
+    }
+
+    function stopGCallPushLoop() {
+      clearInterval(S.gcall.pushTimer);
+      S.gcall.pushTimer = null;
+    }
+
+    function sendGCallPushAlert(roomId, gid, seqNum) {
+      if (!S.me || !roomId || !gid || !S.groups[gid]) return;
+      const grp = S.groups[gid];
+      const room = S.groupCalls[roomId];
+      const joinedSet = new Set(getActiveRoomParticipants(room).map((p) => canonicalId(p.uid)));
+      joinedSet.add(S.me.id);
+      const targets = (grp.members || []).map(canonicalId).filter((id) => id && !joinedSet.has(id));
+      if (!targets.length) {
+        stopGCallPushLoop();
+        return;
+      }
+      const callerName = S.me.name || ("@" + S.me.id);
+      const title = seqNum > 1
+        ? `📞 ${grp.name} · 群組語音進行中`
+        : `📞 ${grp.name} · 群組語音來電`;
+      const body = seqNum > 1
+        ? `${callerName} 邀請你加入群組語音通話（第 ${seqNum} 次提醒），點擊立即加入`
+        : `${callerName} 發起了群組語音通話，點擊立即加入`;
+      sendLockScreenPush({
+        to: targets,
+        title,
+        body,
+        url: APP_PUBLIC_URL + "?gcall=" + encodeURIComponent(roomId)
+      });
+    }
+
+    function startGCallPushLoop(roomId, gid) {
+      stopGCallPushLoop();
+      S.gcall.pushCount = 1;
+      sendGCallPushAlert(roomId, gid, 1);
+      updateGroupCallUI();
+
+      let repeats = 0;
+      S.gcall.pushTimer = setInterval(() => {
+        if (S.gcall.roomId !== roomId || S.gcall.phase !== "active") {
+          stopGCallPushLoop();
+          return;
+        }
+        const room = S.groupCalls[roomId];
+        if (getActiveRoomParticipants(room).length > 1) {
+          stopGCallPushLoop();
+          updateGroupCallUI();
+          return;
+        }
+        repeats++;
+        S.gcall.pushCount = 1 + repeats;
+        sendGCallPushAlert(roomId, gid, S.gcall.pushCount);
+        updateGroupCallUI();
+        if (repeats >= CALL_PUSH_MAX_REPEATS) stopGCallPushLoop();
+      }, CALL_PUSH_INTERVAL_MS);
+    }
+
+    function attachSimpleVoiceVAD(stream, onSpeakingChange) {
+      try {
+        unlockAudio();
+        const ctx = S.audioCtx;
+        if (!ctx || !stream || !stream.getAudioTracks().length) return null;
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.5;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        let prevSpeaking = false;
+        const timer = setInterval(() => {
+          if (document.hidden) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const nowSpeaking = avg > 16;
+          if (nowSpeaking !== prevSpeaking) {
+            prevSpeaking = nowSpeaking;
+            onSpeakingChange(nowSpeaking);
+          }
+        }, 180);
+        return {
+          stop() {
+            clearInterval(timer);
+            try { src.disconnect(); } catch (e) {}
+            try { analyser.disconnect(); } catch (e) {}
+          }
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function cleanupGCallPeer(peerId) {
+      const pObj = S.gcall.peers[peerId];
+      if (!pObj) return;
+      if (pObj.vad) { try { pObj.vad.stop(); } catch (e) {} }
+      if (pObj.pc) {
+        try {
+          pObj.pc.onicecandidate = null;
+          pObj.pc.ontrack = null;
+          pObj.pc.onconnectionstatechange = null;
+          pObj.pc.close();
+        } catch (e) {}
+      }
+      if (pObj.audioEl) {
+        try { pObj.audioEl.pause(); pObj.audioEl.srcObject = null; pObj.audioEl.remove(); } catch (e) {}
+      }
+      delete S.gcall.peers[peerId];
+    }
+
+    function cleanupAllGCallResources() {
+      stopCallTone();
+      stopGCallPushLoop();
+      clearInterval(S.gcall.timer);
+      clearInterval(S.gcall.heartbeatTimer);
+      S.gcall.timer = null;
+      S.gcall.heartbeatTimer = null;
+
+      if (S.gcall.pairUnsub) {
+        try { S.gcall.pairUnsub(); } catch (e) {}
+        S.gcall.pairUnsub = null;
+      }
+      if (S.gcall.localVad) {
+        try { S.gcall.localVad.stop(); } catch (e) {}
+        S.gcall.localVad = null;
+      }
+      Object.keys(S.gcall.peers).forEach((pid) => cleanupGCallPeer(pid));
+      S.gcall.peers = {};
+
+      if (S.gcall.localStream) {
+        try { S.gcall.localStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        S.gcall.localStream = null;
+      }
+      const bin = $("gcallAudioBin");
+      if (bin) bin.innerHTML = "";
+      if ($("btnGCallUnblockAudio")) $("btnGCallUnblockAudio").classList.add("hidden");
+
+      S.gcall.roomId = null;
+      S.gcall.groupId = null;
+      S.gcall.phase = "idle";
+      S.gcall.muted = false;
+      S.gcall.speakerOn = true;
+      S.gcall.speaking = false;
+      S.gcall.minimized = false;
+      S.gcall.joinedAt = 0;
+      S.gcall.pushCount = 0;
+      S.gcall.fromNotif = false;
+
+      updateGroupCallUI();
+      updateGroupChatBannerUI();
+    }
+
+    function recordGroupCallLogMessage({ roomId, gid, starterId, dur }) {
+      if (!roomId || !gid || !S.groups[gid]) return;
+      if (S.gcall.loggedIds.has(roomId)) return;
+      S.gcall.loggedIds.add(roomId);
+
+      const mid = `gcallmsg_${roomId}`;
+      const ts = Math.max(Date.now(), (S.hlc[gid] || 0) + 1);
+      S.hlc[gid] = ts;
+      const seq = ++S.seq;
+      const msgObj = {
+        id: mid,
+        groupId: gid,
+        from: canonicalId(starterId || S.me.id),
+        text: "",
+        img: "",
+        voice: null,
+        callLog: {
+          callId: roomId,
+          isGroup: true,
+          kind: "voice",
+          status: "ended",
+          dur: Math.max(1, Math.round(Number(dur || 1)))
+        },
+        deleted: false,
+        readBy: [S.me.id],
+        ts,
+        seq
+      };
+      S.seenGroupMsgIds.add(mid);
+      mergeGroupMsgs(gid, [msgObj]);
+      S.groups[gid].updatedAt = ts;
+      saveAll();
+      cloudSet(COL.GROUP_MSGS, mid, msgObj);
+      cloudSet(COL.GROUPS, gid, { updatedAt: ts });
+      if (S.chatMode === "group" && S.groupId === gid) renderChatMsgs(true);
+      else renderChats();
+    }
+
+    function updateGroupChatBannerUI() {
+      const bar = $("groupActiveCallBar");
+      const txt = $("groupActiveCallText");
+      const btn = $("btnJoinGroupActiveCall");
+      if (!bar || !txt || !btn) return;
+
+      if (S.chatMode !== "group" || !S.groupId) {
+        bar.classList.add("hidden");
+        return;
+      }
+      const activeRoom = getActiveGroupCallForGroup(S.groupId);
+      if (!activeRoom) {
+        bar.classList.add("hidden");
+        return;
+      }
+      const plist = getActiveRoomParticipants(activeRoom);
+      const count = plist.length;
+      const amInThisRoom = S.gcall.phase === "active" && S.gcall.roomId === activeRoom.id;
+
+      bar.classList.remove("hidden");
+      if (amInThisRoom) {
+        txt.textContent = `🎙️ 你正在此群組通話中（${count}/${GCALL_MAX_PARTICIPANTS} 人）`;
+        btn.textContent = "返回通話";
+        btn.disabled = false;
+      } else if (count >= GCALL_MAX_PARTICIPANTS) {
+        txt.textContent = `🔴 群組語音通話已滿（${count}/${GCALL_MAX_PARTICIPANTS} 人）`;
+        btn.textContent = "已滿 6 人";
+        btn.disabled = true;
+      } else {
+        txt.textContent = `🟢 群組語音通話中（${count}/${GCALL_MAX_PARTICIPANTS} 人）`;
+        btn.textContent = "立即加入";
+        btn.disabled = false;
+      }
+    }
+
+    function updateGroupCallUI() {
+      const gc = S.gcall;
+      const scr = $("groupCallScreen");
+      const mini = $("gcallMiniPill");
+      if (!scr) return;
+
+      if (gc.phase === "idle" || !gc.roomId) {
+        scr.classList.remove("open");
+        if (mini) mini.classList.add("hidden");
+        return;
+      }
+
+      const grp = S.groups[gc.groupId] || { name: "群組語音", grad: GRADS[0], emoji: "👥", avatar: "" };
+      const room = S.groupCalls[gc.roomId];
+      const activeParts = getActiveRoomParticipants(room);
+      const count = Math.max(gc.phase === "active" ? 1 : 0, activeParts.length);
+      const isIncoming = gc.phase === "incoming";
+
+      if (gc.minimized && !isIncoming) {
+        scr.classList.remove("open");
+        if (mini) {
+          const clk = gc.joinedAt ? fmtCallClock((Date.now() - gc.joinedAt) / 1000) : "00:00";
+          $("gcallMiniText").textContent = `🎙️ ${grp.name} · ${count}/${GCALL_MAX_PARTICIPANTS} 人 · ${clk} · 點擊返回`;
+          mini.classList.remove("hidden");
+        }
+      } else {
+        scr.classList.add("open");
+        if (mini) mini.classList.add("hidden");
+      }
+
+      $("gcallIncomingStage").classList.toggle("hidden", !isIncoming);
+      $("gcallActiveStage").classList.toggle("hidden", isIncoming);
+      $("gcallIncomingBar").classList.toggle("hidden", !isIncoming);
+      $("gcallActiveBar").classList.toggle("hidden", isIncoming);
+      $("btnGCallMinimize").classList.toggle("hidden", isIncoming);
+
+      if (isIncoming) {
+        const host = getUser((room && room.hostId) || "");
+        $("gcallIncomingAv").innerHTML = groupAvHtml(grp, 102);
+        $("gcallIncomingTitle").textContent = grp.name;
+        $("gcallIncomingSub").textContent = `${host.name} 發起了群組語音 · 目前 ${count}/${GCALL_MAX_PARTICIPANTS} 人在線`;
+        if ($("gcallIncomingHint")) {
+          $("gcallIncomingHint").textContent = gc.fromNotif
+            ? "⚡ 已由鎖屏通知開啟 · 點下方綠色鍵立即加入"
+            : "🎙️ 純語音低耗電模式 · 隨時可自由進出";
+        }
+        $("gcallTopTimer").textContent = "";
+        return;
+      }
+
+      /* Active Group Call Room View */
+      $("gcallRoomTitle").textContent = grp.name;
+      $("gcallRoomSubtitle").textContent = `${count} / ${GCALL_MAX_PARTICIPANTS} 人通話中 · 純語音省電模式`;
+      const clk = gc.joinedAt ? fmtCallClock((Date.now() - gc.joinedAt) / 1000) : "00:00";
+      $("gcallTopTimer").textContent = clk;
+
+      const pushStatus = $("gcallPushStatus");
+      if (pushStatus) {
+        if (count <= 1 && gc.pushCount > 0) {
+          pushStatus.textContent = `🔔 已向群組成員發送鎖屏提醒 (${gc.pushCount}/${1 + CALL_PUSH_MAX_REPEATS})`;
+          pushStatus.classList.remove("hidden");
+        } else {
+          pushStatus.classList.add("hidden");
+        }
+      }
+
+      const muteBtn = $("btnGCallMute");
+      if (muteBtn) {
+        muteBtn.classList.toggle("active", !!gc.muted);
+        $("gcallMuteIcon").textContent = gc.muted ? "🔇" : "🎙️";
+        $("gcallMuteLbl").textContent = gc.muted ? "已靜音" : "靜音";
+      }
+
+      const gSpkBtn = $("btnGCallSpeaker");
+      if (gSpkBtn) {
+        const spk = gc.speakerOn !== false;
+        gSpkBtn.classList.toggle("active", spk);
+        $("gcallSpeakerIcon").textContent = spk ? "🔊" : "🔈";
+        $("gcallSpeakerLbl").textContent = spk ? "擴音" : "非擴音";
+      }
+
+      /* Build 6-slot participant grid */
+      const displayList = activeParts.slice();
+      if (S.me && !displayList.some((p) => canonicalId(p.uid) === S.me.id)) {
+        displayList.unshift({ uid: S.me.id, joinedAt: gc.joinedAt, muted: gc.muted });
+      }
+
+      const tiles = displayList.slice(0, GCALL_MAX_PARTICIPANTS).map((p) => {
+        const uid = canonicalId(p.uid);
+        const isMe = S.me && uid === S.me.id;
+        const u = getUser(uid);
+        const peerConn = !isMe ? gc.peers[uid] : null;
+        const isMuted = isMe ? !!gc.muted : !!p.muted;
+        const isSpeaking = !isMuted && (isMe ? !!gc.speaking : !!(peerConn && peerConn.speaking));
+        const stLabel = isMe
+          ? (isMuted ? "🔇 已靜音" : "● 自己（已連線）")
+          : (peerConn && peerConn.state === "connected" ? (isMuted ? "🔇 已靜音" : "● 已連線") : "⏳ 連線中...");
+
+        return `<div class="gcall-tile${isSpeaking ? " speaking" : ""}">
+          <div class="gcall-av-ring mb-2">${avHtml(u, 64)}</div>
+          <div class="text-xs font-extrabold text-white truncate max-w-[130px]">${esc(u.name)}${isMe ? " (你)" : ""}</div>
+          <div class="text-[10.5px] font-bold ${isMuted ? "text-rose-300" : (isSpeaking ? "text-emerald-300" : "text-slate-300")} mt-0.5">${stLabel}</div>
+        </div>`;
+      });
+
+      const emptySlots = Math.max(0, GCALL_MAX_PARTICIPANTS - tiles.length);
+      for (let i = 0; i < emptySlots; i++) {
+        tiles.push(`<button type="button" class="gcall-tile empty-slot" data-gcall-invite="1">
+          <div class="w-12 h-12 rounded-full bg-white/5 border border-dashed border-white/25 flex items-center justify-center text-lg text-slate-300 mb-1.5">＋</div>
+          <div class="text-[11px] font-bold text-slate-300">空位 · 點擊提醒成員</div>
+        </button>`);
+      }
+      $("gcallGrid").innerHTML = tiles.join("");
+    }
+
+    function startGCallClockAndHeartbeat(roomId) {
+      clearInterval(S.gcall.timer);
+      clearInterval(S.gcall.heartbeatTimer);
+      S.gcall.timer = setInterval(() => {
+        if (S.gcall.phase !== "active" || S.gcall.roomId !== roomId) {
+          clearInterval(S.gcall.timer);
+          S.gcall.timer = null;
+          return;
+        }
+        const clk = fmtCallClock((Date.now() - S.gcall.joinedAt) / 1000);
+        if ($("gcallTopTimer")) $("gcallTopTimer").textContent = clk;
+        if (S.gcall.minimized && $("gcallMiniText")) {
+          const grp = S.groups[S.gcall.groupId] || { name: "群組語音" };
+          const cnt = Math.max(1, getActiveRoomParticipants(S.groupCalls[roomId]).length);
+          $("gcallMiniText").textContent = `🎙️ ${grp.name} · ${cnt}/${GCALL_MAX_PARTICIPANTS} 人 · ${clk} · 點擊返回`;
+        }
+      }, 1000);
+
+      S.gcall.heartbeatTimer = setInterval(() => {
+        if (S.gcall.phase !== "active" || S.gcall.roomId !== roomId || !S.me || !S.cloud.ready || !S.cloud.db) return;
+        S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).set({
+          updatedAt: Date.now(),
+          participants: {
+            [S.me.id]: {
+              uid: S.me.id,
+              joinedAt: S.gcall.joinedAt,
+              pingAt: Date.now(),
+              muted: !!S.gcall.muted
+            }
+          }
+        }, { merge: true }).catch(() => {});
+      }, 25000);
+    }
+
+    function createGroupPeerConnection(roomId, peerId, epoch, isOfferer) {
+      cleanupGCallPeer(peerId);
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      const audioEl = document.createElement("audio");
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      const bin = $("gcallAudioBin");
+      if (bin) bin.appendChild(audioEl);
+
+      const peerEntry = {
+        pc,
+        audioEl,
+        remoteStream: new MediaStream(),
+        epoch,
+        isOfferer,
+        addedOfferIce: new Set(),
+        addedAnswerIce: new Set(),
+        remoteIceQueue: [],
+        state: "connecting",
+        speaking: false,
+        vad: null
+      };
+      S.gcall.peers[peerId] = peerEntry;
+
+      if (S.gcall.localStream) {
+        S.gcall.localStream.getAudioTracks().forEach((tr) => pc.addTrack(tr, S.gcall.localStream));
+      }
+
+      const pairKey = [S.me.id, peerId].sort().join("__");
+      const pairRef = S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).collection("pairs").doc(pairKey);
+
+      pc.onicecandidate = (ev) => {
+        if (!ev.candidate || S.gcall.roomId !== roomId) return;
+        const candStr = JSON.stringify(ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate);
+        const field = isOfferer ? "offererIce" : "answererIce";
+        pairRef.set({
+          epoch,
+          [field]: firebase.firestore.FieldValue.arrayUnion(candStr)
+        }, { merge: true }).catch(() => {});
+      };
+
+      pc.ontrack = (ev) => {
+        if (S.gcall.roomId !== roomId) return;
+        const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : peerEntry.remoteStream;
+        if (!ev.streams || !ev.streams[0]) stream.addTrack(ev.track);
+        peerEntry.remoteStream = stream;
+        audioEl.srcObject = stream;
+        audioEl.muted = false;
+        applyMediaElementsSpeakerMode([audioEl], S.gcall.speakerOn !== false);
+        const p = audioEl.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            if ($("btnGCallUnblockAudio")) $("btnGCallUnblockAudio").classList.remove("hidden");
+          });
+        }
+        if (!peerEntry.vad) {
+          peerEntry.vad = attachSimpleVoiceVAD(stream, (spk) => {
+            peerEntry.speaking = spk;
+            updateGroupCallUI();
+          });
+        }
+      };
+
+      const onState = () => {
+        const st = pc.connectionState || pc.iceConnectionState;
+        if (st === "connected" || st === "completed") {
+          peerEntry.state = "connected";
+          updateGroupCallUI();
+        } else if (st === "failed" || st === "closed") {
+          peerEntry.state = "disconnected";
+          updateGroupCallUI();
+        }
+      };
+      pc.onconnectionstatechange = onState;
+      pc.oniceconnectionstatechange = onState;
+
+      return peerEntry;
+    }
+
+    async function flushGroupPeerIce(peerEntry) {
+      if (!peerEntry || !peerEntry.pc || !peerEntry.pc.remoteDescription) return;
+      while (peerEntry.remoteIceQueue.length) {
+        const raw = peerEntry.remoteIceQueue.shift();
+        try {
+          const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+          if (parsed && parsed.candidate) {
+            await peerEntry.pc.addIceCandidate(new RTCIceCandidate(parsed));
+          }
+        } catch (e) {}
+      }
+    }
+
+    async function reconcileGroupCallPeers(roomId, pairDocsMap) {
+      if (!S.me || S.gcall.phase !== "active" || S.gcall.roomId !== roomId || !S.cloud.ready || !S.cloud.db) return;
+      const room = S.groupCalls[roomId];
+      if (!room || room.status !== "active") return;
+
+      const activeParts = getActiveRoomParticipants(room);
+      const activeIds = new Set(activeParts.map((p) => canonicalId(p.uid)));
+      activeIds.delete(S.me.id);
+
+      /* Clean up peers who left the room */
+      Object.keys(S.gcall.peers).forEach((pid) => {
+        if (!activeIds.has(pid)) cleanupGCallPeer(pid);
+      });
+
+      const myPart = (room.participants && room.participants[S.me.id]) || { joinedAt: S.gcall.joinedAt };
+      const myJoined = Number(myPart.joinedAt || S.gcall.joinedAt || 0);
+
+      for (const peerId of activeIds) {
+        const peerPart = room.participants[peerId];
+        if (!peerPart) continue;
+        const peerJoined = Number(peerPart.joinedAt || 0);
+        const isOfferer = S.me.id < peerId;
+        const epoch = isOfferer ? `${myJoined}_${peerJoined}` : `${peerJoined}_${myJoined}`;
+        const pairKey = [S.me.id, peerId].sort().join("__");
+        const pairRef = S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).collection("pairs").doc(pairKey);
+        const pDoc = pairDocsMap ? pairDocsMap[pairKey] : null;
+
+        let entry = S.gcall.peers[peerId];
+        if (entry && entry.epoch !== epoch) {
+          cleanupGCallPeer(peerId);
+          entry = null;
+        }
+
+        if (isOfferer) {
+          if (!entry) {
+            entry = createGroupPeerConnection(roomId, peerId, epoch, true);
+            try {
+              const offer = await entry.pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+              await entry.pc.setLocalDescription(offer);
+              await pairRef.set({
+                epoch,
+                offerer: S.me.id,
+                answerer: peerId,
+                offer: { type: offer.type, sdp: offer.sdp },
+                answer: null,
+                offererIce: [],
+                answererIce: [],
+                updatedAt: Date.now()
+              });
+            } catch (e) {}
+          }
+          if (entry && pDoc && pDoc.epoch === epoch) {
+            if (pDoc.answer && !entry.pc.remoteDescription) {
+              try {
+                await entry.pc.setRemoteDescription(new RTCSessionDescription(pDoc.answer));
+                await flushGroupPeerIce(entry);
+              } catch (e) {}
+            }
+            if (Array.isArray(pDoc.answererIce)) {
+              pDoc.answererIce.forEach((raw) => {
+                if (!entry.addedAnswerIce.has(raw)) {
+                  entry.addedAnswerIce.add(raw);
+                  entry.remoteIceQueue.push(raw);
+                }
+              });
+              await flushGroupPeerIce(entry);
+            }
+          }
+        } else {
+          /* Answerer waits until Offerer publishes offer with matching epoch */
+          if (!pDoc || pDoc.epoch !== epoch || !pDoc.offer) continue;
+          if (!entry) {
+            entry = createGroupPeerConnection(roomId, peerId, epoch, false);
+            try {
+              await entry.pc.setRemoteDescription(new RTCSessionDescription(pDoc.offer));
+              const answer = await entry.pc.createAnswer();
+              await entry.pc.setLocalDescription(answer);
+              await pairRef.set({
+                epoch,
+                answer: { type: answer.type, sdp: answer.sdp },
+                updatedAt: Date.now()
+              }, { merge: true });
+            } catch (e) {}
+          }
+          if (entry && Array.isArray(pDoc.offererIce)) {
+            pDoc.offererIce.forEach((raw) => {
+              if (!entry.addedOfferIce.has(raw)) {
+                entry.addedOfferIce.add(raw);
+                entry.remoteIceQueue.push(raw);
+              }
+            });
+            await flushGroupPeerIce(entry);
+          }
+        }
+      }
+      updateGroupCallUI();
+    }
+
+    function subscribeGroupCallPairs(roomId) {
+      if (S.gcall.pairUnsub) {
+        try { S.gcall.pairUnsub(); } catch (e) {}
+        S.gcall.pairUnsub = null;
+      }
+      if (!S.cloud.ready || !S.cloud.db) return;
+      const latestPairs = {};
+      S.gcall._latestPairs = latestPairs;
+      S.gcall.pairUnsub = S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).collection("pairs")
+        .onSnapshot((snap) => {
+          snap.forEach((d) => { latestPairs[d.id] = d.data(); });
+          reconcileGroupCallPeers(roomId, latestPairs);
+        }, () => {});
+    }
+
+    async function startGroupVoiceCall(gid) {
+      if (!S.me || !gid || !S.groups[gid]) return;
+      if (!S.cloud.ready || !S.cloud.db) {
+        toast("雲端尚未連線，暫時無法發起群組通話");
+        return;
+      }
+      if (S.call.phase !== "idle" || S.gcall.phase !== "idle") {
+        toast("你目前正在通話中");
+        return;
+      }
+
+      /* If this group already has an active call room, join it directly instead of creating a duplicate */
+      const existing = getActiveGroupCallForGroup(gid);
+      if (existing) {
+        await joinGroupVoiceCall(existing.id, false);
+        return;
+      }
+
+      pauseAllReels();
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      unlockAudio();
+
+      let stream;
+      try {
+        stream = await requestCallMedia("voice", "user");
+      } catch (err) {
+        toast(err && err.message ? err.message : "無法存取麥克風");
+        return;
+      }
+
+      const now = Date.now();
+      const roomId = `gcall_${now}_${Math.random().toString(36).slice(2, 6)}`;
+      const grp = S.groups[gid];
+
+      S.gcall.roomId = roomId;
+      S.gcall.groupId = gid;
+      S.gcall.phase = "active";
+      S.gcall.localStream = stream;
+      S.gcall.muted = false;
+      S.gcall.speaking = false;
+      S.gcall.minimized = false;
+      S.gcall.joinedAt = now;
+      S.gcall.fromNotif = false;
+      S.gcall.dismissedIds.add(roomId);
+
+      S.gcall.localVad = attachSimpleVoiceVAD(stream, (spk) => {
+        if (S.gcall.muted) spk = false;
+        if (S.gcall.speaking !== spk) {
+          S.gcall.speaking = spk;
+          updateGroupCallUI();
+        }
+      });
+
+      const roomDoc = {
+        id: roomId,
+        groupId: gid,
+        groupName: grp.name || "群組",
+        hostId: S.me.id,
+        status: "active",
+        maxParticipants: GCALL_MAX_PARTICIPANTS,
+        participants: {
+          [S.me.id]: { uid: S.me.id, joinedAt: now, pingAt: now, muted: false }
+        },
+        createdAt: now,
+        updatedAt: now,
+        endedAt: 0
+      };
+      S.groupCalls[roomId] = roomDoc;
+
+      updateGroupCallUI();
+      updateGroupChatBannerUI();
+      startGCallClockAndHeartbeat(roomId);
+      subscribeGroupCallPairs(roomId);
+
+      try {
+        await S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).set(roomDoc);
+        startGCallPushLoop(roomId, gid);
+      } catch (e) {
+        cleanupAllGCallResources();
+        toast("建立群組語音房間失敗，請稍後重試");
+      }
+    }
+
+    async function joinGroupVoiceCall(roomId, fromNotif) {
+      if (!S.me || !roomId) return;
+      if (S.call.phase !== "idle") {
+        toast("你目前正在 1 對 1 通話中");
+        return;
+      }
+      if (S.gcall.phase === "active" && S.gcall.roomId === roomId) {
+        S.gcall.minimized = false;
+        updateGroupCallUI();
+        return;
+      }
+      if (S.gcall.phase === "active") {
+        toast("你目前已在另一個群組通話中");
+        return;
+      }
+
+      let room = S.groupCalls[roomId];
+      if (!room && S.cloud.ready && S.cloud.db) {
+        try {
+          const snap = await S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).get();
+          if (snap.exists) {
+            room = Object.assign({ id: snap.id }, snap.data());
+            S.groupCalls[room.id] = room;
+          }
+        } catch (e) {}
+      }
+      if (!room || room.status !== "active") {
+        toast("該群組語音通話已結束");
+        cleanupAllGCallResources();
+        return;
+      }
+
+      const activeList = getActiveRoomParticipants(room).filter((p) => canonicalId(p.uid) !== S.me.id);
+      if (activeList.length >= GCALL_MAX_PARTICIPANTS) {
+        toast(`群組語音通話已達 ${GCALL_MAX_PARTICIPANTS} 人上限`);
+        if (S.gcall.phase === "incoming") cleanupAllGCallResources();
+        return;
+      }
+
+      stopCallTone();
+      pauseAllReels();
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      unlockAudio();
+
+      let stream;
+      try {
+        stream = await requestCallMedia("voice", "user");
+      } catch (err) {
+        toast(err && err.message ? err.message : "無法存取麥克風");
+        return;
+      }
+
+      const now = Date.now();
+      S.gcall.roomId = roomId;
+      S.gcall.groupId = room.groupId;
+      S.gcall.phase = "active";
+      S.gcall.localStream = stream;
+      S.gcall.muted = false;
+      S.gcall.speaking = false;
+      S.gcall.minimized = false;
+      S.gcall.joinedAt = now;
+      S.gcall.fromNotif = !!fromNotif;
+      S.gcall.dismissedIds.add(roomId);
+
+      S.gcall.localVad = attachSimpleVoiceVAD(stream, (spk) => {
+        if (S.gcall.muted) spk = false;
+        if (S.gcall.speaking !== spk) {
+          S.gcall.speaking = spk;
+          updateGroupCallUI();
+        }
+      });
+
+      if (!room.participants) room.participants = {};
+      room.participants[S.me.id] = { uid: S.me.id, joinedAt: now, pingAt: now, muted: false };
+
+      updateGroupCallUI();
+      updateGroupChatBannerUI();
+      startGCallClockAndHeartbeat(roomId);
+      subscribeGroupCallPairs(roomId);
+
+      try {
+        await S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).set({
+          status: "active",
+          updatedAt: now,
+          participants: {
+            [S.me.id]: { uid: S.me.id, joinedAt: now, pingAt: now, muted: false }
+          }
+        }, { merge: true });
+        reconcileGroupCallPeers(roomId, S.gcall._latestPairs || {});
+      } catch (e) {
+        cleanupAllGCallResources();
+        toast("加入群組通話失敗，請重試");
+      }
+    }
+
+    function dismissIncomingGroupCall() {
+      if (S.gcall.roomId) S.gcall.dismissedIds.add(S.gcall.roomId);
+      cleanupAllGCallResources();
+      toast("已忽略來電提醒，你仍可隨時從群組聊天室加入");
+    }
+
+    async function leaveGroupVoiceCall() {
+      const roomId = S.gcall.roomId;
+      const gid = S.gcall.groupId;
+      const joinedAt = S.gcall.joinedAt;
+      const room = roomId ? S.groupCalls[roomId] : null;
+      const dur = joinedAt ? Math.max(1, Math.round((Date.now() - joinedAt) / 1000)) : 0;
+
+      cleanupAllGCallResources();
+      if (!roomId || !S.me || !S.cloud.ready || !S.cloud.db) return;
+
+      const remaining = getActiveRoomParticipants(room).filter((p) => canonicalId(p.uid) !== S.me.id);
+      const roomRef = S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId);
+      try {
+        if (remaining.length === 0) {
+          await roomRef.update({
+            status: "ended",
+            endedAt: Date.now(),
+            updatedAt: Date.now(),
+            [`participants.${S.me.id}`]: firebase.firestore.FieldValue.delete()
+          });
+          if (room) {
+            room.status = "ended";
+            if (room.participants) delete room.participants[S.me.id];
+          }
+          const totalDur = room && room.createdAt ? Math.max(dur, Math.round((Date.now() - Number(room.createdAt)) / 1000)) : dur;
+          recordGroupCallLogMessage({
+            roomId,
+            gid,
+            starterId: (room && room.hostId) || S.me.id,
+            dur: totalDur
+          });
+        } else {
+          await roomRef.update({
+            updatedAt: Date.now(),
+            [`participants.${S.me.id}`]: firebase.firestore.FieldValue.delete()
+          });
+          if (room && room.participants) delete room.participants[S.me.id];
+        }
+      } catch (e) {}
+      renderChats();
+      updateGroupChatBannerUI();
+    }
+
+    function toggleGroupCallSpeaker() {
+      S.gcall.speakerOn = !(S.gcall.speakerOn !== false);
+      const spk = S.gcall.speakerOn;
+      const els = Object.values(S.gcall.peers).map((p) => p && p.audioEl).filter(Boolean);
+      applyMediaElementsSpeakerMode(els, spk);
+      updateGroupCallUI();
+      if (spk) {
+        toast("🔊 群組通話已開啟擴音模式");
+      } else {
+        toast(isIOSDevice()
+          ? "🔈 群組通話已切換至非擴音（低音量・如需聽筒可於 iOS 控制中心切換）"
+          : "🔈 群組通話已切換至非擴音模式");
+      }
+    }
+
+    function toggleGroupCallMute() {
+      if (!S.gcall.localStream || S.gcall.phase !== "active" || !S.gcall.roomId) return;
+      S.gcall.muted = !S.gcall.muted;
+      if (S.gcall.muted) S.gcall.speaking = false;
+      S.gcall.localStream.getAudioTracks().forEach((t) => { t.enabled = !S.gcall.muted; });
+      const room = S.groupCalls[S.gcall.roomId];
+      if (room && room.participants && room.participants[S.me.id]) {
+        room.participants[S.me.id].muted = S.gcall.muted;
+      }
+      updateGroupCallUI();
+      if (S.cloud.ready && S.cloud.db) {
+        S.cloud.db.collection(COL.GROUP_CALLS).doc(S.gcall.roomId).set({
+          updatedAt: Date.now(),
+          participants: {
+            [S.me.id]: { muted: !!S.gcall.muted, pingAt: Date.now() }
+          }
+        }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function presentIncomingGroupCall(room, fromNotif) {
+      if (!S.me || !room || !room.id || !S.groups[room.groupId]) return;
+      if (S.gcall.dismissedIds.has(room.id) && !fromNotif) return;
+      if (S.call.phase !== "idle" || S.gcall.phase !== "idle") return;
+
+      const activeList = getActiveRoomParticipants(room);
+      if (!activeList.length || activeList.length >= GCALL_MAX_PARTICIPANTS) return;
+
+      pauseAllReels();
+      if (S.voiceRec.active) stopVoiceRecording(false);
+      stopVoicePlayback();
+      hideNotifBanner();
+      document.querySelectorAll(".modal-overlay.open").forEach((m) => m.classList.remove("open"));
+
+      S.gcall.roomId = room.id;
+      S.gcall.groupId = room.groupId;
+      S.gcall.phase = "incoming";
+      S.gcall.fromNotif = !!fromNotif;
+      S.gcall.minimized = false;
+
+      updateGroupCallUI();
+      startCallTone("incoming");
+    }
+
+    function handleGroupCallDocUpdate(room) {
+      if (!S.me || !room || !room.id) return;
+      const grp = S.groups[room.groupId];
+      const amMember = grp && Array.isArray(grp.members) && grp.members.map(canonicalId).includes(S.me.id);
+      if (!amMember) return;
+
+      const activeList = getActiveRoomParticipants(room);
+
+      /* If I am currently in this room */
+      if (S.gcall.roomId === room.id) {
+        if (room.status === "ended") {
+          cleanupAllGCallResources();
+          toast("群組語音通話已結束");
+          return;
+        }
+        if (S.gcall.phase === "active") {
+          reconcileGroupCallPeers(room.id, S.gcall._latestPairs || {});
+        } else if (S.gcall.phase === "incoming" && activeList.length === 0) {
+          cleanupAllGCallResources();
+        }
+        updateGroupCallUI();
+        updateGroupChatBannerUI();
+        return;
+      }
+
+      /* New fresh group voice call started by another member -> ring me if idle */
+      if (room.status === "active" && activeList.length > 0 && activeList.length < GCALL_MAX_PARTICIPANTS) {
+        const ageMs = Date.now() - Number(room.createdAt || 0);
+        const hostId = canonicalId(room.hostId);
+        if (hostId !== S.me.id && ageMs < GCALL_RING_FRESH_MS && !S.gcall.dismissedIds.has(room.id)) {
+          presentIncomingGroupCall(room, false);
+        }
+      }
+
+      updateGroupChatBannerUI();
+      if (S.tab === 3) renderChats();
+    }
+
+    function clearGCallQueryFromUrl() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has("gcall")) {
+          u.searchParams.delete("gcall");
+          const cleanUrl = u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash;
+          window.history.replaceState(null, "", cleanUrl);
+        }
+      } catch (e) {}
+    }
+
+    async function handlePendingGroupCallDeepLink(roomId) {
+      if (!roomId || !S.me) return;
+      clearGCallQueryFromUrl();
+
+      let waited = 0;
+      while ((!S.cloud.ready || !S.cloud.db) && waited < 2500) {
+        await new Promise((r) => setTimeout(r, 100));
+        waited += 100;
+      }
+
+      let room = S.groupCalls[roomId];
+      if (S.cloud.ready && S.cloud.db) {
+        try {
+          const snap = await S.cloud.db.collection(COL.GROUP_CALLS).doc(roomId).get();
+          if (snap.exists) {
+            room = Object.assign({ id: snap.id }, snap.data());
+            S.groupCalls[room.id] = room;
+          }
+        } catch (e) {}
+      }
+      if (!room) {
+        toast("找不到該群組通話或已結束");
+        return;
+      }
+      if (room.groupId && S.groups[room.groupId]) {
+        openGroupChat(room.groupId);
+      }
+      const activeList = getActiveRoomParticipants(room);
+      if (room.status === "active" && activeList.length > 0) {
+        if (activeList.length >= GCALL_MAX_PARTICIPANTS) {
+          toast(`群組語音通話已達 ${GCALL_MAX_PARTICIPANTS} 人上限`);
+        } else {
+          S.gcall.dismissedIds.delete(room.id);
+          presentIncomingGroupCall(room, true);
+        }
+      } else {
+        toast("這場群組語音通話已結束");
+      }
     }
 
     /* =====================================================================
@@ -5504,6 +6795,18 @@
           });
         }, () => {}));
 
+        /* 13. linkup_group_calls (6-Person Group Voice Call Rooms) */
+        S.cloud.unsubs.push(db.collection(COL.GROUP_CALLS).onSnapshot((snap) => {
+          markConnected();
+          snap.forEach((d) => {
+            const raw = d.data();
+            if (!raw) return;
+            const room = Object.assign({ id: d.id }, raw);
+            S.groupCalls[room.id] = room;
+            handleGroupCallDocUpdate(room);
+          });
+        }, () => {}));
+
         setTimeout(() => { if (!connectedSignaled) setSyncStatus("local", "本機模式"); }, 8000);
       } catch (err) {
         S.cloud.ready = false;
@@ -5712,8 +7015,13 @@
       /* Auto-bind OneSignal External ID */
       bindOneSignalUser(u.id);
 
-      /* Handle deep links ?call=, ?add=, ?chat=, ?group= */
-      if (S.pendingCallParam) {
+      /* Handle deep links ?gcall=, ?call=, ?add=, ?chat=, ?group= */
+      if (S.pendingGCallParam) {
+        const targetGCall = S.pendingGCallParam;
+        S.pendingGCallParam = "";
+        switchTab(3);
+        handlePendingGroupCallDeepLink(targetGCall);
+      } else if (S.pendingCallParam) {
         const targetCall = S.pendingCallParam;
         S.pendingCallParam = "";
         switchTab(3);
@@ -6891,6 +8199,7 @@
                 <div class="flex items-center gap-1.5 min-w-0">
                   <strong class="text-[15px] text-white truncate">${esc(g.name)}</strong>
                   <span class="px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-extrabold shrink-0">👥 ${mCount}</span>
+                  ${(() => { const r = getActiveGroupCallForGroup(g.id); const cnt = r ? getActiveRoomParticipants(r).length : 0; return cnt > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold shrink-0">🎙️ ${cnt}/${GCALL_MAX_PARTICIPANTS}</span>` : ""; })()}
                 </div>
                 <span class="text-[11px] ${c.unread ? "text-blue-300 font-bold" : "text-slate-400"} shrink-0">${c.ts ? fmtTime(c.ts) : ""}</span>
               </div>
@@ -7010,6 +8319,7 @@
       updateJumpUnreadBtn();
       $("chatQuoteBar").classList.add("hidden");
       $("chatImgBar").classList.add("hidden");
+      if ($("groupActiveCallBar")) $("groupActiveCallBar").classList.add("hidden");
       $("chatScreen").classList.remove("open");
       $("modalGroupInfo").classList.remove("open");
       $("modalDeleteMsg").classList.remove("open");
@@ -7037,7 +8347,9 @@
       $("chatImgBar").classList.add("hidden");
       $("btnChatVoiceCall").classList.remove("hidden");
       $("btnChatVideoCall").classList.remove("hidden");
+      $("btnChatGroupVoiceCall").classList.add("hidden");
       $("btnChatGroupInfo").classList.add("hidden");
+      if ($("groupActiveCallBar")) $("groupActiveCallBar").classList.add("hidden");
       captureUnreadAnchor("dm", S.chatId);
       markActiveChatRead();
       $("chatScreen").classList.add("open");
@@ -7064,7 +8376,9 @@
       $("chatImgBar").classList.add("hidden");
       $("btnChatVoiceCall").classList.add("hidden");
       $("btnChatVideoCall").classList.add("hidden");
+      $("btnChatGroupVoiceCall").classList.remove("hidden");
       $("btnChatGroupInfo").classList.remove("hidden");
+      updateGroupChatBannerUI();
       captureUnreadAnchor("group", gid);
       markActiveChatRead();
       $("chatScreen").classList.add("open");
@@ -7429,9 +8743,10 @@
           bubbleHtml = `<div class="bubble msg-deleted">${delLabel}</div>`;
         } else if (m.callLog) {
           const cl = m.callLog;
-          const isVid = cl.kind === "video";
+          const isGrpCall = !!cl.isGroup;
+          const isVid = !isGrpCall && cl.kind === "video";
           const isMissed = cl.status === "missed" || cl.status === "declined" || cl.status === "canceled";
-          const title = isVid ? "視訊通話" : "語音通話";
+          const title = isGrpCall ? "群組語音通話" : (isVid ? "視訊通話" : "語音通話");
           let sub = "";
           if (cl.status === "ended" && cl.dur > 0) sub = `通話時間 ${fmtDur(cl.dur)}`;
           else if (cl.status === "missed") sub = sent ? "對方未接聽" : "未接來電";
@@ -7439,15 +8754,17 @@
           else if (cl.status === "canceled") sub = sent ? "已取消撥號" : "對方已取消";
           else sub = "通話已結束";
           const otherPeer = sent ? canonicalId(m.to) : canonicalId(m.from);
-          const cbAttr = isVid ? `data-call-video="${esc(otherPeer)}"` : `data-call-voice="${esc(otherPeer)}"`;
+          const cbAttr = isGrpCall
+            ? `data-gcall-start="${esc(m.groupId || S.groupId || "")}"`
+            : (isVid ? `data-call-video="${esc(otherPeer)}"` : `data-call-voice="${esc(otherPeer)}"`);
           bubbleHtml = `<div class="bubble">
             <div class="call-log-card">
-              <div class="call-log-icon${isMissed ? " missed" : ""}">${isVid ? "📹" : "📞"}</div>
+              <div class="call-log-icon${isMissed ? " missed" : ""}">${isGrpCall ? "🎙️" : (isVid ? "📹" : "📞")}</div>
               <div class="flex-1 min-w-0">
                 <div class="text-[13.5px] font-extrabold leading-tight">${esc(title)}</div>
                 <div class="text-[11px] opacity-85 mt-0.5">${esc(sub)}</div>
               </div>
-              <button type="button" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-extrabold text-white shrink-0" ${cbAttr}>回撥</button>
+              <button type="button" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-extrabold text-white shrink-0" ${cbAttr}>${isGrpCall ? "發起" : "回撥"}</button>
             </div>
           </div>`;
         } else {
@@ -9005,6 +10322,8 @@
 
       /* Logout */
       $("btnLogout").addEventListener("click", () => {
+        if (S.gcall.phase === "active") leaveGroupVoiceCall();
+        else if (S.gcall.phase !== "idle") cleanupAllGCallResources();
         if (S.call.phase !== "idle") hangupCurrentCall();
         if (S.voiceRec.active) stopVoiceRecording(false);
         stopVoicePlayback();
@@ -9100,12 +10419,48 @@
       });
       $("btnChatVoiceCall").addEventListener("click", () => { if (S.peerId) startCall(S.peerId, "voice"); });
       $("btnChatVideoCall").addEventListener("click", () => { if (S.peerId) startCall(S.peerId, "video"); });
+      $("btnChatGroupVoiceCall").addEventListener("click", () => { if (S.groupId) startGroupVoiceCall(S.groupId); });
+      $("btnJoinGroupActiveCall").addEventListener("click", () => {
+        if (!S.groupId) return;
+        const activeRoom = getActiveGroupCallForGroup(S.groupId);
+        if (activeRoom) joinGroupVoiceCall(activeRoom.id, false);
+        else startGroupVoiceCall(S.groupId);
+      });
+      $("btnGCallJoin").addEventListener("click", () => { if (S.gcall.roomId) joinGroupVoiceCall(S.gcall.roomId, S.gcall.fromNotif); });
+      $("btnGCallDismiss").addEventListener("click", dismissIncomingGroupCall);
+      $("btnGCallLeave").addEventListener("click", leaveGroupVoiceCall);
+      $("btnGCallMute").addEventListener("click", toggleGroupCallMute);
+      $("btnGCallSpeaker").addEventListener("click", toggleGroupCallSpeaker);
+      $("btnGCallRingOthers").addEventListener("click", () => {
+        if (S.gcall.roomId && S.gcall.groupId) {
+          sendGCallPushAlert(S.gcall.roomId, S.gcall.groupId, (S.gcall.pushCount || 1) + 1);
+          toast("🔔 已向未加入的群組成員發送鎖屏提醒");
+        }
+      });
+      $("btnGCallMinimize").addEventListener("click", () => { S.gcall.minimized = true; updateGroupCallUI(); });
+      $("gcallMiniPill").addEventListener("click", () => { S.gcall.minimized = false; updateGroupCallUI(); });
+      $("btnGCallUnblockAudio").addEventListener("click", () => {
+        unlockAudio();
+        Object.values(S.gcall.peers).forEach((p) => {
+          if (p && p.audioEl) p.audioEl.play().catch(() => {});
+        });
+        $("btnGCallUnblockAudio").classList.add("hidden");
+      });
       $("btnCallAccept").addEventListener("click", acceptIncomingCall);
       $("btnCallDecline").addEventListener("click", declineIncomingCall);
       $("btnCallHangup").addEventListener("click", () => hangupCurrentCall());
       $("btnCallMute").addEventListener("click", toggleCallMute);
+      $("btnCallSpeaker").addEventListener("click", toggleCallSpeaker);
       $("btnCallCam").addEventListener("click", toggleCallCamera);
       $("btnCallFlip").addEventListener("click", flipCallCamera);
+      $("btnCallFitToggle").addEventListener("click", () => {
+        S.call.videoContain = !S.call.videoContain;
+        updateCallUI();
+      });
+      $("callLocalVideo").addEventListener("click", () => {
+        S.call.pipBottom = !S.call.pipBottom;
+        updateCallUI();
+      });
       $("btnCallMinimize").addEventListener("click", () => { S.call.minimized = true; updateCallUI(); });
       $("callMiniPill").addEventListener("click", () => { S.call.minimized = false; updateCallUI(); });
       $("btnCallUnblockAudio").addEventListener("click", () => {
@@ -9114,6 +10469,7 @@
         if (el) el.play().then(() => $("btnCallUnblockAudio").classList.add("hidden")).catch(() => {});
       });
       window.addEventListener("pagehide", () => {
+        if (S.gcall.phase === "active") leaveGroupVoiceCall();
         if (S.call.phase !== "idle") hangupCurrentCall();
       });
 
@@ -9583,6 +10939,18 @@
         if (el.hasAttribute("data-admin-dismiss-report")) { handleAdminReportDecision(el.getAttribute("data-admin-dismiss-report"), "dismissed"); return; }
         if (el.hasAttribute("data-chat-filter")) { S.chatFilter = el.getAttribute("data-chat-filter"); renderChats(); return; }
         if (el.hasAttribute("data-open-group")) { openGroupChat(el.getAttribute("data-open-group")); return; }
+        if (el.hasAttribute("data-gcall-start")) {
+          const gid = el.getAttribute("data-gcall-start");
+          if (gid) startGroupVoiceCall(gid);
+          return;
+        }
+        if (el.hasAttribute("data-gcall-invite")) {
+          if (S.gcall.roomId && S.gcall.groupId) {
+            sendGCallPushAlert(S.gcall.roomId, S.gcall.groupId, (S.gcall.pushCount || 1) + 1);
+            toast("🔔 已向未加入的群組成員發送鎖屏提醒");
+          }
+          return;
+        }
         if (el.hasAttribute("data-vplay")) { toggleVoicePlay(el.getAttribute("data-vplay")); return; }
         if (el.hasAttribute("data-vseek")) {
           const rect = el.getBoundingClientRect();
@@ -10073,10 +11441,12 @@
         const chatP = cleanId(params.get("chat") || "");
         const groupP = String(params.get("group") || "").trim();
         const callP = String(params.get("call") || "").trim();
+        const gcallP = String(params.get("gcall") || "").trim();
         if (addP) S.pendingAddParam = addP;
         if (chatP) S.pendingChatParam = chatP;
         if (groupP) S.pendingGroupParam = groupP;
         if (callP) S.pendingCallParam = callP;
+        if (gcallP) S.pendingGCallParam = gcallP;
       } catch (e) {}
 
       loadWorld();
