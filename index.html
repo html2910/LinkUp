@@ -310,6 +310,14 @@
     .story-ring.arch {
       background: linear-gradient(135deg, #475569, #64748b);
     }
+    .story-ring.cf {
+      background: linear-gradient(135deg, #10b981, #22c55e, #34d399);
+    }
+    .cf-pill {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
 
     /* Foreground iOS-Style Floating Notification Banner */
     .notif-banner {
@@ -587,6 +595,7 @@
     }
     #modalCreateGroup { z-index: 88; }
     #modalGroupInfo { z-index: 92; }
+    #modalCloseFriends { z-index: 94; }
     #modalDeleteMsg { z-index: 96; }
 
     /* Unread Indicators */
@@ -785,6 +794,15 @@
         </div>
         <div class="glass-card p-3.5 mb-3">
           <textarea id="threadText" class="lu-inp resize-none" rows="2" placeholder="分享此刻想法...（支援 #標籤）"></textarea>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mt-2.5 border border-white/5">
+            <button type="button" id="btnThreadVisPublic" class="py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition" data-thread-vis="public">🌐 公開</button>
+            <button type="button" id="btnThreadVisFriends" class="py-1.5 rounded-xl text-xs font-extrabold text-slate-400 transition" data-thread-vis="friends">👥 僅好友</button>
+            <button type="button" id="btnThreadVisCF" class="py-1.5 rounded-xl text-xs font-extrabold text-slate-400 transition" data-thread-vis="close_friends">⭐ 摯友 (0)</button>
+          </div>
+          <div id="threadVisNote" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-200 mt-2">
+            <span id="threadVisNoteText">⭐ 僅限你與摯友可見</span>
+            <button type="button" class="text-[11px] font-extrabold underline text-emerald-300 bg-transparent border-0 p-0 shrink-0" data-act="open-close-friends">管理摯友</button>
+          </div>
           <div class="flex items-center justify-between gap-2 mt-2.5">
             <select id="threadTopic" class="lu-inp !w-auto !py-2 !px-3 text-sm">
               <option value="日常">日常</option>
@@ -827,8 +845,11 @@
       <!-- TAB 3: 好友 (Friends — Exact @帳號ID Search Only) -->
       <section id="tab3" class="tab-view hidden">
         <div class="flex items-center justify-between mb-3 gap-2">
-          <h2 class="text-xl font-extrabold text-white m-0">好友</h2>
-          <span id="friendsCount" class="text-xs font-bold text-slate-400">0 位好友</span>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-extrabold text-white m-0">好友</h2>
+            <span id="friendsCount" class="text-xs font-bold text-slate-400">0 位好友</span>
+          </div>
+          <button type="button" id="btnOpenCloseFriendsTab" class="lu-btn lu-btn-sm cf-pill" data-act="open-close-friends">⭐ 摯友 (0)</button>
         </div>
 
         <!-- My Friend Card -->
@@ -895,7 +916,10 @@
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-act="copy-url">🔗 複製網址</button>
             <button type="button" class="lu-btn lu-btn-primary lu-btn-sm" data-act="share-invite">📤 分享邀請</button>
           </div>
-          <button type="button" id="btnOpenEditProfile" class="lu-btn lu-btn-glass lu-btn-sm w-full mt-2">✏️ 編輯個人資料</button>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <button type="button" id="btnOpenEditProfile" class="lu-btn lu-btn-glass lu-btn-sm">✏️ 編輯個人資料</button>
+            <button type="button" id="btnOpenCloseFriendsProf" class="lu-btn lu-btn-sm cf-pill" data-act="open-close-friends">⭐ 摯友名單 (0)</button>
+          </div>
         </div>
 
         <!-- Lock-Screen Push & Notification Control Center -->
@@ -1091,7 +1115,10 @@
         <div id="svAuthorBar" class="flex items-center gap-2.5 cursor-pointer">
           <div id="svAuthorAv"></div>
           <div>
-            <div id="svAuthor" class="text-sm font-extrabold text-white"></div>
+            <div class="flex items-center gap-1.5">
+              <span id="svAuthor" class="text-sm font-extrabold text-white"></span>
+              <span id="svCfBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">⭐ 摯友</span>
+            </div>
             <div id="svTime" class="text-[11px] text-white/75"></div>
           </div>
         </div>
@@ -1127,7 +1154,14 @@
           <h3 class="text-base font-extrabold text-white m-0">發佈動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalPost">✕</button>
         </div>
-        <div class="px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">🔒 僅限你與已加為好友的用戶可見</div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5">
+          <button type="button" id="btnPostVisFriends" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition" data-post-vis="friends">👥 所有好友</button>
+          <button type="button" id="btnPostVisCF" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 transition" data-post-vis="close_friends">⭐ 摯友專屬 (0)</button>
+        </div>
+        <div id="postVisNote" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">
+          <span id="postVisNoteText">🔒 僅限你與已加為好友的用戶可見</span>
+          <button type="button" class="text-[11px] font-extrabold underline text-emerald-300 bg-transparent border-0 p-0 shrink-0" data-act="open-close-friends">管理摯友</button>
+        </div>
         <div class="mb-3"><textarea id="postCap" class="lu-inp" rows="3" placeholder="寫下此刻心情..."></textarea></div>
         <div class="mb-3">
           <select id="postLoc" class="lu-inp">
@@ -1155,7 +1189,14 @@
           <h3 class="text-base font-extrabold text-white m-0">發佈 24 小時限時動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalStory">✕</button>
         </div>
-        <div class="px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">🔒 僅限你與已加為好友的用戶可見（24 小時後自動典藏）</div>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5">
+          <button type="button" id="btnStoryVisFriends" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition" data-story-vis="friends">👥 所有好友</button>
+          <button type="button" id="btnStoryVisCF" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 transition" data-story-vis="close_friends">⭐ 摯友專屬 (0)</button>
+        </div>
+        <div id="storyVisNote" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3">
+          <span id="storyVisNoteText">🔒 僅限你與已加為好友的用戶可見（24 小時後自動典藏）</span>
+          <button type="button" class="text-[11px] font-extrabold underline text-emerald-300 bg-transparent border-0 p-0 shrink-0" data-act="open-close-friends">管理摯友</button>
+        </div>
         <div class="mb-3"><input type="text" id="storyCap" class="lu-inp" placeholder="分享此刻瞬間..." /></div>
         <div class="mb-4">
           <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" class="hidden" /></label>
@@ -1335,6 +1376,26 @@
           <button type="button" id="btnDelForMe" class="lu-btn lu-btn-glass w-full">🙈 僅在我裝置刪除（只為自己隱藏）</button>
           <button type="button" class="lu-btn lu-btn-glass w-full" data-close="modalDeleteMsg">取消</button>
         </div>
+      </div>
+    </div>
+
+    <!-- CLOSE FRIENDS MANAGEMENT MODAL -->
+    <div id="modalCloseFriends" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-extrabold text-white m-0">⭐ 摯友名單 (Close Friends)</h3>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalCloseFriends">✕</button>
+        </div>
+        <div class="px-3 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-200 leading-relaxed mb-3">
+          ⭐ 設為摯友後，發佈動態或限時動態時可選擇「<strong>摯友專屬</strong>」；加入或移除名單時，對方<strong>不會</strong>收到通知。
+        </div>
+        <div class="relative mb-3">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔍</span>
+          <input type="text" id="cfSearch" class="lu-inp pl-10" placeholder="搜尋好友..." autocomplete="off" />
+        </div>
+        <div id="cfSummary" class="text-xs font-bold text-emerald-300 mb-2">已選擇 0 位摯友</div>
+        <div id="cfFriendsList" class="max-h-72 overflow-y-auto space-y-1.5 mb-3.5"></div>
+        <button type="button" class="lu-btn lu-btn-green w-full" data-close="modalCloseFriends">完成</button>
       </div>
     </div>
   </div>
@@ -1523,6 +1584,9 @@
       chatImg: "",
       postImg: "",
       storyImg: "",
+      postVis: "friends",
+      storyVis: "friends",
+      threadVis: "public",
       svQueue: [],
       svIdx: 0,
       rmTarget: null,
@@ -1630,6 +1694,7 @@
         lastSeen: Number(raw.lastSeen || 0),
         typingTo: raw.typingTo || "",
         typingAt: Number(raw.typingAt || 0),
+        closeFriends: Array.isArray(raw.closeFriends) ? Array.from(new Set(raw.closeFriends.map(cleanId).filter(Boolean))) : [],
         createdAt: Number(raw.createdAt || Date.now())
       };
     }
@@ -1638,9 +1703,11 @@
       const u = normalizeUser(raw, docId);
       if (!u) return null;
       const existing = S.usersById[u.id];
+      const hasExplicitCF = raw && Array.isArray(raw.closeFriends);
       const merged = existing ? Object.assign({}, existing, u, {
         _docId: existing._docId || u._docId,
-        lastSeen: Math.max(existing.lastSeen || 0, u.lastSeen || 0)
+        lastSeen: Math.max(existing.lastSeen || 0, u.lastSeen || 0),
+        closeFriends: hasExplicitCF ? u.closeFriends : (Array.isArray(existing.closeFriends) ? existing.closeFriends : [])
       }) : u;
       S.usersByDoc[merged._docId] = merged;
       S.usersById[merged.id] = merged;
@@ -2286,12 +2353,12 @@
       Object.values(S.posts).forEach((p) => {
         if (!p) return;
         const aid = canonicalId(p.authorUid || p.authorId);
-        if (aid && aid !== S.me.id && canViewPostsOf(aid) && Number(p.createdAt || 0) > base) cnt++;
+        if (aid && aid !== S.me.id && canViewPost(p) && Number(p.createdAt || 0) > base) cnt++;
       });
       Object.values(S.stories).forEach((s) => {
         if (!s) return;
         const aid = canonicalId(s.authorUid || s.authorId);
-        if (aid && aid !== S.me.id && canViewStoriesOf(aid) && isLive24(s) && Number(s.createdAt || 0) > base) cnt++;
+        if (aid && aid !== S.me.id && canViewStory(s) && isLive24(s) && Number(s.createdAt || 0) > base) cnt++;
       });
       return cnt;
     }
@@ -2301,7 +2368,7 @@
       const base = getChatLastReadTs("tab_thread") || (Date.now() - DAY_MS);
       let cnt = 0;
       Object.values(S.threads).forEach((t) => {
-        if (!t) return;
+        if (!t || !canViewThread(t)) return;
         const aid = canonicalId(t.authorUid || t.authorId);
         if (aid && aid !== S.me.id && Number(t.createdAt || 0) > base) cnt++;
         const replies = Array.isArray(t.replies) ? t.replies : [];
@@ -3072,6 +3139,179 @@
 
     function myFriends() { return S.me ? friendsOf(S.me.id) : []; }
 
+    function myCloseFriends() {
+      if (!S.me) return [];
+      const me = getUser(S.me.id);
+      const frSet = new Set(myFriends());
+      const list = Array.isArray(me.closeFriends) ? me.closeFriends.map(canonicalId) : [];
+      return Array.from(new Set(list.filter((id) => id && id !== S.me.id && frSet.has(id))));
+    }
+
+    function isCloseFriend(otherRef) {
+      const target = canonicalId(otherRef);
+      return !!target && myCloseFriends().includes(target);
+    }
+
+    function hasMeAsCloseFriend(authorRef) {
+      if (!S.me) return false;
+      const aid = canonicalId(authorRef);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      if (!myFriends().includes(aid)) return false;
+      const author = getUser(aid);
+      const cf = Array.isArray(author.closeFriends) ? author.closeFriends.map(canonicalId) : [];
+      return cf.includes(S.me.id);
+    }
+
+    function toggleCloseFriend(targetRef) {
+      if (!S.me || !targetRef) return;
+      const tid = canonicalId(targetRef);
+      if (!tid || tid === S.me.id) return;
+      if (!myFriends().includes(tid)) {
+        toast("必須先成為好友才能加入摯友");
+        return;
+      }
+      const cur = myCloseFriends();
+      const idx = cur.indexOf(tid);
+      const adding = idx < 0;
+      const next = adding ? cur.concat([tid]) : cur.filter((x) => x !== tid);
+
+      const me = getUser(S.me.id);
+      me.closeFriends = next;
+      S.me.closeFriends = next;
+      if (S.usersByDoc[S.me._docId]) S.usersByDoc[S.me._docId].closeFriends = next;
+      const sIdx = S.saved.findIndex((a) => a.id === S.me.id);
+      if (sIdx >= 0) S.saved[sIdx].closeFriends = next;
+
+      saveAll();
+      cloudSet(COL.USERS, S.me._docId, { closeFriends: next });
+      renderAll();
+      syncAudiencePickers();
+      if ($("modalCloseFriends").classList.contains("open")) renderCloseFriendsModal();
+      const u = getUser(tid);
+      toast(adding ? `已將 ${u.name} 加入摯友 ⭐` : `已將 ${u.name} 從摯友移除`);
+    }
+
+    function syncAudiencePickers() {
+      const cfCount = myCloseFriends().length;
+      const pIsCF = S.postVis === "close_friends";
+      const sIsCF = S.storyVis === "close_friends";
+
+      const bpF = $("btnPostVisFriends"), bpC = $("btnPostVisCF"), pNote = $("postVisNote"), pTxt = $("postVisNoteText");
+      if (bpF && bpC) {
+        bpC.textContent = `⭐ 摯友專屬 (${cfCount})`;
+        bpF.className = !pIsCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+        bpC.className = pIsCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+      }
+      if (pNote && pTxt) {
+        pNote.className = pIsCF
+          ? "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11.5px] font-semibold text-emerald-200 mb-3"
+          : "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3";
+        pTxt.textContent = pIsCF
+          ? (cfCount > 0 ? `⭐ 僅限你與 ${cfCount} 位摯友可見` : "⚠️ 尚未設定摯友，請先點右側「管理摯友」")
+          : "🔒 僅限你與已加為好友的用戶可見";
+      }
+
+      const bsF = $("btnStoryVisFriends"), bsC = $("btnStoryVisCF"), sNote = $("storyVisNote"), sTxt = $("storyVisNoteText");
+      if (bsF && bsC) {
+        bsC.textContent = `⭐ 摯友專屬 (${cfCount})`;
+        bsF.className = !sIsCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+        bsC.className = sIsCF
+          ? "py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition"
+          : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+      }
+      if (sNote && sTxt) {
+        sNote.className = sIsCF
+          ? "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11.5px] font-semibold text-emerald-200 mb-3"
+          : "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3";
+        sTxt.textContent = sIsCF
+          ? (cfCount > 0 ? `⭐ 僅限你與 ${cfCount} 位摯友可見（顯示綠色光環）` : "⚠️ 尚未設定摯友，請先點右側「管理摯友」")
+          : "🔒 僅限你與已加為好友的用戶可見（24 小時後自動典藏）";
+      }
+
+      const btP = $("btnThreadVisPublic"), btF = $("btnThreadVisFriends"), btC = $("btnThreadVisCF");
+      const tNote = $("threadVisNote"), tTxt = $("threadVisNoteText");
+      const tv = S.threadVis || "public";
+      if (btP && btF && btC) {
+        btC.textContent = `⭐ 摯友 (${cfCount})`;
+        btP.className = tv === "public"
+          ? "py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
+          : "py-1.5 rounded-xl text-xs font-extrabold text-slate-400 transition";
+        btF.className = tv === "friends"
+          ? "py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
+          : "py-1.5 rounded-xl text-xs font-extrabold text-slate-400 transition";
+        btC.className = tv === "close_friends"
+          ? "py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition"
+          : "py-1.5 rounded-xl text-xs font-extrabold text-slate-400 transition";
+      }
+      if (tNote && tTxt) {
+        if (tv === "public") {
+          tNote.classList.add("hidden");
+        } else if (tv === "friends") {
+          tNote.className = "flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11px] font-semibold text-blue-200 mt-2";
+          tTxt.textContent = "👥 僅限你與已加為好友的用戶可見";
+        } else {
+          tNote.className = "flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-200 mt-2";
+          tTxt.textContent = cfCount > 0 ? `⭐ 僅限你與 ${cfCount} 位摯友可見` : "⚠️ 尚未設定摯友，請先點右側「管理摯友」";
+        }
+      }
+    }
+
+    function openPostModal() {
+      S.postVis = "friends";
+      syncAudiencePickers();
+      $("modalPost").classList.add("open");
+    }
+
+    function openStoryModal() {
+      S.storyVis = "friends";
+      syncAudiencePickers();
+      $("modalStory").classList.add("open");
+    }
+
+    function openCloseFriendsModal() {
+      if (!S.me) return;
+      if ($("cfSearch")) $("cfSearch").value = "";
+      renderCloseFriendsModal();
+      $("modalCloseFriends").classList.add("open");
+    }
+
+    function renderCloseFriendsModal() {
+      if (!S.me) return;
+      const q = ($("cfSearch") && $("cfSearch").value || "").trim().toLowerCase();
+      const cfSet = new Set(myCloseFriends());
+      $("cfSummary").textContent = `已選擇 ${cfSet.size} 位摯友`;
+
+      const friends = myFriends()
+        .map((fid) => getUser(fid))
+        .filter((u) => !q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q))
+        .sort((a, b) => {
+          const ac = cfSet.has(a.id) ? 1 : 0, bc = cfSet.has(b.id) ? 1 : 0;
+          if (ac !== bc) return bc - ac;
+          return a.name.localeCompare(b.name);
+        });
+
+      $("cfFriendsList").innerHTML = friends.length ? friends.map((u) => {
+        const picked = cfSet.has(u.id);
+        return `<div class="flex items-center justify-between p-2.5 rounded-2xl border cursor-pointer ${picked ? "bg-emerald-500/15 border-emerald-500/45" : "bg-[#0b0d14]/80 border-white/5"}" data-toggle-cf="${esc(u.id)}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${avHtml(u, 38)}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${esc(u.name)}</div>
+              <div class="text-[11px] font-bold text-blue-400 truncate">${esc(u.handle)}</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${picked ? "bg-emerald-500 text-white" : "bg-white/10 text-slate-300"}">${picked ? "⭐ 摯友" : "＋ 加入"}</span>
+        </div>`;
+      }).join("") : `<div class="p-5 rounded-2xl bg-[#0b0d14]/70 text-center text-xs text-slate-400">${q ? "找不到符合的好友" : "你暫未有好友，先到「好友」分頁加朋友吧！"}</div>`;
+    }
+
     function relOf(otherId) {
       const target = canonicalId(otherId);
       if (myFriends().includes(target)) return "friend";
@@ -3085,8 +3325,10 @@
       const u = getUser(ref);
       const rel = relOf(u.id);
       let actionHtml = "";
+      const isCF = rel === "friend" && isCloseFriend(u.id);
       if (rel === "friend") {
         actionHtml = `<div class="flex gap-1.5 shrink-0">
+          <button type="button" class="lu-btn ${isCF ? "cf-pill" : "lu-btn-glass"} lu-btn-sm !px-2.5" data-toggle-cf="${esc(u.id)}" title="${isCF ? "移除摯友" : "設為摯友"}">${isCF ? "⭐" : "☆"}</button>
           <button type="button" class="lu-btn lu-btn-primary lu-btn-sm" data-open-chat="${esc(u.id)}">💬</button>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-view-user="${esc(u.id)}">檔案</button>
         </div>`;
@@ -3101,7 +3343,10 @@
         <div class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer" data-view-user="${esc(u.id)}">
           ${avHtml(u, 42)}
           <div class="min-w-0">
-            <div class="text-sm font-extrabold text-white truncate">${esc(u.name)}</div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-sm font-extrabold text-white truncate">${esc(u.name)}</span>
+              ${isCF ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold cf-pill shrink-0">摯友</span>' : ""}
+            </div>
             <div class="text-xs font-bold text-blue-400 truncate">${esc(u.handle)}</div>
           </div>
         </div>
@@ -3187,7 +3432,11 @@
         ? `<div class="text-xs font-bold text-slate-400 mb-2">已送出的邀請 (${out.length})</div>` + out.map((r) => userRowHtml(r.to)).join("")
         : "";
 
-      const fr = myFriends();
+      const cfSet = new Set(myCloseFriends());
+      const btnCfTab = $("btnOpenCloseFriendsTab");
+      if (btnCfTab) btnCfTab.textContent = `⭐ 摯友 (${cfSet.size})`;
+
+      const fr = myFriends().slice().sort((a, b) => (cfSet.has(b) ? 1 : 0) - (cfSet.has(a) ? 1 : 0));
       $("friendsCount").textContent = fr.length + " 位好友";
       $("myFriendsList").innerHTML = fr.length
         ? fr.map((fid) => userRowHtml(fid)).join("")
@@ -3211,6 +3460,37 @@
       return canViewStoriesOf(authorRef);
     }
 
+    function canViewStory(s) {
+      if (!s || !S.me) return false;
+      const aid = canonicalId(s.authorUid || s.authorId);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      if (!myFriends().includes(aid)) return false;
+      if (s.visibility === "close_friends") return hasMeAsCloseFriend(aid);
+      return true;
+    }
+
+    function canViewPost(p) {
+      if (!p || !S.me) return false;
+      const aid = canonicalId(p.authorUid || p.authorId);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      if (!myFriends().includes(aid)) return false;
+      if (p.visibility === "close_friends") return hasMeAsCloseFriend(aid);
+      return true;
+    }
+
+    function canViewThread(t) {
+      if (!t || !S.me) return false;
+      const aid = canonicalId(t.authorUid || t.authorId);
+      if (!aid) return false;
+      if (aid === S.me.id) return true;
+      const vis = t.visibility || "public";
+      if (vis === "close_friends") return hasMeAsCloseFriend(aid);
+      if (vis === "friends") return myFriends().includes(aid);
+      return true;
+    }
+
     function openUserProfile(ref) {
       if (!ref || !S.me) return;
       S.viewingId = canonicalId(ref);
@@ -3225,19 +3505,18 @@
       const u = getUser(S.viewingId);
       const isSelf = u.id === S.me.id;
       const online = u.lastSeen && (Date.now() - u.lastSeen < 90000);
-      const activeStories = canViewStoriesOf(u.id)
-        ? Object.values(S.stories)
-            .filter((s) => s && canonicalId(s.authorUid || s.authorId) === u.id && isLive24(s))
-            .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-        : [];
+      const activeStories = Object.values(S.stories)
+        .filter((s) => s && canonicalId(s.authorUid || s.authorId) === u.id && isLive24(s) && canViewStory(s))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const hasCfStory = activeStories.some((s) => s.visibility === "close_friends");
       const canSeePosts = canViewPostsOf(u.id);
       const userPosts = canSeePosts
         ? Object.values(S.posts)
-            .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id)
+            .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id && canViewPost(p))
             .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         : [];
       const userThreads = Object.values(S.threads)
-        .filter((t) => t && canonicalId(t.authorUid || t.authorId) === u.id)
+        .filter((t) => t && canonicalId(t.authorUid || t.authorId) === u.id && canViewThread(t))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const fCount = friendsOf(u.id).length;
 
@@ -3252,9 +3531,13 @@
             <button type="button" class="lu-btn lu-btn-glass" data-up-act="cancel-unfriend">取消</button>
           </div>`;
         } else {
-          relBtns = `<div class="grid grid-cols-2 gap-2">
-            <button type="button" class="lu-btn lu-btn-primary" data-up-act="chat" data-uid="${esc(u.id)}">💬 傳送訊息</button>
-            <button type="button" class="lu-btn lu-btn-danger" data-up-act="ask-unfriend" data-uid="${esc(u.id)}">移除好友</button>
+          const isCF = isCloseFriend(u.id);
+          relBtns = `<div class="flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="lu-btn lu-btn-primary" data-up-act="chat" data-uid="${esc(u.id)}">💬 傳送訊息</button>
+              <button type="button" class="lu-btn ${isCF ? "cf-pill" : "lu-btn-glass"}" data-toggle-cf="${esc(u.id)}">${isCF ? "⭐ 已是摯友" : "☆ 設為摯友"}</button>
+            </div>
+            <button type="button" class="lu-btn lu-btn-danger lu-btn-sm w-full" data-up-act="ask-unfriend" data-uid="${esc(u.id)}">移除好友</button>
           </div>`;
         }
       } else if (rel === "out") {
@@ -3269,7 +3552,7 @@
       }
 
       const avWrap = activeStories.length
-        ? `<button type="button" class="story-ring border-0 cursor-pointer" data-up-act="play-stories" data-uid="${esc(u.id)}">${avHtml(u, 82)}</button>`
+        ? `<button type="button" class="story-ring${hasCfStory ? " cf" : ""} border-0 cursor-pointer" data-up-act="play-stories" data-uid="${esc(u.id)}">${avHtml(u, 82)}</button>`
         : `<button type="button" class="border-0 bg-transparent p-0 cursor-pointer" data-up-act="zoom-av" data-uid="${esc(u.id)}">${avHtml(u, 82)}</button>`;
 
       let tabContent = "";
@@ -3279,8 +3562,11 @@
         } else {
           tabContent = userPosts.length ? userPosts.map((p) => {
             const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
-            return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
-              <div class="text-[11px] text-slate-400 mb-1.5">${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+            return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${p.visibility === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
+                <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
+                ${p.visibility === "close_friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>' : ""}
+              </div>
               ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-56 object-cover rounded-xl mb-2 block" />` : ""}
               <div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</div>
               <div class="flex gap-2 mt-2.5">
@@ -3295,10 +3581,17 @@
           const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
           const replies = Array.isArray(t.replies) ? t.replies : [];
           const isOpen = !!S.expandedThreadReplies[t.id];
-          return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border border-white/5 mb-2.5">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+          const tVis = t.visibility || "public";
+          const tVisBadge = tVis === "close_friends"
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill">⭐ 摯友</span>'
+            : (tVis === "friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">👥 好友</span>' : "");
+          return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${tVis === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
               <span>${fmtDatePill(t.createdAt)} ${fmtTime(t.createdAt)}</span>
-              <span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 font-bold">${esc(t.topic || "日常")}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${tVisBadge}
+                <span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 font-bold">${esc(t.topic || "日常")}</span>
+              </div>
             </div>
             <div class="text-sm text-slate-100 leading-relaxed">${esc(t.text || "")}</div>
             <div class="flex items-center flex-wrap gap-2 mt-2.5">
@@ -4469,44 +4762,59 @@
         <span class="text-[11px] font-bold">發佈</span>
       </button>`;
 
+      const myLive = mine.filter(isLive24);
+      const myHasCf = myLive.some((s) => s.visibility === "close_friends");
+      const myRingCls = myLive.length ? (myHasCf ? " cf" : "") : " arch";
       const myRing = mine.length ? `<button type="button" class="flex flex-col items-center gap-1.5 min-w-[66px] bg-transparent border-0 p-0 text-slate-200" data-play-mine="0">
-        <div class="story-ring relative${mine.some(isLive24) ? "" : " arch"}">${avHtml(S.me, 50)}
-          <span class="absolute -bottom-0.5 -right-0.5 min-w-[19px] h-[19px] rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#121726]">${mine.length}</span>
+        <div class="story-ring relative${myRingCls}">${avHtml(S.me, 50)}
+          <span class="absolute -bottom-0.5 -right-0.5 min-w-[19px] h-[19px] rounded-full ${myHasCf ? "bg-emerald-500" : "bg-blue-600"} text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#121726]">${myHasCf ? "⭐" : mine.length}</span>
         </div>
         <span class="text-[11px] font-bold">我的動態</span>
       </button>` : "";
 
-      const friendSet = new Set(myFriends());
-      const seen = {};
-      let otherRings = "";
+      const authorBuckets = {};
+      const authorOrder = [];
       Object.values(S.stories).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach((s) => {
+        if (!s || !isLive24(s) || !canViewStory(s)) return;
         const aid = canonicalId(s.authorUid || s.authorId);
-        if (aid && aid !== S.me.id && friendSet.has(aid) && isLive24(s) && !seen[aid]) {
-          seen[aid] = true;
-          const u = getUser(aid);
-          otherRings += `<button type="button" class="flex flex-col items-center gap-1.5 min-w-[66px] bg-transparent border-0 p-0 text-slate-200" data-play-user="${esc(aid)}">
-            <div class="story-ring">${avHtml(u, 50)}</div>
-            <span class="text-[11px] font-bold truncate max-w-[64px]">${esc(u.name)}</span>
-          </button>`;
+        if (!aid || aid === S.me.id) return;
+        if (!authorBuckets[aid]) {
+          authorBuckets[aid] = { hasCf: false };
+          authorOrder.push(aid);
         }
+        if (s.visibility === "close_friends") authorBuckets[aid].hasCf = true;
+      });
+
+      let otherRings = "";
+      authorOrder.forEach((aid) => {
+        const u = getUser(aid);
+        const isCf = authorBuckets[aid].hasCf;
+        otherRings += `<button type="button" class="flex flex-col items-center gap-1.5 min-w-[66px] bg-transparent border-0 p-0 text-slate-200" data-play-user="${esc(aid)}">
+          <div class="story-ring relative${isCf ? " cf" : ""}">${avHtml(u, 50)}${isCf ? '<span class="absolute -bottom-0.5 -right-0.5 w-[19px] h-[19px] rounded-full bg-emerald-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#121726]">⭐</span>' : ""}</div>
+          <span class="text-[11px] font-bold truncate max-w-[64px]">${esc(u.name)}</span>
+        </button>`;
       });
       $("storiesRail").innerHTML = addHtml + myRing + otherRings;
 
       const posts = Object.values(S.posts)
-        .filter((p) => p && canViewPostsOf(p.authorUid || p.authorId))
+        .filter((p) => p && canViewPost(p))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       $("feedList").innerHTML = posts.length ? posts.map((p) => {
         const aid = canonicalId(p.authorUid || p.authorId);
         const u = getUser(aid);
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         const cmts = Array.isArray(p.comments) ? p.comments : [];
-        return `<article class="glass-card p-4 mb-3">
-          <div class="flex items-center gap-2.5 cursor-pointer" data-view-user="${esc(u.id)}">
-            ${avHtml(u, 38)}
-            <div class="min-w-0">
-              <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
-              <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+        const isCfPost = p.visibility === "close_friends";
+        return `<article class="glass-card p-4 mb-3${isCfPost ? " border-emerald-500/35" : ""}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
+              ${avHtml(u, 38)}
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
+                <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+              </div>
             </div>
+            ${isCfPost ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>' : ""}
           </div>
           ${p.img ? `<div class="relative mt-2.5 rounded-2xl overflow-hidden cursor-pointer select-none" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" class="w-full max-h-80 object-cover block" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
           <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</p>
@@ -4536,9 +4844,12 @@
           return `<div class="relative aspect-[9/14] rounded-2xl overflow-hidden p-2.5 flex flex-col justify-between text-white cursor-pointer" style="background:${s.grad || GRADS[0]};" data-play-mine="${idx}">
             ${s.img ? `<img src="${esc(s.img)}" class="absolute inset-0 w-full h-full object-cover" alt="" />` : ""}
             <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/70"></div>
-            <div class="relative z-10 flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${live ? "bg-emerald-500/90" : "bg-slate-900/80"}">${live ? "● 顯示中" : "📦 已典藏"}</span>
-              <button type="button" class="w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center border-0" data-del-story="${esc(s.id)}">🗑️</button>
+            <div class="relative z-10 flex items-center justify-between gap-1">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${live ? "bg-emerald-500/90" : "bg-slate-900/80"}">${live ? "● 顯示中" : "📦 已典藏"}</span>
+                ${s.visibility === "close_friends" ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-600 text-white">⭐ 摯友</span>' : ""}
+              </div>
+              <button type="button" class="w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center border-0 shrink-0" data-del-story="${esc(s.id)}">🗑️</button>
             </div>
             <div class="relative z-10 text-xs font-extrabold text-center">${esc(s.text || "")}</div>
             <div class="relative z-10 text-[10px] text-center opacity-85">${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}</div>
@@ -4548,8 +4859,8 @@
     }
 
     function openSV(queue, idx) {
-      const visibleQueue = (queue || []).filter((s) => s && canViewStoriesOf(s.authorUid || s.authorId));
-      if (!visibleQueue.length) { toast("成為好友後才可查看對方的限時動態"); return; }
+      const visibleQueue = (queue || []).filter((s) => s && canViewStory(s));
+      if (!visibleQueue.length) { toast("暫無可查看的限時動態"); return; }
       S.svQueue = visibleQueue;
       S.svIdx = Math.min(idx || 0, visibleQueue.length - 1);
       $("svScreen").classList.add("open");
@@ -4559,7 +4870,7 @@
 
     function renderSV() {
       const s = S.svQueue[S.svIdx];
-      if (!s || !canViewStoriesOf(s.authorUid || s.authorId)) {
+      if (!s || !canViewStory(s)) {
         $("svScreen").classList.remove("open");
         $("bottomDock").classList.remove("dock-hide");
         return;
@@ -4567,6 +4878,8 @@
       const u = getUser(s.authorUid || s.authorId);
       $("svAuthorAv").innerHTML = avHtml(u, 36);
       $("svAuthor").textContent = `${u.name} ${u.handle}`;
+      const cfB = $("svCfBadge");
+      if (cfB) cfB.classList.toggle("hidden", s.visibility !== "close_friends");
       $("svTime").textContent = `${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}`;
       $("svStage").style.background = s.grad || GRADS[0];
       $("svCaption").textContent = s.text || "";
@@ -4587,7 +4900,10 @@
 
     function renderThreads() {
       if (!S.me) return;
-      const all = Object.values(S.threads).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      syncAudiencePickers();
+      const all = Object.values(S.threads)
+        .filter((t) => t && canViewThread(t))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const q = ($("threadSearch").value || "").trim();
       const clr = $("btnClrThreadSearch");
       clr.classList.toggle("hidden", !q);
@@ -4624,16 +4940,23 @@
         const hasReplyMatch = !!(qL && replies.some((r) => (r.text || "").toLowerCase().includes(qL)));
         const expVal = S.expandedThreadReplies[t.id];
         const isOpen = expVal !== undefined ? !!expVal : hasReplyMatch;
-        return `<article class="glass-card p-4 mb-3">
+        const tVis = t.visibility || "public";
+        const tVisBadge = tVis === "close_friends"
+          ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>'
+          : (tVis === "friends" ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 shrink-0">👥 好友</span>' : "");
+        return `<article class="glass-card p-4 mb-3${tVis === "close_friends" ? " border-emerald-500/35" : ""}">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 cursor-pointer" data-view-user="${esc(u.id)}">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
               ${avHtml(u, 36)}
-              <div>
-                <div class="text-sm font-extrabold text-white">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
                 <div class="text-[11px] text-slate-400">${fmtTime(t.createdAt)}</div>
               </div>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">${esc(t.topic || "日常")}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${tVisBadge}
+              <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">${esc(t.topic || "日常")}</span>
+            </div>
           </div>
           <p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${hlText(t.text, q)}</p>
           <div class="flex items-center flex-wrap gap-2 mt-3 pt-2.5 border-t border-white/10">
@@ -4674,6 +4997,8 @@
       $("profName").textContent = me.name;
       $("profHandle").textContent = me.handle;
       $("profBio").textContent = me.bio || "尚未填寫個人簡介";
+      const btnCfProf = $("btnOpenCloseFriendsProf");
+      if (btnCfProf) btnCfProf.textContent = `⭐ 摯友名單 (${myCloseFriends().length})`;
       syncKeepToggles();
       updatePushStatusUI();
 
@@ -4685,7 +5010,10 @@
           return `<div class="relative min-w-[78px] w-[78px] aspect-[9/14] rounded-2xl overflow-hidden p-2 flex flex-col justify-between text-white cursor-pointer shrink-0" style="background:${s.grad || GRADS[0]};" data-play-mine="${idx}">
             ${s.img ? `<img src="${esc(s.img)}" class="absolute inset-0 w-full h-full object-cover" alt="" />` : ""}
             <div class="absolute inset-0 bg-gradient-to-b from-black/40 to-black/70"></div>
-            <span class="relative z-10 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full self-start ${live ? "bg-emerald-500/90" : "bg-slate-900/80"}">${live ? "顯示中" : "已典藏"}</span>
+            <div class="relative z-10 flex items-center justify-between gap-1">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${live ? "bg-emerald-500/90" : "bg-slate-900/80"}">${live ? "顯示中" : "已典藏"}</span>
+              ${s.visibility === "close_friends" ? '<span class="text-[9px] font-extrabold px-1 rounded-full bg-emerald-600 text-white">⭐</span>' : ""}
+            </div>
             <div class="relative z-10 text-[10px] font-bold text-center line-clamp-2">${esc(s.text || "")}</div>
           </div>`;
         }).join("");
@@ -4761,6 +5089,8 @@
         if ((S.chatMode === "dm" && S.chatId) || (S.chatMode === "group" && S.groupId)) renderChatMsgs(false);
         if ($("modalUserProfile").classList.contains("open") && S.viewingId) renderUserProfileModal();
         if ($("modalGroupInfo").classList.contains("open") && S.groupId) renderGroupInfoModal();
+        if ($("modalCloseFriends").classList.contains("open")) renderCloseFriendsModal();
+        if ($("modalPost").classList.contains("open") || $("modalStory").classList.contains("open")) syncAudiencePickers();
       } catch (e) {}
     }
 
@@ -4829,10 +5159,11 @@
         btn.addEventListener("click", () => switchTab(Number(btn.getAttribute("data-tab"))));
       });
       $("btnJumpAddFriend").addEventListener("click", () => { switchTab(3); setTimeout(() => $("friendSearch").focus(), 70); });
-      $("btnOpenPost").addEventListener("click", () => $("modalPost").classList.add("open"));
+      $("btnOpenPost").addEventListener("click", openPostModal);
       $("btnOpenMyStories").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
       $("btnProfStoriesAll").addEventListener("click", () => { renderMyStoriesGrid(); $("modalMyStories").classList.add("open"); });
-      $("btnNewStoryFromArch").addEventListener("click", () => { $("modalMyStories").classList.remove("open"); $("modalStory").classList.add("open"); });
+      $("btnNewStoryFromArch").addEventListener("click", () => { $("modalMyStories").classList.remove("open"); openStoryModal(); });
+      $("cfSearch").addEventListener("input", renderCloseFriendsModal);
 
       ["keepLoginA", "keepLoginB", "keepLoginProf"].forEach((id) => {
         $(id).addEventListener("change", (e) => { S.keepIn = !!e.target.checked; syncKeepToggles(); saveAll(); });
@@ -4990,17 +5321,19 @@
           img: S.postImg,
           likes: [],
           comments: [],
-          visibility: "friends",
+          visibility: S.postVis === "close_friends" ? "close_friends" : "friends",
           createdAt: Date.now(),
           _col: COL.POSTS
         };
         S.posts[p.id] = p;
+        const wasCF = p.visibility === "close_friends";
         $("postCap").value = ""; $("postLoc").value = ""; S.postImg = ""; $("postImgPrev").classList.add("hidden");
+        S.postVis = "friends";
         $("modalPost").classList.remove("open");
         saveAll();
         cloudSet(COL.POSTS, p.id, p);
         renderFeed();
-        toast("已發佈動態");
+        toast(wasCF ? "已發佈摯友專屬動態 ⭐" : "已發佈動態");
       });
       $("btnSubmitStory").addEventListener("click", () => {
         const cap = $("storyCap").value.trim();
@@ -5012,16 +5345,18 @@
           text: cap,
           img: S.storyImg,
           grad: getUser(S.me.id).grad || GRADS[0],
-          visibility: "friends",
+          visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
           createdAt: Date.now()
         };
         S.stories[s.id] = s;
+        const wasCF = s.visibility === "close_friends";
         $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+        S.storyVis = "friends";
         $("modalStory").classList.remove("open");
         saveAll();
         cloudSet(COL.STORIES, s.id, s);
         renderAll();
-        toast("已發佈限時動態");
+        toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
       });
       $("btnSendRM").addEventListener("click", () => {
         const txt = $("rmInput").value.trim();
@@ -5034,6 +5369,7 @@
       $("btnPublishThread").addEventListener("click", () => {
         const txt = $("threadText").value.trim(), topic = $("threadTopic").value || "日常";
         if (!txt) return toast("請輸入串文內容");
+        const vis = (S.threadVis === "close_friends" || S.threadVis === "friends") ? S.threadVis : "public";
         const t = {
           id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
           authorUid: S.me.id,
@@ -5043,14 +5379,16 @@
           likes: [],
           reposts: [],
           replies: [],
+          visibility: vis,
           createdAt: Date.now()
         };
         S.threads[t.id] = t;
         $("threadText").value = "";
+        S.threadVis = "public";
         saveAll();
         cloudSet(COL.THREADS, t.id, t);
         renderThreads();
-        toast("已發佈串文");
+        toast(vis === "close_friends" ? "已發佈摯友專屬串文 ⭐" : (vis === "friends" ? "已發佈好友限定串文" : "已發佈串文"));
       });
 
       /* Search Inputs */
@@ -5079,7 +5417,7 @@
       let lastTapTime = 0, lastTapId = "";
       function triggerDoubleTapLike(pid) {
         const p = S.posts[pid];
-        if (!p || !S.me || !canViewPostsOf(p.authorUid || p.authorId)) return;
+        if (!p || !S.me || !canViewPost(p)) return;
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         if (!likes.includes(S.me.id)) {
           likes.push(S.me.id);
@@ -5108,10 +5446,14 @@
           return;
         }
 
-        const el = e.target.closest("[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
+        if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
+        if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
+        if (el.hasAttribute("data-story-vis")) { S.storyVis = el.getAttribute("data-story-vis"); syncAudiencePickers(); return; }
+        if (el.hasAttribute("data-thread-vis")) { S.threadVis = el.getAttribute("data-thread-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-chat-filter")) { S.chatFilter = el.getAttribute("data-chat-filter"); renderChats(); return; }
         if (el.hasAttribute("data-open-group")) { openGroupChat(el.getAttribute("data-open-group")); return; }
         if (el.hasAttribute("data-vplay")) { toggleVoicePlay(el.getAttribute("data-vplay")); return; }
@@ -5279,13 +5621,21 @@
                 delete S.reqs[r.id];
               }
             });
+            const curCF = myCloseFriends();
+            if (curCF.includes(targetId)) {
+              const nextCF = curCF.filter((x) => x !== targetId);
+              const meObj = getUser(S.me.id);
+              meObj.closeFriends = nextCF;
+              S.me.closeFriends = nextCF;
+              cloudSet(COL.USERS, S.me._docId, { closeFriends: nextCF });
+            }
             S.confirmUnfriendId = null;
             saveAll(); renderAll(); toast("已移除好友");
           } else if (ua === "play-stories") {
             if (!canViewStoriesOf(uid)) { toast("成為好友後才可查看對方的限時動態"); return; }
             $("modalUserProfile").classList.remove("open");
             const q = Object.values(S.stories)
-              .filter((s) => canonicalId(s.authorUid || s.authorId) === canonicalId(uid) && isLive24(s))
+              .filter((s) => canonicalId(s.authorUid || s.authorId) === canonicalId(uid) && isLive24(s) && canViewStory(s))
               .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
             openSV(q, 0);
           } else if (ua === "zoom-av") {
@@ -5334,7 +5684,8 @@
           }
           return;
         }
-        if (act === "new-story") { $("modalStory").classList.add("open"); return; }
+        if (act === "new-story") { openStoryModal(); return; }
+        if (act === "open-close-friends") { openCloseFriendsModal(); return; }
 
         if (el.hasAttribute("data-open-chat")) { openChat(el.getAttribute("data-open-chat")); return; }
 
@@ -5447,7 +5798,7 @@
           const aid = canonicalId(el.getAttribute("data-play-user"));
           if (!canViewStoriesOf(aid)) { toast("成為好友後才可查看對方的限時動態"); return; }
           const q = Object.values(S.stories)
-            .filter((s) => canonicalId(s.authorUid || s.authorId) === aid && isLive24(s))
+            .filter((s) => canonicalId(s.authorUid || s.authorId) === aid && isLive24(s) && canViewStory(s))
             .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
           openSV(q, 0);
           return;
@@ -5455,7 +5806,7 @@
         if (el.hasAttribute("data-like-post")) {
           const p = S.posts[el.getAttribute("data-like-post")];
           if (p) {
-            if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可與對方動態互動"); return; }
+            if (!canViewPost(p)) { toast("僅限有權限的好友可互動"); return; }
             const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
             const i = likes.indexOf(S.me.id);
             if (i >= 0) likes.splice(i, 1); else likes.push(S.me.id);
@@ -5467,7 +5818,7 @@
         if (el.hasAttribute("data-cmt-post")) {
           const pid = el.getAttribute("data-cmt-post"), inp = $("pc_" + pid), txt = inp ? inp.value.trim() : "", p = S.posts[pid];
           if (p && txt) {
-            if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可留言"); return; }
+            if (!canViewPost(p)) { toast("僅限有權限的好友可留言"); return; }
             if (!Array.isArray(p.comments)) p.comments = [];
             p.comments.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
             saveAll(); cloudSet(p._col || COL.POSTS, p.id, { comments: p.comments }); renderFeed();
@@ -5477,7 +5828,7 @@
         if (el.hasAttribute("data-dm-post")) {
           const p = S.posts[el.getAttribute("data-dm-post")];
           if (!p) return;
-          if (!canViewPostsOf(p.authorUid || p.authorId)) { toast("成為好友後才可回覆對方動態"); return; }
+          if (!canViewPost(p)) { toast("僅限有權限的好友可回覆此動態"); return; }
           $("modalUserProfile").classList.remove("open");
           S.rmTarget = p;
           $("rmAuthor").textContent = "私訊給 " + getUser(p.authorUid || p.authorId).name;
@@ -5488,6 +5839,7 @@
         if (el.hasAttribute("data-like-th")) {
           const t = S.threads[el.getAttribute("data-like-th")];
           if (t) {
+            if (!canViewThread(t)) { toast("無權限與此串文互動"); return; }
             const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
             const i = likes.indexOf(S.me.id);
             if (i >= 0) likes.splice(i, 1); else likes.push(S.me.id);
@@ -5499,6 +5851,7 @@
         if (el.hasAttribute("data-rep-th")) {
           const t = S.threads[el.getAttribute("data-rep-th")];
           if (t) {
+            if (!canViewThread(t)) { toast("無權限轉發此串文"); return; }
             const reps = Array.isArray(t.reposts) ? t.reposts.map(canonicalId) : [];
             const i = reps.indexOf(S.me.id);
             if (i >= 0) reps.splice(i, 1); else reps.push(S.me.id);
@@ -5510,6 +5863,7 @@
         if (el.hasAttribute("data-toggle-th-replies")) {
           const tid = el.getAttribute("data-toggle-th-replies");
           const t = S.threads[tid];
+          if (t && !canViewThread(t)) { toast("無權限查看此串文回覆"); return; }
           const qL = ($("threadSearch") && $("threadSearch").value || "").trim().toLowerCase();
           const hasMatch = !!(t && qL && (t.replies || []).some((r) => (r.text || "").toLowerCase().includes(qL)));
           const cur = S.expandedThreadReplies[tid] !== undefined ? !!S.expandedThreadReplies[tid] : hasMatch;
@@ -5530,6 +5884,7 @@
           const txt = inp ? inp.value.trim() : "";
           const t = S.threads[tid];
           if (t && txt) {
+            if (!canViewThread(t)) { toast("無權限回覆此串文"); return; }
             if (!Array.isArray(t.replies)) t.replies = [];
             t.replies.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
             S.expandedThreadReplies[tid] = true;
@@ -5550,6 +5905,7 @@
         const txt = (inp.value || "").trim();
         const t = S.threads[tid];
         if (t && txt && S.me) {
+          if (!canViewThread(t)) { toast("無權限回覆此串文"); return; }
           if (!Array.isArray(t.replies)) t.replies = [];
           t.replies.push({ authorUid: S.me.id, authorId: S.me.id, text: txt, createdAt: Date.now() });
           S.expandedThreadReplies[tid] = true;
