@@ -1818,7 +1818,7 @@
         </div>
         <div id="postMediaHint" class="hidden p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-200 leading-relaxed mb-3">
           💡 <strong>為何從「相片圖庫」上載會變模糊？</strong>iPad／iPhone Safari 系統本身會強制壓縮圖庫選取的影片。<br/>
-          👉 要 <strong>100% 保持原畫（4K／1080p）</strong>：先在「相片」按分享 →「<strong>儲存到檔案</strong>」，再點上方「<strong>📁 從檔案選原畫片</strong>」選取（最長 60 秒、上限 50MB）。
+          👉 要 <strong>100% 保持原畫（4K／1080p）</strong>：先在「相片」按分享 →「<strong>儲存到檔案</strong>」，再點上方「<strong>📁 從檔案選原畫片</strong>」選取（最長 60 秒、上限 <strong>100MB</strong>，由 Cloudinary 雲端極速串流儲存）。
         </div>
         <button type="button" id="btnSubmitPost" class="lu-btn lu-btn-primary w-full">發佈動態</button>
       </div>
@@ -1933,9 +1933,22 @@
         <div class="text-xs text-slate-400 mb-3">
           預設已內建專案 <strong class="text-slate-200">linkup-2910</strong>，並已強制啟用 iOS 主畫面長輪詢相容模式。
         </div>
+        <div class="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 mb-3">
+          <div class="text-xs font-extrabold text-cyan-200 mb-2">🎬 Cloudinary 影音擴容設定（單片上限 100MB）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="cldCloudName" class="block text-[11px] font-bold text-slate-300 mb-1">Cloud Name</label>
+              <input type="text" id="cldCloudName" class="lu-inp !py-2 !px-2.5 text-xs font-mono" placeholder="na06mkfl" />
+            </div>
+            <div>
+              <label for="cldUploadPreset" class="block text-[11px] font-bold text-slate-300 mb-1">Unsigned Preset</label>
+              <input type="text" id="cldUploadPreset" class="lu-inp !py-2 !px-2.5 text-xs font-mono" placeholder="linkup_media" />
+            </div>
+          </div>
+        </div>
         <div id="cloudCfgErr" class="hidden p-2.5 rounded-xl mb-3 text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30"></div>
         <div class="mb-3">
-          <textarea id="cloudCfgJson" class="lu-inp font-mono text-xs" rows="9"></textarea>
+          <textarea id="cloudCfgJson" class="lu-inp font-mono text-xs" rows="8"></textarea>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="btnResetCloudCfg" class="lu-btn lu-btn-glass">重設預設</button>
@@ -2272,6 +2285,11 @@
       measurementId: "G-Q4G9Q4LZLL"
     };
 
+    const DEFAULT_CLOUDINARY_CONFIG = {
+      cloudName: "na06mkfl",
+      uploadPreset: "linkup_media"
+    };
+
     /* Exact 7 Firestore collections + legacy read compatibility */
     const COL = {
       USERS: "linkup_users",
@@ -2300,6 +2318,7 @@
       KEEP: "lu_keep_in_v8",
       WORLD: "lu_world_db_v8",
       FB_CFG: "lu_fb_cfg_v8",
+      CLD_CFG: "lu_cld_cfg_v8",
       NOTIF: "lu_notif_prefs_v8",
       READ_TS: "lu_read_ts_v8",
       HIDDEN: "lu_hidden_msgs_v8"
@@ -3470,7 +3489,7 @@
         const nameLow = String(file.name || "").toLowerCase();
         const looksVideo = (file.type && file.type.startsWith("video/")) || /\.(mp4|mov|m4v|webm|mkv|3gp|avi)$/i.test(nameLow);
         if (!looksVideo) return reject(new Error("請選擇影片檔案（MP4／MOV／M4V）"));
-        if (file.size > 50 * 1024 * 1024) return reject(new Error("原畫短片檔案大小上限為 50MB（目前 " + (file.size / (1024 * 1024)).toFixed(1) + " MB）"));
+        if (file.size > 100 * 1024 * 1024) return reject(new Error("原畫短片檔案大小上限為 100MB（目前 " + (file.size / (1024 * 1024)).toFixed(1) + " MB）"));
 
         const objUrl = URL.createObjectURL(file);
         const vid = document.createElement("video");
@@ -3562,17 +3581,115 @@
       });
     }
 
-    /* Stream raw original File slices (540,000 bytes -> exact 720,000 base64 chars, 0% re-encoding) directly to Firestore */
+    function getActiveCloudinaryConfig() {
+      try {
+        const raw = lsGet(K.CLD_CFG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.cloudName && parsed.uploadPreset) {
+            return { cloudName: String(parsed.cloudName).trim(), uploadPreset: String(parsed.uploadPreset).trim() };
+          }
+        }
+      } catch (e) {}
+      return Object.assign({}, DEFAULT_CLOUDINARY_CONFIG);
+    }
+
+    function uploadToCloudinary(fileOrBlob, resourceType, folder, onProgress) {
+      const cfg = getActiveCloudinaryConfig();
+      if (!cfg.cloudName || !cfg.uploadPreset || !fileOrBlob) {
+        return Promise.reject(new Error("未設定 Cloudinary"));
+      }
+      const rType = resourceType || "auto";
+      const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/${encodeURIComponent(rType)}/upload`;
+
+      const attemptUpload = (useFolder) => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url, true);
+        xhr.timeout = 180000;
+        if (xhr.upload && typeof onProgress === "function") {
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+            }
+          };
+        }
+        xhr.onload = () => {
+          let data = {};
+          try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) {}
+          if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+            if (typeof onProgress === "function") onProgress(100);
+            resolve({
+              secureUrl: data.secure_url,
+              publicId: data.public_id || "",
+              duration: Number(data.duration || 0),
+              width: Number(data.width || 0),
+              height: Number(data.height || 0),
+              bytes: Number(data.bytes || 0)
+            });
+          } else {
+            const errMsg = (data && data.error && data.error.message) || `Cloudinary HTTP ${xhr.status}`;
+            reject(new Error(errMsg));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Cloudinary 網路連線失敗"));
+        xhr.ontimeout = () => reject(new Error("Cloudinary 上載逾時"));
+
+        const fd = new FormData();
+        fd.append("file", fileOrBlob);
+        fd.append("upload_preset", cfg.uploadPreset);
+        if (useFolder && folder) fd.append("folder", folder);
+        xhr.send(fd);
+      });
+
+      return attemptUpload(true).catch((err) => {
+        /* If unsigned preset disallows custom folder parameter, retry cleanly without folder */
+        if (folder && /folder/i.test(String(err && err.message))) {
+          return attemptUpload(false);
+        }
+        throw err;
+      });
+    }
+
+    async function uploadDataUrlToCloudinary(dataUrl, folder) {
+      if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) return dataUrl || "";
+      try {
+        const blob = dataUrlToBlobFast(dataUrl, "image/jpeg");
+        const res = await uploadToCloudinary(blob, "image", folder || "linkup/images");
+        return res && res.secureUrl ? res.secureUrl : dataUrl;
+      } catch (e) {
+        return dataUrl; // Graceful fallback to Data URL if offline
+      }
+    }
+
+    /* Primary: Upload original 100MB video directly to Cloudinary CDN; Fallback: Firestore chunked storage */
     async function saveVideoFileToCloud(parentId, file, mime, onProgress) {
-      if (!file) return { inline: "", chunkIds: [] };
+      if (!file) return { videoUrl: "", videoPublicId: "", inline: "", chunkIds: [] };
       const finalMime = mime || inferVideoMime(file);
+
+      try {
+        const cld = await uploadToCloudinary(file, "video", "linkup/videos", onProgress);
+        if (cld && cld.secureUrl) {
+          return {
+            videoUrl: cld.secureUrl,
+            videoPublicId: cld.publicId || "",
+            inline: "",
+            chunkIds: []
+          };
+        }
+      } catch (cldErr) {
+        if (file.size > 50 * 1024 * 1024) {
+          throw new Error("Cloudinary 上載失敗（" + (cldErr && cldErr.message ? cldErr.message : "請檢查網路") + "），超過 50MB 無法改存 Firestore");
+        }
+      }
+
+      /* Fallback to Firestore chunks for <= 50MB if Cloudinary is unreachable */
       if (file.size <= 270000) {
         const b64 = await readBlobSliceAsBase64(file);
         if (typeof onProgress === "function") onProgress(100);
-        return { inline: `data:${finalMime};base64,${b64}`, chunkIds: [] };
+        return { videoUrl: "", videoPublicId: "", inline: `data:${finalMime};base64,${b64}`, chunkIds: [] };
       }
 
-      const RAW_SLICE_BYTES = 540000; // Exact multiple of 3 -> 720,000 base64 chars per Firestore doc (supports up to 50MB cleanly)
+      const RAW_SLICE_BYTES = 540000;
       const totalSlices = Math.ceil(file.size / RAW_SLICE_BYTES);
       const chunkIds = [];
       for (let idx = 0; idx < totalSlices; idx++) chunkIds.push(`vc_${parentId}_${idx}`);
@@ -3608,7 +3725,7 @@
           if (typeof onProgress === "function") onProgress(Math.round((done / totalSlices) * 100));
         }
       }
-      return { inline: "", chunkIds };
+      return { videoUrl: "", videoPublicId: "", inline: "", chunkIds };
     }
 
     function base64ToBlobChunked(rawB64, mime) {
@@ -3636,6 +3753,10 @@
 
     async function loadVideoSrcForPost(p, onProgress) {
       if (!p) return "";
+      if (p.videoUrl) {
+        if (typeof onProgress === "function") onProgress(100);
+        return p.videoUrl;
+      }
       if (S.videoBlobCache[p.id]) return S.videoBlobCache[p.id];
       if (p.videoData) {
         try {
@@ -6267,8 +6388,12 @@
       vid.pause();
       vid.removeAttribute("src");
       vid.poster = p.thumb || "";
-      $("vpLoading").textContent = "⏳ 正在載入原畫短片... 0%";
-      $("vpLoading").classList.remove("hidden");
+      if (!p.videoUrl) {
+        $("vpLoading").textContent = "⏳ 正在載入原畫短片... 0%";
+        $("vpLoading").classList.remove("hidden");
+      } else {
+        $("vpLoading").classList.add("hidden");
+      }
       $("modalVideoPlayer").classList.add("open");
 
       const src = await loadVideoSrcForPost(p, (pct) => {
@@ -7325,11 +7450,26 @@
       if (!peerId) return;
       const cid = cidOf(S.me.id, peerId);
       const txt = typeof textOverride === "string" ? textOverride.trim() : (voiceObj ? "" : $("chatInput").value.trim());
-      const img = (typeof textOverride === "string" || voiceObj) ? "" : S.chatImg;
+      let img = (typeof textOverride === "string" || voiceObj) ? "" : S.chatImg;
       const isVO = !!(img && S.chatViewOnce);
+      const savedQuote = (!previewObj && S.quote) ? S.quote : null;
       if (!txt && !img && !previewObj && !voiceObj) return;
 
+      if (typeof textOverride !== "string") {
+        $("chatInput").value = "";
+        S.quote = null;
+        S.chatImg = "";
+        S.chatViewOnce = false;
+        updateChatImgBarUI();
+        $("chatQuoteBar").classList.add("hidden");
+        $("chatImgBar").classList.add("hidden");
+        cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0, lastSeen: Date.now() });
+      }
 
+      if (img && !isVO && img.startsWith("data:")) {
+        toast("正在傳送圖片...");
+        img = await uploadDataUrlToCloudinary(img, "linkup/chats");
+      }
 
       const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
       S.hlc[cid] = ts;
@@ -7347,24 +7487,13 @@
         viewedBy: [],
         voice: voiceObj || null,
         preview: previewObj || null,
-        quote: (!previewObj && S.quote) ? S.quote : null,
+        quote: savedQuote,
         deleted: false,
         read: false,
         ts,
         seq
       };
       S.seenMsgIds.add(msgObj.id);
-
-      if (typeof textOverride !== "string") {
-        $("chatInput").value = "";
-        S.quote = null;
-        S.chatImg = "";
-        S.chatViewOnce = false;
-        updateChatImgBarUI();
-        $("chatQuoteBar").classList.add("hidden");
-        $("chatImgBar").classList.add("hidden");
-        cloudSet(COL.USERS, S.me._docId, { typingTo: "", typingAt: 0, lastSeen: Date.now() });
-      }
 
       S.unreadAnchor = null;
       S.liveNewUnread = 0;
@@ -7388,11 +7517,23 @@
       const grp = S.groups[S.groupId];
       if (!grp) return;
       const txt = voiceObj ? "" : $("chatInput").value.trim();
-      const img = voiceObj ? "" : S.chatImg;
+      let img = voiceObj ? "" : S.chatImg;
       const isVO = !!(img && S.chatViewOnce);
+      const savedQuote = S.quote || null;
       if (!txt && !img && !voiceObj) return;
 
+      $("chatInput").value = "";
+      S.quote = null;
+      S.chatImg = "";
+      S.chatViewOnce = false;
+      updateChatImgBarUI();
+      $("chatQuoteBar").classList.add("hidden");
+      $("chatImgBar").classList.add("hidden");
 
+      if (img && !isVO && img.startsWith("data:")) {
+        toast("正在傳送圖片...");
+        img = await uploadDataUrlToCloudinary(img, "linkup/chats");
+      }
 
       const gid = grp.id;
       const ts = Math.max(Date.now(), (S.hlc[gid] || 0) + 1);
@@ -7408,21 +7549,13 @@
         viewOnceOpened: false,
         viewedBy: [],
         voice: voiceObj || null,
-        quote: S.quote || null,
+        quote: savedQuote,
         deleted: false,
         readBy: [S.me.id],
         ts,
         seq
       };
       S.seenGroupMsgIds.add(msgObj.id);
-
-      $("chatInput").value = "";
-      S.quote = null;
-      S.chatImg = "";
-      S.chatViewOnce = false;
-      updateChatImgBarUI();
-      $("chatQuoteBar").classList.add("hidden");
-      $("chatImgBar").classList.add("hidden");
 
       S.unreadAnchor = null;
       S.liveNewUnread = 0;
@@ -7946,7 +8079,10 @@
       if (!p) return;
 
       if (!vid.getAttribute("data-loaded")) {
-        if (loadPill) { loadPill.textContent = "⏳ 載入原畫短片... 0%"; loadPill.classList.remove("hidden"); }
+        if (!p.videoUrl && loadPill) {
+          loadPill.textContent = "⏳ 載入原畫短片... 0%";
+          loadPill.classList.remove("hidden");
+        }
         const src = await loadVideoSrcForPost(p, (pct) => {
           if (loadPill) loadPill.textContent = `⏳ 載入原畫短片... ${pct}%`;
         });
@@ -8472,7 +8608,7 @@
       $("modalEditProfile").classList.add("open");
     }
 
-    function saveEditProfile() {
+    async function saveEditProfile() {
       if (!S.me) return;
       const name = $("epName").value.trim(), bio = $("epBio").value.trim();
       if (!name || name.length > 24) {
@@ -8480,29 +8616,44 @@
         $("epErr").classList.remove("hidden");
         return;
       }
-      const patch = {
-        name,
-        displayName: name,
-        bio,
-        grad: S.epDraft.grad,
-        emoji: S.epDraft.emoji,
-        avatar: S.epDraft.avatar,
-        avatarImg: S.epDraft.avatar,
-        lastSeen: Date.now()
-      };
+      const btn = $("btnSaveProfile");
+      btn.disabled = true;
+      btn.textContent = "儲存中...";
+      try {
+        let finalAvatar = S.epDraft.avatar;
+        if (finalAvatar && finalAvatar.startsWith("data:")) {
+          finalAvatar = await uploadDataUrlToCloudinary(finalAvatar, "linkup/avatars");
+        }
+        const patch = {
+          name,
+          displayName: name,
+          bio,
+          grad: S.epDraft.grad,
+          emoji: S.epDraft.emoji,
+          avatar: finalAvatar,
+          avatarImg: finalAvatar,
+          lastSeen: Date.now()
+        };
       const updated = registerUserInState(Object.assign({}, getUser(S.me.id), patch), S.me._docId);
       S.me = updated;
       const idx = S.saved.findIndex((a) => a.id === updated.id);
       if (idx >= 0) S.saved[idx] = updated; else S.saved.push(updated);
       saveAll();
       cloudSet(COL.USERS, updated._docId, patch);
-      $("modalEditProfile").classList.remove("open");
-      renderAll();
-      toast("已更新個人資料");
+        $("modalEditProfile").classList.remove("open");
+        renderAll();
+        toast("已更新個人資料");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "儲存個人資料";
+      }
     }
 
     function openCloudCfgModal() {
       $("cloudCfgErr").classList.add("hidden");
+      const cld = getActiveCloudinaryConfig();
+      if ($("cldCloudName")) $("cldCloudName").value = cld.cloudName || DEFAULT_CLOUDINARY_CONFIG.cloudName;
+      if ($("cldUploadPreset")) $("cldUploadPreset").value = cld.uploadPreset || DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
       $("cloudCfgJson").value = JSON.stringify(getActiveFirebaseConfig(), null, 2);
       $("modalCloudCfg").classList.add("open");
     }
@@ -8705,9 +8856,12 @@
       $("btnOpenCloudCfg").addEventListener("click", openCloudCfgModal);
       $("btnResetCloudCfg").addEventListener("click", () => {
         lsDel(K.FB_CFG);
+        lsDel(K.CLD_CFG);
+        if ($("cldCloudName")) $("cldCloudName").value = DEFAULT_CLOUDINARY_CONFIG.cloudName;
+        if ($("cldUploadPreset")) $("cldUploadPreset").value = DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
         $("cloudCfgJson").value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
         $("cloudCfgErr").classList.add("hidden");
-        toast("已重設為預設 linkup-2910 設定");
+        toast("已重設為預設 Firebase 與 Cloudinary 設定");
         initCloudSync();
       });
       $("btnSaveCloudCfg").addEventListener("click", () => {
@@ -8715,12 +8869,15 @@
         try {
           const parsed = JSON.parse($("cloudCfgJson").value.trim());
           if (!parsed.apiKey || !parsed.projectId) throw new Error("缺少 apiKey 或 projectId");
+          const cn = ($("cldCloudName") && $("cldCloudName").value.trim()) || DEFAULT_CLOUDINARY_CONFIG.cloudName;
+          const up = ($("cldUploadPreset") && $("cldUploadPreset").value.trim()) || DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
           lsSet(K.FB_CFG, JSON.stringify(parsed));
+          lsSet(K.CLD_CFG, JSON.stringify({ cloudName: cn, uploadPreset: up }));
           $("modalCloudCfg").classList.remove("open");
-          toast("已更新 Firebase 設定並重新連線...");
+          toast("已更新 Firebase 與 Cloudinary 設定");
           initCloudSync();
         } catch (err) {
-          $("cloudCfgErr").textContent = "JSON 格式錯誤：" + err.message;
+          $("cloudCfgErr").textContent = "設定格式錯誤：" + err.message;
           $("cloudCfgErr").classList.remove("hidden");
         }
       });
@@ -8970,9 +9127,17 @@
 
           if (S.postVideo) {
             const v = S.postVideo;
-            const savedChunks = await saveVideoFileToCloud(pid, v.file, v.mime, (pct) => {
+            const savedMedia = await saveVideoFileToCloud(pid, v.file, v.mime, (pct) => {
               btn.textContent = `📤 正在上載原畫短片... ${pct}%`;
             });
+            let thumbUrl = v.thumb || "";
+            if (savedMedia.videoUrl) {
+              /* Auto-derive crisp Cloudinary poster JPG (or upload captured frame) so Firestore stays ~400 bytes */
+              const uploadedThumb = thumbUrl ? await uploadDataUrlToCloudinary(thumbUrl, "linkup/thumbs") : "";
+              thumbUrl = (uploadedThumb && uploadedThumb.startsWith("http"))
+                ? uploadedThumb
+                : savedMedia.videoUrl.replace(/\.[^/.]+$/, ".jpg");
+            }
             const postDraft = {
               id: pid,
               authorUid: S.me.id,
@@ -8981,9 +9146,11 @@
               loc,
               mediaType: "video",
               img: "",
-              thumb: v.thumb,
-              videoData: savedChunks.inline,
-              videoChunks: savedChunks.chunkIds,
+              thumb: thumbUrl,
+              videoUrl: savedMedia.videoUrl || "",
+              videoPublicId: savedMedia.videoPublicId || "",
+              videoData: savedMedia.inline || "",
+              videoChunks: savedMedia.chunkIds || [],
               videoMime: v.mime,
               videoDur: v.dur,
               videoWidth: v.width || 0,
@@ -8996,10 +9163,9 @@
               _col: COL.POSTS
             };
 
-            /* Cache original File ObjectURL immediately for instant 100% lossless playback */
-            try {
-              S.videoBlobCache[pid] = URL.createObjectURL(v.file);
-            } catch (e) {}
+            if (!postDraft.videoUrl) {
+              try { S.videoBlobCache[pid] = URL.createObjectURL(v.file); } catch (e) {}
+            }
 
             S.posts[pid] = postDraft;
             $("postCap").value = ""; $("postLoc").value = "";
@@ -9011,6 +9177,11 @@
             renderAll();
             toast(vis === "close_friends" ? "已發佈摯友原畫短片 ⭐" : (vis === "public" ? "已發佈公開原畫短片 🌐" : "已發佈好友原畫短片 🎬"));
           } else {
+            let finalPostImg = S.postImg;
+            if (finalPostImg && finalPostImg.startsWith("data:")) {
+              btn.textContent = "📤 正在上載相片...";
+              finalPostImg = await uploadDataUrlToCloudinary(finalPostImg, "linkup/posts");
+            }
             const postDraft = {
               id: pid,
               authorUid: S.me.id,
@@ -9018,7 +9189,7 @@
               caption: cap,
               loc,
               mediaType: "image",
-              img: S.postImg,
+              img: finalPostImg,
               likes: [],
               comments: [],
               visibility: vis,
@@ -9044,28 +9215,40 @@
         }
       });
 
-      $("btnSubmitStory").addEventListener("click", () => {
+      $("btnSubmitStory").addEventListener("click", async () => {
         const cap = $("storyCap").value.trim();
         if (!cap && !S.storyImg) return toast("請輸入文字或選擇相片");
-        const s = {
-          id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-          authorUid: S.me.id,
-          authorId: S.me.id,
-          text: cap,
-          img: S.storyImg,
-          grad: getUser(S.me.id).grad || GRADS[0],
-          visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
-          createdAt: Date.now()
-        };
-        S.stories[s.id] = s;
-        const wasCF = s.visibility === "close_friends";
-        $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
-        S.storyVis = "friends";
-        $("modalStory").classList.remove("open");
-        saveAll();
-        cloudSet(COL.STORIES, s.id, s);
-        renderAll();
-        toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
+        const btn = $("btnSubmitStory");
+        btn.disabled = true;
+        btn.textContent = "發佈中...";
+        try {
+          let finalStoryImg = S.storyImg;
+          if (finalStoryImg && finalStoryImg.startsWith("data:")) {
+            finalStoryImg = await uploadDataUrlToCloudinary(finalStoryImg, "linkup/stories");
+          }
+          const s = {
+            id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+            authorUid: S.me.id,
+            authorId: S.me.id,
+            text: cap,
+            img: finalStoryImg,
+            grad: getUser(S.me.id).grad || GRADS[0],
+            visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
+            createdAt: Date.now()
+          };
+          S.stories[s.id] = s;
+          const wasCF = s.visibility === "close_friends";
+          $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+          S.storyVis = "friends";
+          $("modalStory").classList.remove("open");
+          saveAll();
+          cloudSet(COL.STORIES, s.id, s);
+          renderAll();
+          toast(wasCF ? "已發佈摯友專屬限時動態 ⭐" : "已發佈限時動態");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "發佈限時動態";
+        }
       });
 
       $("btnSendRM").addEventListener("click", () => {
