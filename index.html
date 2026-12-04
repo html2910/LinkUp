@@ -962,10 +962,12 @@
           </div>
           <button type="button" id="btnOpenShortVideo" class="lu-btn lu-btn-primary lu-btn-sm shrink-0">＋ 發佈短片</button>
         </div>
-        <div id="videoFilterBar" class="flex gap-2 mb-3">
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent" data-video-filter="all">全部短片</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-video-filter="close_friends">⭐ 摯友短片</button>
-          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10" data-video-filter="mine">我的短片</button>
+        <div id="videoFilterBar" class="flex gap-2 overflow-x-auto no-scrollbar mb-3">
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-blue-600 text-white border-transparent" data-video-filter="all">全部</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="public">🌐 公開</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="friends">👥 好友</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="close_friends">⭐ 摯友</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10" data-video-filter="mine">我的</button>
         </div>
         <div id="videosList"></div>
       </section>
@@ -1381,7 +1383,8 @@
           <h3 id="postModalTitle" class="text-base font-extrabold text-white m-0">發佈動態</h3>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-close="modalPost">✕</button>
         </div>
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5">
+        <div id="postVisGrid" class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5">
+          <button type="button" id="btnPostVisPublic" class="hidden py-2 rounded-xl text-xs font-extrabold text-slate-400 transition" data-post-vis="public">🌐 全部人</button>
           <button type="button" id="btnPostVisFriends" class="py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition" data-post-vis="friends">👥 所有好友</button>
           <button type="button" id="btnPostVisCF" class="py-2 rounded-xl text-xs font-extrabold text-slate-400 transition" data-post-vis="close_friends">⭐ 摯友專屬 (0)</button>
         </div>
@@ -1824,7 +1827,7 @@
     const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
     const GROUP_EMOJIS = ["👥", "🔥", "🎉", "💬", "🎮", "🍜", "✈️", "🎵", "⚡", "🌈", "🏠", "💼"];
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
-    const SUBS = ["限時動態與生活圈", "好友短片專區", "LinkUp 串文", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
+    const SUBS = ["限時動態與生活圈", "公開與好友短片", "LinkUp 串文", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DAY_MS = 86400000;
@@ -4185,13 +4188,30 @@
 
     function syncAudiencePickers() {
       const cfCount = myCloseFriends().length;
-      const pIsCF = S.postVis === "close_friends";
+      const isVidMode = S.postMode === "video";
+      const pVis = (isVidMode && S.postVis === "public") ? "public" : (S.postVis === "close_friends" ? "close_friends" : "friends");
+      const pIsPub = pVis === "public";
+      const pIsCF = pVis === "close_friends";
       const sIsCF = S.storyVis === "close_friends";
 
-      const bpF = $("btnPostVisFriends"), bpC = $("btnPostVisCF"), pNote = $("postVisNote"), pTxt = $("postVisNoteText");
+      const pGrid = $("postVisGrid");
+      const bpP = $("btnPostVisPublic"), bpF = $("btnPostVisFriends"), bpC = $("btnPostVisCF"), pNote = $("postVisNote"), pTxt = $("postVisNoteText");
+      if (pGrid) {
+        pGrid.className = isVidMode
+          ? "grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5"
+          : "grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-2 border border-white/5";
+      }
+      if (bpP) {
+        bpP.className = isVidMode
+          ? (pIsPub
+              ? "py-2 rounded-xl text-xs font-extrabold bg-cyan-600 text-white transition"
+              : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition")
+          : "hidden py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
+      }
       if (bpF && bpC) {
-        bpC.textContent = `⭐ 摯友專屬 (${cfCount})`;
-        bpF.className = !pIsCF
+        bpF.textContent = isVidMode ? "👥 僅好友" : "👥 所有好友";
+        bpC.textContent = isVidMode ? `⭐ 摯友 (${cfCount})` : `⭐ 摯友專屬 (${cfCount})`;
+        bpF.className = pVis === "friends"
           ? "py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white transition"
           : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
         bpC.className = pIsCF
@@ -4199,12 +4219,16 @@
           : "py-2 rounded-xl text-xs font-extrabold text-slate-400 transition";
       }
       if (pNote && pTxt) {
-        pNote.className = pIsCF
-          ? "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11.5px] font-semibold text-emerald-200 mb-3"
-          : "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3";
-        pTxt.textContent = pIsCF
-          ? (cfCount > 0 ? `⭐ 僅限你與 ${cfCount} 位摯友可見` : "⚠️ 尚未設定摯友，請先點右側「管理摯友」")
-          : "🔒 僅限你與已加為好友的用戶可見";
+        if (pIsPub) {
+          pNote.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-[11.5px] font-semibold text-cyan-200 mb-3";
+          pTxt.textContent = "🌐 全部 LinkUp 用戶皆可觀看與互動這部短片";
+        } else if (pIsCF) {
+          pNote.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11.5px] font-semibold text-emerald-200 mb-3";
+          pTxt.textContent = cfCount > 0 ? `⭐ 僅限你與 ${cfCount} 位摯友可見` : "⚠️ 尚未設定摯友，請先點右側「管理摯友」";
+        } else {
+          pNote.className = "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11.5px] font-semibold text-blue-200 mb-3";
+          pTxt.textContent = "🔒 僅限你與已加為好友的用戶可見";
+        }
       }
 
       const bsF = $("btnStoryVisFriends"), bsC = $("btnStoryVisCF"), sNote = $("storyVisNote"), sTxt = $("storyVisNoteText");
@@ -4268,7 +4292,7 @@
     function openPostModal(startWithVideo) {
       const isVidMode = startWithVideo === true;
       S.postMode = isVidMode ? "video" : "post";
-      S.postVis = "friends";
+      S.postVis = isVidMode ? "public" : "friends";
       clearPostMediaDraft();
       syncAudiencePickers();
       $("postModalTitle").textContent = isVidMode ? "🎬 發佈短片" : "發佈動態";
@@ -4485,6 +4509,7 @@
       const aid = canonicalId(p.authorUid || p.authorId);
       if (!aid) return false;
       if (aid === S.me.id) return true;
+      if (p.mediaType === "video" && p.visibility === "public") return true;
       if (!myFriends().includes(aid)) return false;
       if (p.visibility === "close_friends") return hasMeAsCloseFriend(aid);
       return true;
@@ -4656,7 +4681,8 @@
       const isOwn = u.id === S.me.id;
       const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
 
-      $("vpHeader").innerHTML = `${avHtml(u, 32)}<div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-slate-400">${esc(u.handle)}</span></div><div class="text-[10.5px] text-slate-400">${fmtTime(p.createdAt)}${p.videoDur ? " · 🎬 " + fmtDur(p.videoDur) : ""}</div></div>`;
+      const vVisLabel = p.visibility === "public" ? "🌐 公開" : (p.visibility === "close_friends" ? "⭐ 摯友" : "👥 好友");
+      $("vpHeader").innerHTML = `${avHtml(u, 32)}<div class="min-w-0"><div class="text-xs font-extrabold text-white truncate">${esc(u.name)} <span class="text-slate-400">${esc(u.handle)}</span></div><div class="text-[10.5px] text-slate-400">${fmtTime(p.createdAt)}${p.videoDur ? " · 🎬 " + fmtDur(p.videoDur) : ""} · ${vVisLabel}</div></div>`;
       $("vpFooter").innerHTML = `
         ${p.caption ? `<div class="text-xs text-slate-100 leading-relaxed mb-2.5">${esc(p.caption)}</div>` : ""}
         <div class="flex items-center justify-between gap-2">
@@ -4774,13 +4800,14 @@
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       const hasCfStory = activeStories.some((s) => s.visibility === "close_friends");
       const canSeePosts = canViewPostsOf(u.id);
-      const allVisiblePosts = canSeePosts
+      const userPosts = canSeePosts
         ? Object.values(S.posts)
-            .filter((p) => p && canonicalId(p.authorUid || p.authorId) === u.id && canViewPost(p))
+            .filter((p) => p && p.mediaType !== "video" && canonicalId(p.authorUid || p.authorId) === u.id && canViewPost(p))
             .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
         : [];
-      const userPosts = allVisiblePosts.filter((p) => p.mediaType !== "video");
-      const userVideos = allVisiblePosts.filter((p) => p.mediaType === "video");
+      const userVideos = Object.values(S.posts)
+        .filter((p) => p && p.mediaType === "video" && canonicalId(p.authorUid || p.authorId) === u.id && canViewPost(p))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       const userThreads = Object.values(S.threads)
         .filter((t) => t && canonicalId(t.authorUid || t.authorId) === u.id && canViewThread(t))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -4846,31 +4873,32 @@
           }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈動態</div>';
         }
       } else if (S.viewingTab === "videos") {
-        if (!canSeePosts) {
-          tabContent = '<div class="py-6 text-center text-xs text-slate-400">🔒 短片僅限好友可見，加為好友後即可瀏覽</div>';
-        } else {
-          tabContent = userVideos.length ? userVideos.map((p) => {
-            const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
-            return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${p.visibility === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
-              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
-                <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">🎬 ${fmtDur(p.videoDur)}</span>
-                  ${p.visibility === "close_friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
-                </div>
+        tabContent = userVideos.length ? userVideos.map((p) => {
+          const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
+          const vVisBadge = p.visibility === "public"
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">🌐 公開</span>'
+            : (p.visibility === "close_friends"
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill">⭐ 摯友</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">👥 好友</span>');
+          return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${p.visibility === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
+              <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">🎬 ${fmtDur(p.videoDur)}</span>
+                ${vVisBadge}
               </div>
-              <div class="video-poster-wrap mb-2 !max-h-56" data-play-video="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}<span class="video-play-pill">▶</span></div>
-              ${p.caption ? `<div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</div>` : ""}
-              <div class="flex items-center justify-between gap-2 mt-2.5">
-                <div class="flex gap-2">
-                  <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
-                  ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
-                </div>
-                ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+            </div>
+            <div class="video-poster-wrap mb-2 !max-h-56" data-play-video="${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" class="w-full h-full object-cover block" />` : ""}<span class="video-play-pill">▶</span></div>
+            ${p.caption ? `<div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</div>` : ""}
+            <div class="flex items-center justify-between gap-2 mt-2.5">
+              <div class="flex gap-2">
+                <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
+                ${!isSelf ? `<button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-dm-post="${esc(p.id)}">✉️ 私訊</button>` : ""}
               </div>
-            </div>`;
-          }).join("") : '<div class="py-6 text-center text-xs text-slate-400">暫未發佈短片</div>';
-        }
+              ${isSelf ? `<button type="button" class="lu-btn lu-btn-danger lu-btn-sm" data-del-post="${esc(p.id)}">🗑️ 刪除</button>` : ""}
+            </div>
+          </div>`;
+        }).join("") : `<div class="py-6 text-center text-xs text-slate-400">${canSeePosts ? "暫未發佈短片" : "暫無公開短片（加為好友後可查看更多）"}</div>`;
       } else {
         tabContent = userThreads.length ? userThreads.map((t) => {
           const likes = Array.isArray(t.likes) ? t.likes.map(canonicalId) : [];
@@ -4936,7 +4964,7 @@
             <div class="text-[10.5px] text-slate-400 font-bold">動態</div>
           </div>
           <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
-            <div class="text-base font-extrabold text-white">${canSeePosts ? userVideos.length : "🔒"}</div>
+            <div class="text-base font-extrabold text-white">${userVideos.length}</div>
             <div class="text-[10.5px] text-slate-400 font-bold">短片</div>
           </div>
           <div class="p-2 rounded-2xl bg-[#0b0d14]/80 border border-white/5 text-center">
@@ -4949,7 +4977,7 @@
 
         <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0b0d14] mb-3 border border-white/5">
           <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "moments" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="moments">動態 (${canSeePosts ? userPosts.length : "🔒"})</button>
-          <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "videos" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="videos">短片 (${canSeePosts ? userVideos.length : "🔒"})</button>
+          <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "videos" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="videos">短片 (${userVideos.length})</button>
           <button type="button" class="py-2 rounded-xl text-xs font-extrabold ${S.viewingTab === "threads" ? "bg-blue-600 text-white" : "text-slate-400"}" data-up-tab="threads">串文 (${userThreads.length})</button>
         </div>
         <div>${tabContent}</div>
@@ -6295,8 +6323,8 @@
       document.querySelectorAll("[data-video-filter]").forEach((b) => {
         const active = b.getAttribute("data-video-filter") === S.videoFilter;
         b.className = active
-          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent"
-          : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-white/5 text-slate-300 border-white/10";
+          ? "px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-blue-600 text-white border-transparent"
+          : "px-3.5 py-1.5 rounded-full text-xs font-extrabold border shrink-0 bg-white/5 text-slate-300 border-white/10";
       });
 
       const allVids = Object.values(S.posts)
@@ -6306,10 +6334,21 @@
       if ($("videosCount")) $("videosCount").textContent = allVids.length + " 部";
 
       const vids = allVids.filter((p) => {
-        if (S.videoFilter === "close_friends") return p.visibility === "close_friends";
+        const vis = p.visibility || "friends";
+        if (S.videoFilter === "public") return vis === "public";
+        if (S.videoFilter === "friends") return vis === "friends";
+        if (S.videoFilter === "close_friends") return vis === "close_friends";
         if (S.videoFilter === "mine") return canonicalId(p.authorUid || p.authorId) === S.me.id;
         return true;
       });
+
+      const emptyMap = {
+        public: "暫未有公開短片，按右上角「＋ 發佈短片」選擇「🌐 全部人」分享第一部吧！",
+        friends: "暫未有好友限定短片",
+        close_friends: "暫未有摯友專屬短片",
+        mine: "你暫未發佈過短片，按右上角「＋ 發佈短片」上載第一部吧！",
+        all: "暫未有短片，按右上角「＋ 發佈短片」分享吧！"
+      };
 
       $("videosList").innerHTML = vids.length ? vids.map((p) => {
         const aid = canonicalId(p.authorUid || p.authorId);
@@ -6317,7 +6356,13 @@
         const isOwn = u.id === S.me.id;
         const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
         const cmts = Array.isArray(p.comments) ? p.comments : [];
-        const isCf = p.visibility === "close_friends";
+        const vis = p.visibility || "friends";
+        const isCf = vis === "close_friends";
+        const visBadge = vis === "public"
+          ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">🌐 公開</span>'
+          : (isCf
+              ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">👥 好友</span>');
         return `<article class="glass-card p-4 mb-3${isCf ? " border-emerald-500/35" : ""}">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" data-view-user="${esc(u.id)}">
@@ -6328,7 +6373,7 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${isCf ? '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}
+              ${visBadge}
               ${isOwn ? `<button type="button" class="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 text-xs flex items-center justify-center" data-del-post="${esc(p.id)}" title="刪除短片">🗑️</button>` : ""}
             </div>
           </div>
@@ -6353,7 +6398,7 @@
             </div>
           </div>
         </article>`;
-      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">${S.videoFilter === "close_friends" ? "暫未有摯友專屬短片" : (S.videoFilter === "mine" ? "你暫未發佈過短片，按右上角「＋ 發佈短片」上載第一部吧！" : "暫未有自己或好友的短片，按右上角「＋ 發佈短片」分享吧！")}</div>`;
+      }).join("") : `<div class="glass-card p-6 text-center text-xs text-slate-400">${emptyMap[S.videoFilter] || emptyMap.all}</div>`;
     }
 
     function renderMyStoriesGrid() {
@@ -6983,7 +7028,9 @@
 
         try {
           const pid = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-          const vis = S.postVis === "close_friends" ? "close_friends" : "friends";
+          const vis = isVidMode
+            ? ((S.postVis === "public" || S.postVis === "close_friends") ? S.postVis : "friends")
+            : (S.postVis === "close_friends" ? "close_friends" : "friends");
 
           if (S.postVideo) {
             const v = S.postVideo;
@@ -7031,7 +7078,7 @@
             saveAll();
             cloudSet(COL.POSTS, pid, postDraft);
             renderAll();
-            toast(vis === "close_friends" ? "已發佈摯友專屬短片 ⭐" : "已發佈短片 🎬");
+            toast(vis === "close_friends" ? "已發佈摯友專屬短片 ⭐" : (vis === "public" ? "已發佈公開短片 🌐" : "已發佈好友限定短片 🎬"));
           } else {
             const postDraft = {
               id: pid,
