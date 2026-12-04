@@ -2391,17 +2391,24 @@
       <audio id="callRemoteAudio" autoplay playsinline></audio>
 
       <div class="call-top-bar">
-        <button type="button" id="btnCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-3" title="縮小通話畫面">↓ 縮小</button>
-        <div id="callTopBadge" class="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-extrabold text-slate-200 truncate">🔒 點對點通話</div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btnCallFitToggle" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2.5 !text-[11px]" title="切換畫面比例">完整畫面</button>
-          <div id="callTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[42px] text-right"></div>
+        <button type="button" id="btnCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="縮小通話畫面">↓ 縮小</button>
+        <div id="callTopBadge" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-extrabold text-slate-200 truncate">🔒 點對點通話</div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="btnCallPipToggle" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2 !text-[11px]" title="開啟畫中畫浮動小窗">🖼️ 畫中畫</button>
+          <button type="button" id="btnCallFitToggle" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2 !text-[11px]" title="切換畫面比例">完整畫面</button>
+          <div id="callTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[40px] text-right"></div>
         </div>
       </div>
 
       <div id="callMediaStage" class="call-media-stage">
         <video id="callRemoteVideo" class="call-remote-video hidden" autoplay playsinline webkit-playsinline></video>
         <video id="callLocalVideo" class="call-local-pip hidden" autoplay muted playsinline webkit-playsinline title="點擊切換小窗位置"></video>
+        <div id="callPipActiveNotice" class="hidden absolute inset-0 z-12 flex flex-col items-center justify-center p-6 text-center bg-[#080c16]/95">
+          <div class="w-16 h-16 rounded-2xl bg-blue-500/15 border border-blue-400/35 flex items-center justify-center text-3xl mb-3">🖼️</div>
+          <div class="text-base font-extrabold text-white">對方畫面已切換至「畫中畫」浮動小窗</div>
+          <div class="text-xs text-slate-300 mt-1.5 max-w-[280px] leading-relaxed">現在可直接返回主畫面或切換到其他 App，對方視訊小窗會持續懸浮在螢幕上方。</div>
+          <button type="button" id="btnCallExitPipInline" class="mt-4 lu-btn lu-btn-primary lu-btn-sm">返回全螢幕視訊畫面</button>
+        </div>
 
         <div id="callVoiceStage" class="call-voice-stage">
           <div class="call-avatar-halo">
@@ -2813,6 +2820,7 @@
         facing: "user",
         videoContain: false,
         pipBottom: false,
+        inPip: false,
         minimized: false,
         connectedAt: 0,
         ringStartAt: 0,
@@ -4608,13 +4616,28 @@
 
       const hasRemoteVid = isVideo && isActive && c.remoteStream && c.remoteStream.getVideoTracks().length > 0;
       const remoteVidEl = $("callRemoteVideo");
+      const actualInPip = isRemoteVideoInPip(remoteVidEl);
+      if (c.inPip !== actualInPip) c.inPip = actualInPip;
+
       remoteVidEl.classList.toggle("hidden", !hasRemoteVid);
       remoteVidEl.classList.toggle("fit-contain", !!c.videoContain);
       $("callVoiceStage").classList.toggle("hidden", hasRemoteVid);
+      if ($("callPipActiveNotice")) {
+        $("callPipActiveNotice").classList.toggle("hidden", !(hasRemoteVid && c.inPip));
+      }
+
+      const pipBtn = $("btnCallPipToggle");
+      if (pipBtn) {
+        const pipSupported = hasRemoteVid && isRemoteVideoPipSupported(remoteVidEl);
+        pipBtn.classList.toggle("hidden", !pipSupported);
+        pipBtn.classList.toggle("lu-btn-primary", !!c.inPip);
+        pipBtn.classList.toggle("lu-btn-glass", !c.inPip);
+        pipBtn.textContent = c.inPip ? "🖼️ 小窗中" : "🖼️ 畫中畫";
+      }
 
       const fitBtn = $("btnCallFitToggle");
       if (fitBtn) {
-        fitBtn.classList.toggle("hidden", !hasRemoteVid);
+        fitBtn.classList.toggle("hidden", !hasRemoteVid || !!c.inPip);
         fitBtn.textContent = c.videoContain ? "填滿畫面" : "完整畫面";
       }
 
@@ -4686,7 +4709,165 @@
         const clk = c.connectedAt ? fmtCallClock((Date.now() - c.connectedAt) / 1000) : "00:00";
         $("callStatusText").textContent = `通話中 · ${clk}`;
         $("callTopTimer").textContent = clk;
-        if (subHint) subHint.classList.add("hidden");
+        if (subHint) {
+          subHint.textContent = isVideo
+            ? "🔒 支援背景通話 · 切出其他 App 仍可保持語音連線"
+            : "🔒 支援背景通話 · 切出畫面或鎖屏仍可繼續講電話";
+          subHint.classList.remove("hidden");
+        }
+      }
+      syncCallMediaSession();
+    }
+
+    /* Background Call Keep-Alive & Lock-Screen Media Session Controls */
+    let _bgKeepAliveOsc = null;
+    let _bgKeepAliveGain = null;
+
+    function ensureBackgroundAudioKeepAlive(shouldRun) {
+      try {
+        if (!shouldRun) {
+          if (_bgKeepAliveOsc) {
+            try { _bgKeepAliveOsc.stop(); _bgKeepAliveOsc.disconnect(); } catch (e) {}
+            _bgKeepAliveOsc = null;
+          }
+          if (_bgKeepAliveGain) {
+            try { _bgKeepAliveGain.disconnect(); } catch (e) {}
+            _bgKeepAliveGain = null;
+          }
+          return;
+        }
+        unlockAudio();
+        const ctx = S.audioCtx;
+        if (!ctx || _bgKeepAliveOsc) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(120, ctx.currentTime);
+        gain.gain.setValueAtTime(0.00001, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        _bgKeepAliveOsc = osc;
+        _bgKeepAliveGain = gain;
+      } catch (e) {}
+    }
+
+    function clearCallMediaSession() {
+      if (S.call.phase !== "idle" || S.gcall.phase !== "idle") return;
+      ensureBackgroundAudioKeepAlive(false);
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "none";
+          navigator.mediaSession.metadata = null;
+          ["play", "pause", "stop"].forEach((act) => {
+            try { navigator.mediaSession.setActionHandler(act, null); } catch (e) {}
+          });
+        }
+      } catch (e) {}
+    }
+
+    function syncCallMediaSession() {
+      const has1on1 = S.call.phase !== "idle" && !!S.call.id;
+      const hasGrp = S.gcall.phase !== "idle" && !!S.gcall.roomId;
+      if (!has1on1 && !hasGrp) {
+        clearCallMediaSession();
+        return;
+      }
+
+      ensureBackgroundAudioKeepAlive(true);
+      if (!("mediaSession" in navigator)) return;
+
+      let title = "LinkUp 通話中";
+      let artist = "背景語音通話保持連線中";
+      let album = "LinkUp 即時通話";
+      let artSrc = APP_PUBLIC_URL + "icon-512.png?v=3";
+
+      if (has1on1) {
+        const peer = getUser(S.call.peerId);
+        const isVid = S.call.kind === "video";
+        title = `${peer.name} (${peer.handle})`;
+        if (S.call.phase === "incoming") artist = isVid ? "LinkUp 視訊來電中..." : "LinkUp 語音來電中...";
+        else if (S.call.phase === "outgoing") artist = "正在等待對方接聽...";
+        else if (S.call.phase === "connecting") artist = "正在建立加密連線...";
+        else artist = isVid ? "視訊通話中（切出背景仍保持語音）" : (S.call.muted ? "語音通話中 · 已靜音" : "語音通話中 · 背景保活");
+        if (peer.avatar) artSrc = peer.avatar;
+      } else if (hasGrp) {
+        const grp = S.groups[S.gcall.groupId] || { name: "群組語音", avatar: "" };
+        const room = S.groupCalls[S.gcall.roomId];
+        const cnt = Math.max(S.gcall.phase === "active" ? 1 : 0, getActiveRoomParticipants(room).length);
+        title = `${grp.name}（${cnt}/${GCALL_MAX_PARTICIPANTS} 人）`;
+        artist = S.gcall.phase === "incoming"
+          ? "LinkUp 群組語音來電中..."
+          : (S.gcall.muted ? "群組語音通話中 · 已靜音" : "群組語音通話中 · 背景保活");
+        album = "LinkUp 群組通話";
+        if (grp.avatar) artSrc = grp.avatar;
+      }
+
+      try {
+        if (typeof MediaMetadata !== "undefined") {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title,
+            artist,
+            album,
+            artwork: [{ src: artSrc, sizes: "512x512", type: "image/png" }]
+          });
+        }
+        navigator.mediaSession.playbackState = "playing";
+
+        navigator.mediaSession.setActionHandler("stop", () => {
+          if (S.call.phase !== "idle") hangupCurrentCall();
+          else if (S.gcall.phase === "active") leaveGroupVoiceCall();
+          else if (S.gcall.phase === "incoming") dismissIncomingGroupCall();
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          if (S.call.phase === "active") toggleCallMute();
+          else if (S.gcall.phase === "active") toggleGroupCallMute();
+          try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
+        });
+        navigator.mediaSession.setActionHandler("play", () => {
+          if (S.call.phase === "active" && S.call.muted) toggleCallMute();
+          else if (S.gcall.phase === "active" && S.gcall.muted) toggleGroupCallMute();
+          try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    function resumeCallMediaAfterVisibilityChange() {
+      const has1on1 = S.call.phase !== "idle" && !!S.call.id;
+      const hasGrp = S.gcall.phase !== "idle" && !!S.gcall.roomId;
+      if (!has1on1 && !hasGrp) return;
+
+      unlockAudio();
+      ensureBackgroundAudioKeepAlive(true);
+      syncCallMediaSession();
+
+      if (has1on1) {
+        if (S.call.localStream) {
+          S.call.localStream.getAudioTracks().forEach((t) => { t.enabled = !S.call.muted; });
+          if (S.call.kind === "video") {
+            S.call.localStream.getVideoTracks().forEach((t) => { t.enabled = !S.call.camOff; });
+          }
+        }
+        const audEl = $("callRemoteAudio");
+        const vidEl = $("callRemoteVideo");
+        const locEl = $("callLocalVideo");
+        if (S.call.kind === "video") {
+          if (vidEl && vidEl.srcObject) vidEl.play().catch(() => {});
+          if (!document.hidden && locEl && locEl.srcObject && !S.call.camOff) locEl.play().catch(() => {});
+        } else if (audEl && audEl.srcObject) {
+          audEl.play().catch(() => {});
+        }
+      }
+
+      if (hasGrp) {
+        if (S.gcall.localStream) {
+          S.gcall.localStream.getAudioTracks().forEach((t) => { t.enabled = !S.gcall.muted; });
+        }
+        Object.values(S.gcall.peers).forEach((p) => {
+          if (p && p.audioEl && p.audioEl.srcObject) {
+            p.audioEl.play().catch(() => {});
+          }
+        });
       }
     }
 
@@ -4824,6 +5005,8 @@
         if (vidEl) {
           vidEl.srcObject = stream;
           vidEl.muted = false;
+          try { vidEl.disablePictureInPicture = false; } catch (e) {}
+          try { vidEl.autoPictureInPicture = true; } catch (e) {}
           tryPlay(vidEl);
         }
       } else {
@@ -4937,8 +5120,10 @@
       S.call.speakerOn = true;
       S.call.camOff = false;
       S.call.facing = "user";
+      exitRemoteVideoPipIfActive();
       S.call.videoContain = false;
       S.call.pipBottom = false;
+      S.call.inPip = false;
       S.call.minimized = false;
       S.call.connectedAt = 0;
       S.call.ringStartAt = 0;
@@ -4950,6 +5135,7 @@
       S.call.addedRemoteIce = new Set();
 
       updateCallUI();
+      clearCallMediaSession();
     }
 
     async function requestCallMedia(kind, facingMode) {
@@ -5248,6 +5434,76 @@
         if (sinkId && typeof el.setSinkId === "function") {
           try { await el.setSinkId(sinkId); } catch (e) {}
         }
+      }
+    }
+
+    /* Picture-in-Picture (PiP) Floating Mini-Window for 1-on-1 Video Calls */
+    function isRemoteVideoPipSupported(vidEl) {
+      const el = vidEl || $("callRemoteVideo");
+      if (!el) return false;
+      const w3cOk = !!(document.pictureInPictureEnabled && typeof el.requestPictureInPicture === "function" && !el.disablePictureInPicture);
+      const webkitOk = !!(typeof el.webkitSupportsPresentationMode === "function" && el.webkitSupportsPresentationMode("picture-in-picture"));
+      return w3cOk || webkitOk;
+    }
+
+    function isRemoteVideoInPip(vidEl) {
+      const el = vidEl || $("callRemoteVideo");
+      if (!el) return false;
+      if (document.pictureInPictureElement && document.pictureInPictureElement === el) return true;
+      try {
+        if (el.webkitPresentationMode === "picture-in-picture") return true;
+      } catch (e) {}
+      return false;
+    }
+
+    async function exitRemoteVideoPipIfActive() {
+      const el = $("callRemoteVideo");
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        }
+      } catch (e) {}
+      try {
+        if (el && el.webkitPresentationMode === "picture-in-picture" && typeof el.webkitSetPresentationMode === "function") {
+          el.webkitSetPresentationMode("inline");
+        }
+      } catch (e) {}
+      S.call.inPip = false;
+    }
+
+    async function toggleRemoteVideoPictureInPicture() {
+      const el = $("callRemoteVideo");
+      if (!el || S.call.kind !== "video" || S.call.phase !== "active") return;
+      if (!S.call.remoteStream || !S.call.remoteStream.getVideoTracks().length) {
+        toast("正在等待對方視訊畫面載入...");
+        return;
+      }
+
+      if (isRemoteVideoInPip(el)) {
+        await exitRemoteVideoPipIfActive();
+        updateCallUI();
+        return;
+      }
+
+      try {
+        if (el.paused) await el.play().catch(() => {});
+        if (document.pictureInPictureEnabled && typeof el.requestPictureInPicture === "function") {
+          await el.requestPictureInPicture();
+          S.call.inPip = true;
+          updateCallUI();
+          toast("🖼️ 已開啟畫中畫小窗，現在可切到其他 App 觀看");
+          return;
+        }
+        if (typeof el.webkitSupportsPresentationMode === "function" && el.webkitSupportsPresentationMode("picture-in-picture")) {
+          el.webkitSetPresentationMode("picture-in-picture");
+          S.call.inPip = true;
+          updateCallUI();
+          toast("🖼️ 已開啟畫中畫小窗，現在可切到其他 App 觀看");
+          return;
+        }
+        toast("目前瀏覽器不支援畫中畫小窗，建議在 Safari 中開啟");
+      } catch (err) {
+        toast("無法啟動畫中畫小窗，請確認對方鏡頭已開啟並重試");
       }
     }
 
@@ -5618,6 +5874,7 @@
 
       updateGroupCallUI();
       updateGroupChatBannerUI();
+      clearCallMediaSession();
     }
 
     function recordGroupCallLogMessage({ roomId, gid, starterId, dur }) {
@@ -5755,7 +6012,8 @@
           pushStatus.textContent = `🔔 已向群組成員發送鎖屏提醒 (${gc.pushCount}/${1 + CALL_PUSH_MAX_REPEATS})`;
           pushStatus.classList.remove("hidden");
         } else {
-          pushStatus.classList.add("hidden");
+          pushStatus.textContent = "🔒 支援背景通話 · 切出畫面或鎖屏仍可繼續講電話";
+          pushStatus.classList.remove("hidden");
         }
       }
 
@@ -5806,6 +6064,7 @@
         </button>`);
       }
       $("gcallGrid").innerHTML = tiles.join("");
+      syncCallMediaSession();
     }
 
     function startGCallClockAndHeartbeat(roomId) {
@@ -10208,12 +10467,22 @@
         S.reelsScrollTimer = setTimeout(() => { if (S.tab === 1) activateVisibleReel(); }, 120);
       }, { passive: true });
 
-      /* Pause reels on background; immediately check live ringing calls on iOS wake */
+      /* Pause reels on background while keeping voice/group calls alive across app switches & lock screen */
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) pauseAllReels();
-        else checkActiveIncomingCallsOnResume();
+        if (document.hidden) {
+          pauseAllReels();
+          resumeCallMediaAfterVisibilityChange();
+        } else {
+          resumeCallMediaAfterVisibilityChange();
+          checkActiveIncomingCallsOnResume();
+        }
+      });
+      window.addEventListener("pageshow", () => {
+        resumeCallMediaAfterVisibilityChange();
+        checkActiveIncomingCallsOnResume();
       });
       window.addEventListener("focus", () => {
+        resumeCallMediaAfterVisibilityChange();
         checkActiveIncomingCallsOnResume();
       });
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
@@ -10453,10 +10722,38 @@
       $("btnCallSpeaker").addEventListener("click", toggleCallSpeaker);
       $("btnCallCam").addEventListener("click", toggleCallCamera);
       $("btnCallFlip").addEventListener("click", flipCallCamera);
+      $("btnCallPipToggle").addEventListener("click", toggleRemoteVideoPictureInPicture);
+      $("btnCallExitPipInline").addEventListener("click", () => {
+        if (S.call.inPip) toggleRemoteVideoPictureInPicture();
+      });
       $("btnCallFitToggle").addEventListener("click", () => {
         S.call.videoContain = !S.call.videoContain;
         updateCallUI();
       });
+
+      const remoteVidForPip = $("callRemoteVideo");
+      if (remoteVidForPip) {
+        remoteVidForPip.addEventListener("loadedmetadata", () => updateCallUI());
+        remoteVidForPip.addEventListener("enterpictureinpicture", () => {
+          S.call.inPip = true;
+          updateCallUI();
+        });
+        remoteVidForPip.addEventListener("leavepictureinpicture", () => {
+          S.call.inPip = false;
+          updateCallUI();
+          if (S.call.phase === "active" && S.call.kind === "video") {
+            remoteVidForPip.play().catch(() => {});
+          }
+        });
+        remoteVidForPip.addEventListener("webkitpresentationmodechanged", () => {
+          const inPip = isRemoteVideoInPip(remoteVidForPip);
+          S.call.inPip = inPip;
+          updateCallUI();
+          if (!inPip && S.call.phase === "active" && S.call.kind === "video") {
+            remoteVidForPip.play().catch(() => {});
+          }
+        });
+      }
       $("callLocalVideo").addEventListener("click", () => {
         S.call.pipBottom = !S.call.pipBottom;
         updateCallUI();
@@ -10468,7 +10765,15 @@
         const el = S.call.kind === "video" ? $("callRemoteVideo") : $("callRemoteAudio");
         if (el) el.play().then(() => $("btnCallUnblockAudio").classList.add("hidden")).catch(() => {});
       });
-      window.addEventListener("pagehide", () => {
+      /* Prevent accidental tab/window close during active call; do NOT hang up on background app switch */
+      window.addEventListener("beforeunload", (e) => {
+        if (S.gcall.phase === "active" || S.call.phase !== "idle") {
+          e.preventDefault();
+          e.returnValue = "目前仍在通話中，確定要關閉並結束通話嗎？";
+          return e.returnValue;
+        }
+      });
+      window.addEventListener("unload", () => {
         if (S.gcall.phase === "active") leaveGroupVoiceCall();
         if (S.call.phase !== "idle") hangupCurrentCall();
       });
