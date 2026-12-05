@@ -883,44 +883,98 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 88px;
-      max-width: 96px;
-      padding-top: 26px;
+      justify-content: flex-end;
+      min-width: 108px;
+      max-width: 118px;
+      padding-top: 4px;
       flex-shrink: 0;
       background: transparent;
       border: 0;
       color: var(--txt);
     }
     .note-bubble {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: max-content;
-      max-width: 92px;
-      padding: 4px 9px;
-      border-radius: 13px;
+      position: relative;
+      width: 100%;
+      min-height: 56px;
+      max-height: 92px;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 16px;
       background: #1c243b;
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #f1f5f9;
-      font-size: 10.5px;
+      font-size: 11.5px;
       font-weight: 700;
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.38;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
       z-index: 3;
+    }
+    .note-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: #1c243b;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+    .note-bubble-text {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      white-space: normal;
+      width: 100%;
+    }
+    .note-bubble-text.with-song {
+      -webkit-line-clamp: 3;
+    }
+    .note-bubble-song {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 100%;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fda4af;
+      line-height: 1.2;
+    }
+    .note-bubble-song span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .note-bubble.cf {
       background: rgba(6, 78, 59, 0.94);
       border-color: rgba(52, 211, 153, 0.55);
       color: #d1fae5;
     }
+    .note-bubble.cf::after {
+      background: rgba(6, 78, 59, 0.94);
+      border-right-color: rgba(52, 211, 153, 0.55);
+      border-bottom-color: rgba(52, 211, 153, 0.55);
+    }
     .note-bubble.empty {
       background: rgba(30, 41, 59, 0.85);
       color: #94a3b8;
       border-style: dashed;
+    }
+    .note-bubble.empty::after {
+      background: rgba(30, 41, 59, 0.85);
+      border-right-style: dashed;
+      border-bottom-style: dashed;
     }
 
     /* View-Once Photo Bubble & Viewer */
@@ -1734,7 +1788,7 @@
             <span class="text-xs font-bold text-slate-400">📝 24 小時便籤（點擊即可留言或更新）</span>
             <button type="button" id="btnQuickEditNote" class="text-[11px] font-extrabold text-blue-400 bg-transparent border-0 p-0" data-act="open-note">＋ 寫便籤</button>
           </div>
-          <div id="notesRail" class="flex gap-2.5 overflow-x-auto no-scrollbar pt-1 pb-0.5"></div>
+          <div id="notesRail" class="flex items-end gap-2.5 overflow-x-auto no-scrollbar pt-1.5 pb-1"></div>
         </div>
         <div id="chatFilterBar" class="flex gap-2 mb-3">
           <button type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold border bg-blue-600 text-white border-transparent" data-chat-filter="all">全部</button>
@@ -5967,13 +6021,27 @@
       const me = getUser(S.me.id);
       const myNoteRaw = S.notes[S.me.id];
       const myNote = myNoteRaw && isLive24(myNoteRaw) ? myNoteRaw : null;
-      const myBubbleCls = myNote ? (myNote.visibility === "close_friends" ? " cf" : "") : " empty";
-      const myBubbleTxt = myNote ? `${myNote.music ? "🎵 " : (myNote.emoji || "💭") + " "}${myNote.text || (myNote.music && myNote.music.title) || ""}` : "＋ 寫下便籤...";
 
+      const buildBubbleInner = (n) => {
+        if (!n) return '<span class="note-bubble-text">＋ 寫下便籤...</span>';
+        const songTitle = n.music && n.music.title ? String(n.music.title).trim() : "";
+        const songArtist = n.music && n.music.artist ? String(n.music.artist).trim() : "";
+        const txt = String(n.text || "").trim();
+        const em = n.emoji || "💭";
+        if (songTitle && txt) {
+          return `<div class="note-bubble-song">🎵<span>${esc(songTitle)}</span></div><span class="note-bubble-text with-song">${esc(em + " " + txt)}</span>`;
+        }
+        if (songTitle) {
+          return `<div class="note-bubble-song">🎵<span>${esc(songTitle)}</span></div>${songArtist ? `<span class="note-bubble-text with-song text-[10.5px] text-slate-300">${esc(songArtist)}</span>` : ""}`;
+        }
+        return `<span class="note-bubble-text">${esc(em + " " + txt)}</span>`;
+      };
+
+      const myBubbleCls = myNote ? (myNote.visibility === "close_friends" ? " cf" : "") : " empty";
       const mineHtml = `<button type="button" class="note-item" data-act="open-note">
-        <span class="note-bubble${myBubbleCls}">${esc(myBubbleTxt)}</span>
+        <span class="note-bubble${myBubbleCls}">${buildBubbleInner(myNote)}</span>
         <div class="${myNote && myNote.visibility === "close_friends" ? "story-ring cf" : ""}">${avHtml(me, 48)}</div>
-        <span class="text-[11px] font-bold text-slate-200 mt-1 truncate max-w-[74px]">你的便籤</span>
+        <span class="text-[11px] font-bold text-slate-200 mt-1 truncate max-w-[96px]">你的便籤</span>
       </button>`;
 
       const others = Object.values(S.notes)
@@ -5985,9 +6053,9 @@
         const u = getUser(aid);
         const isCf = n.visibility === "close_friends";
         return `<button type="button" class="note-item" data-view-note="${esc(n.id)}">
-          <span class="note-bubble${isCf ? " cf" : ""}">${esc((n.music ? "🎵 " : (n.emoji || "💭") + " ") + (n.text || (n.music && n.music.title) || ""))}</span>
+          <span class="note-bubble${isCf ? " cf" : ""}">${buildBubbleInner(n)}</span>
           <div class="${isCf ? "story-ring cf" : ""}">${avHtml(u, 48)}</div>
-          <span class="text-[11px] font-bold text-slate-300 mt-1 truncate max-w-[74px]">${esc(u.name)}</span>
+          <span class="text-[11px] font-bold text-slate-300 mt-1 truncate max-w-[96px]">${esc(u.name)}</span>
         </button>`;
       }).join("");
 
