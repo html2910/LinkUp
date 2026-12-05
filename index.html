@@ -2063,7 +2063,7 @@
       </div>
       <div id="svMusicBar" class="hidden mx-3.5 mb-2 px-3 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-2.5 shrink-0"></div>
       <div id="svStage" class="flex-1 relative flex flex-col items-center justify-center p-6 text-center cursor-pointer">
-        <img id="svImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-90" />
+        <img id="svImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-contain bg-[#05070d]" />
         <div id="svCaption" class="relative z-10 px-4 py-3 rounded-2xl bg-black/50 backdrop-blur-md text-lg font-bold leading-relaxed max-w-[90%]"></div>
       </div>
       <div id="svReplyRow" class="flex items-center gap-2 px-3.5 pt-2.5 bg-black/75" style="padding-bottom:max(14px,env(safe-area-inset-bottom));">
@@ -2117,7 +2117,7 @@
             <label id="lblPostImgPick" class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 上載相片<input type="file" id="postImgIn" accept="image/*" class="hidden" /></label>
             <button type="button" id="btnClrPostMedia" class="hidden lu-btn lu-btn-danger lu-btn-sm">移除相片</button>
           </div>
-          <img id="postImgPrev" src="" alt="" class="hidden w-full max-h-48 object-cover rounded-xl mt-2.5" />
+          <img id="postImgPrev" src="" alt="" class="hidden w-full max-h-56 object-contain bg-[#05070d] rounded-xl mt-2.5" />
         </div>
         <button type="button" id="btnSubmitPost" class="lu-btn lu-btn-primary w-full">發佈動態</button>
       </div>
@@ -2145,7 +2145,7 @@
             <button type="button" id="btnPickStoryMusic" class="lu-btn lu-btn-glass lu-btn-sm">🎵 Apple Music 配樂</button>
           </div>
           <div id="storyMusicDraft" class="hidden mt-2"></div>
-          <img id="storyImgPrev" src="" alt="" class="hidden w-full max-h-44 object-cover rounded-xl mt-2.5" />
+          <img id="storyImgPrev" src="" alt="" class="hidden w-full max-h-52 object-contain bg-[#05070d] rounded-xl mt-2.5" />
         </div>
         <button type="button" id="btnSubmitStory" class="lu-btn lu-btn-primary w-full">發佈限時動態</button>
       </div>
@@ -5666,8 +5666,8 @@
           if (script.parentNode) script.parentNode.removeChild(script);
         };
         const timer = setTimeout(() => {
-          if (!done) { cleanup(); reject(new Error("timeout")); }
-        }, 9000);
+          if (!done) { cleanup(); reject(new Error("jsonp_timeout")); }
+        }, 5000);
         window[cbName] = (data) => {
           if (done) return;
           clearTimeout(timer);
@@ -5678,11 +5678,55 @@
           if (done) return;
           clearTimeout(timer);
           cleanup();
-          reject(new Error("network"));
+          reject(new Error("jsonp_blocked"));
         };
         script.src = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}&callback=${cbName}`;
         document.head.appendChild(script);
       });
+    }
+
+    async function fetchItunesMultiFallback(term) {
+      const baseUrl = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`;
+      const fetchJsonWithTimeout = async (url, ms) => {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 6000) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        } finally {
+          if (t) clearTimeout(t);
+        }
+      };
+
+      /* 1. Direct iTunes API fetch */
+      try {
+        const d1 = await fetchJsonWithTimeout(baseUrl, 4500);
+        if (d1 && Array.isArray(d1.results)) return d1;
+      } catch (e1) {}
+
+      /* 2. iTunes JSONP */
+      try {
+        const d2 = await fetchItunesJsonp(term);
+        if (d2 && Array.isArray(d2.results)) return d2;
+      } catch (e2) {}
+
+      /* 3. CORS-safe public proxy fallback #1 (allorigins) */
+      try {
+        const wrap = await fetchJsonWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(baseUrl)}`, 7000);
+        if (wrap && wrap.contents) {
+          const parsed = JSON.parse(wrap.contents);
+          if (parsed && Array.isArray(parsed.results)) return parsed;
+        }
+      } catch (e3) {}
+
+      /* 4. CORS-safe public proxy fallback #2 (codetabs) */
+      try {
+        const d4 = await fetchJsonWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(baseUrl)}`, 7000);
+        if (d4 && Array.isArray(d4.results)) return d4;
+      } catch (e4) {}
+
+      throw new Error("all_failed");
     }
 
     async function searchAppleMusicCatalog() {
@@ -5691,7 +5735,7 @@
       if (!q || !box) return;
       box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋 Apple Music 香港區曲庫...</div>';
       try {
-        const data = await fetchItunesJsonp(q);
+        const data = await fetchItunesMultiFallback(q);
         const items = (data && Array.isArray(data.results) ? data.results : [])
           .filter((r) => r && r.previewUrl)
           .map((r) => ({
@@ -5991,7 +6035,7 @@
                 <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
                 ${p.visibility === "close_friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>' : ""}
               </div>
-              ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-56 object-cover rounded-xl mb-2 block" />` : ""}
+              ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-72 object-contain bg-[#05070d] rounded-xl mb-2 block" />` : ""}
               <div class="text-sm text-slate-100 leading-relaxed">${esc(p.caption || "")}</div>
               <div class="flex items-center justify-between gap-2 mt-2.5">
                 <div class="flex gap-2">
@@ -6380,12 +6424,12 @@
       }
       if (p.kind === "moment") {
         return `<div class="rounded-xl overflow-hidden mb-1.5 border border-white/20 bg-black/25 cursor-pointer max-w-[200px]" data-open-prev="${esc(mid)}">
-          ${p.img ? `<img src="${esc(p.img)}" class="w-full aspect-[4/3] object-cover block" />` : ""}
+          ${p.img ? `<img src="${esc(p.img)}" class="w-full max-h-44 object-contain bg-[#05070d] block" />` : ""}
           ${p.text ? `<div class="p-2 text-xs font-semibold">${esc(p.text)}</div>` : ""}
         </div>`;
       }
       return `<div class="relative w-[116px] aspect-[9/16] rounded-xl overflow-hidden mb-1.5 border border-white/25 flex items-center justify-center text-center cursor-pointer" style="background:${p.grad || GRADS[0]};" data-open-prev="${esc(mid)}">
-        ${p.img ? `<img src="${esc(p.img)}" class="absolute inset-0 w-full h-full object-cover" />` : ""}
+        ${p.img ? `<img src="${esc(p.img)}" class="absolute inset-0 w-full h-full object-contain bg-[#05070d]" />` : ""}
         <div class="relative z-10 p-2 text-[11px] font-bold drop-shadow">${esc(p.text || "")}</div>
       </div>`;
     }
@@ -7398,7 +7442,7 @@
                 : `<button type="button" class="w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-amber-300 text-xs flex items-center justify-center" data-report-kind="post" data-report-id="${esc(p.id)}" title="檢舉動態">🚩</button>`}
             </div>
           </div>
-          ${p.img ? `<div class="relative mt-2.5 rounded-2xl overflow-hidden cursor-pointer select-none" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" class="w-full max-h-80 object-cover block" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
+          ${p.img ? `<div class="relative mt-2.5 rounded-2xl overflow-hidden bg-[#05070d] cursor-pointer select-none" data-dbl-like="${esc(p.id)}"><img src="${esc(p.img)}" alt="" class="w-full max-h-[420px] object-contain block mx-auto" /><div class="heart-burst" id="hb_${esc(p.id)}">❤️</div></div>` : ""}
           ${p.caption ? `<p class="mt-2.5 mb-0 text-sm text-slate-100 leading-relaxed">${esc(p.caption)}</p>` : ""}
           <div class="flex gap-2 mt-3 pt-2.5 border-t border-white/10">
             <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" data-like-post="${esc(p.id)}">${likes.includes(S.me.id) ? "❤️" : "🤍"} ${likes.length}</button>
