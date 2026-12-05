@@ -1430,6 +1430,33 @@
       border: 1px solid rgba(244, 63, 94, 0.38);
       color: #fecdd3;
     }
+    .wx-time-inp {
+      -webkit-appearance: none;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 112px;
+      min-width: 96px;
+      max-width: 132px;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      font-size: 16px !important;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.2;
+      color-scheme: dark;
+      flex-shrink: 0;
+    }
+    .wx-time-inp:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1732,15 +1759,12 @@
             <span class="sw"><input type="checkbox" id="swWxAlert" aria-label="啟用每日早晨天氣提示" checked /><span class="sw-track"></span></span>
           </label>
 
-          <div class="grid grid-cols-2 gap-2 mb-3">
-            <div class="p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
-              <label for="wxAlertTime" class="block text-[11px] font-bold text-slate-400 mb-1">自訂每日提醒時間</label>
-              <input type="time" id="wxAlertTime" class="lu-inp !py-1.5 !px-2.5 text-sm font-extrabold" value="07:30" />
+          <div class="flex items-center justify-between gap-3 px-3 py-2.5 min-h-[58px] rounded-2xl bg-[#0b0d14]/85 border border-white/10 mb-3 overflow-hidden">
+            <div class="min-w-0 flex-1">
+              <label for="wxAlertTime" class="block text-xs font-extrabold text-slate-100">自訂每日提醒時間</label>
+              <div id="wxAlertScheduleNote" class="text-[11px] font-bold text-cyan-300 mt-0.5 truncate">每早 07:30 提醒</div>
             </div>
-            <div class="p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10 flex flex-col justify-between">
-              <div class="text-[11px] font-bold text-slate-400">目前提醒狀態</div>
-              <div id="wxAlertScheduleNote" class="text-xs font-extrabold text-cyan-300 mt-1">每早 07:30 提醒</div>
-            </div>
+            <input type="time" id="wxAlertTime" class="wx-time-inp" value="07:30" aria-label="自訂每日提醒時間" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -2610,7 +2634,7 @@
     const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
     const GROUP_EMOJIS = ["👥", "🔥", "🎉", "💬", "🎮", "🍜", "✈️", "🎵", "⚡", "🌈", "🏠", "💼"];
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
-    const HKO_BOT_ID = "hko_weather";
+    const HKO_BOT_ID = "weather_assistant";
     const HKO_API_BASE = "https://data.weather.gov.hk/weatherAPI/opendata/weather.php";
     const HKO_ICON_EMOJI = {
       50: "☀️", 51: "🌤️", 52: "⛅", 53: "🌦️", 54: "🌦️",
@@ -2924,6 +2948,7 @@
       const s = String(ref).trim();
       if (S.uidToId[s]) return S.uidToId[s];
       const c = cleanId(s);
+      if (c === "hko_weather" || c === HKO_BOT_ID) return HKO_BOT_ID;
       if (S.uidToId[c]) return S.uidToId[c];
       return c;
     }
@@ -2935,7 +2960,7 @@
           _docId: HKO_BOT_ID,
           uid: HKO_BOT_ID,
           id: HKO_BOT_ID,
-          handle: "@hko_weather",
+          handle: "@weather_assistant",
           name: "天文台天氣助手",
           displayName: "天文台天氣助手",
           bio: "香港天文台公開資料 · 每日早晨天氣、穿衣與帶傘提醒",
