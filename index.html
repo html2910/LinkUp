@@ -1451,6 +1451,9 @@
   </style>
 </head>
 <body>
+  <!-- Persistent Apple Music Preview Audio Element (iOS Standalone PWA Compatible) -->
+  <audio id="amAudioPlayer" playsinline webkit-playsinline preload="auto" class="hidden"></audio>
+
   <!-- Toast Message -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -2142,7 +2145,7 @@
         <div class="mb-3">
           <div class="flex flex-wrap items-center gap-2">
             <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" class="hidden" /></label>
-            <button type="button" id="btnPickStoryMusic" class="lu-btn lu-btn-glass lu-btn-sm">🎵 Apple Music 配樂</button>
+            <button type="button" id="btnPickStoryMusic" class="lu-btn lu-btn-glass lu-btn-sm"><svg class="inline-block shrink-0 align-[-3px]" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="amGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fc5c7d"/><stop offset="100%" stop-color="#fa233b"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#amGrad)"/><path d="M44 15.5c0-.9-.8-1.6-1.7-1.4L26.5 17.5c-.9.2-1.5 1-1.5 1.9v22.2c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5-2.5 5-4.9V26.2l14.2-3v14.4c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5.2-2.5 5.2-5V15.5z" fill="#fff"/></svg> Apple Music 配樂</button>
           </div>
           <div id="storyMusicDraft" class="hidden mt-2"></div>
           <img id="storyImgPrev" src="" alt="" class="hidden w-full max-h-52 object-contain bg-[#05070d] rounded-xl mt-2.5" />
@@ -2380,7 +2383,7 @@
           <input type="text" id="noteInput" class="lu-inp" maxlength="60" placeholder="分享此刻想法、正在聽的歌或去向..." />
         </div>
         <div class="mb-3">
-          <button type="button" id="btnPickNoteMusic" class="lu-btn lu-btn-glass lu-btn-sm w-full">🎵 加入 Apple Music 配樂（30 秒官方試聽）</button>
+          <button type="button" id="btnPickNoteMusic" class="lu-btn lu-btn-glass lu-btn-sm w-full"><svg class="inline-block shrink-0 align-[-3px]" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="amGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fc5c7d"/><stop offset="100%" stop-color="#fa233b"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#amGrad)"/><path d="M44 15.5c0-.9-.8-1.6-1.7-1.4L26.5 17.5c-.9.2-1.5 1-1.5 1.9v22.2c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5-2.5 5-4.9V26.2l14.2-3v14.4c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5.2-2.5 5.2-5V15.5z" fill="#fff"/></svg> 加入 Apple Music 配樂（30 秒官方試聽）</button>
           <div id="noteMusicDraft" class="hidden mt-2"></div>
         </div>
         <div class="flex flex-col gap-2">
@@ -2441,7 +2444,7 @@
     <div id="modalMusicPicker" class="modal-overlay">
       <div class="sheet">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-base font-extrabold text-white m-0">🍎 Apple Music 搜歌</h3>
+          <h3 class="text-base font-extrabold text-white m-0 inline-flex items-center gap-2"><svg class="inline-block shrink-0 align-[-4px]" width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="amGrad2" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fc5c7d"/><stop offset="100%" stop-color="#fa233b"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#amGrad2)"/><path d="M44 15.5c0-.9-.8-1.6-1.7-1.4L26.5 17.5c-.9.2-1.5 1-1.5 1.9v22.2c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5-2.5 5-4.9V26.2l14.2-3v14.4c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5.2-2.5 5.2-5V15.5z" fill="#fff"/></svg><span>Apple Music 搜歌</span></h3>
           <button type="button" id="btnCloseMusicPicker" class="lu-btn lu-btn-glass lu-btn-sm">✕</button>
         </div>
         <div class="text-[11px] text-slate-400 mb-2.5">採用 Apple 官方公開 30 秒試聽音檔，不下載、不儲存任何版權音檔。</div>
@@ -5555,13 +5558,47 @@
     }
 
     /* =====================================================================
-       12B. APPLE MUSIC OFFICIAL 30s PREVIEW ENGINE (ITUNES SEARCH API)
+       12B. APPLE MUSIC OFFICIAL 30s PREVIEW ENGINE (iOS PWA COMPATIBLE)
        ===================================================================== */
-    function stopAppleMusicPreview() {
-      if (S.musicPlay && S.musicPlay.audio) {
-        try { S.musicPlay.audio.pause(); S.musicPlay.audio.src = ""; } catch (e) {}
+    function appleMusicIconSvg(sz) {
+      const s = Number(sz) || 14;
+      return `<svg class="inline-block shrink-0 align-[-2px]" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fa233b"/><path d="M44 15.5c0-.9-.8-1.6-1.7-1.4L26.5 17.5c-.9.2-1.5 1-1.5 1.9v22.2c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5-2.5 5-4.9V26.2l14.2-3v14.4c-1.1-.6-2.4-.9-3.8-.7-3.1.4-5.4 2.8-5.1 5.4.3 2.6 3.1 4.4 6.2 4 2.9-.4 5.2-2.5 5.2-5V15.5z" fill="#fff"/></svg>`;
+    }
+
+    let _amAudioBound = false;
+    function getPersistentAmAudio() {
+      const a = $("amAudioPlayer");
+      if (a && !_amAudioBound) {
+        _amAudioBound = true;
+        a.addEventListener("ended", () => {
+          S.musicPlay.playing = false;
+          syncAppleMusicButtons();
+        });
+        a.addEventListener("pause", () => {
+          S.musicPlay.playing = false;
+          syncAppleMusicButtons();
+        });
+        a.addEventListener("playing", () => {
+          S.musicPlay.playing = true;
+          syncAppleMusicButtons();
+        });
+        a.addEventListener("error", () => {
+          if (S.musicPlay.url) {
+            S.musicPlay.playing = false;
+            syncAppleMusicButtons();
+            toast("試聽載入失敗，請確認未開啟靜音或檢查網路");
+          }
+        });
       }
-      S.musicPlay = { url: "", audio: null, playing: false };
+      return a;
+    }
+
+    function stopAppleMusicPreview() {
+      const a = getPersistentAmAudio();
+      if (a) {
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+      }
+      S.musicPlay = { url: "", audio: a || null, playing: false };
       syncAppleMusicButtons();
     }
 
@@ -5575,38 +5612,48 @@
 
     function toggleAppleMusicPreview(previewUrl) {
       if (!previewUrl) return toast("此歌曲暫無官方 30 秒試聽");
-      if (S.musicPlay && S.musicPlay.url === previewUrl && S.musicPlay.audio) {
-        if (S.musicPlay.playing) {
-          S.musicPlay.audio.pause();
+      unlockAudio();
+      const a = getPersistentAmAudio();
+      if (!a) return;
+
+      if (S.musicPlay && S.musicPlay.url === previewUrl) {
+        if (!a.paused) {
+          a.pause();
           S.musicPlay.playing = false;
         } else {
-          S.musicPlay.audio.play().catch(() => toast("請再點一次播放試聽"));
           S.musicPlay.playing = true;
+          const p = a.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              S.musicPlay.playing = false;
+              syncAppleMusicButtons();
+              toast("請再點擊 ▶ 播放音樂");
+            });
+          }
         }
         syncAppleMusicButtons();
         return;
       }
-      stopAppleMusicPreview();
+
       try {
-        const audio = new Audio(previewUrl);
-        audio.preload = "auto";
-        S.musicPlay = { url: previewUrl, audio, playing: true };
-        audio.addEventListener("ended", () => {
-          S.musicPlay.playing = false;
-          syncAppleMusicButtons();
-        });
-        audio.addEventListener("error", () => {
-          S.musicPlay.playing = false;
-          syncAppleMusicButtons();
-          toast("試聽載入失敗，請檢查網路");
-        });
-        audio.play().then(() => {
-          syncAppleMusicButtons();
-        }).catch(() => {
-          S.musicPlay.playing = false;
-          syncAppleMusicButtons();
-        });
-      } catch (e) {}
+        a.pause();
+        a.muted = false;
+        a.volume = 1;
+        a.src = previewUrl;
+        a.load();
+        S.musicPlay = { url: previewUrl, audio: a, playing: true };
+        syncAppleMusicButtons();
+        const p = a.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {
+            S.musicPlay.playing = false;
+            syncAppleMusicButtons();
+          });
+        }
+      } catch (e) {
+        S.musicPlay.playing = false;
+        syncAppleMusicButtons();
+      }
     }
 
     function appleMusicCardHtml(m, opts) {
@@ -5614,12 +5661,12 @@
       const o = opts || {};
       const isPlaying = S.musicPlay && S.musicPlay.playing && S.musicPlay.url === m.previewUrl;
       return `<div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-left">
-        ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-lg shrink-0">🎵</div>`}
+        ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center shrink-0">${appleMusicIconSvg(24)}</div>`}
         <div class="flex-1 min-w-0">
           <div class="text-xs font-extrabold text-white truncate">${esc(m.title || "未知歌曲")}</div>
-          <div class="text-[11px] text-slate-400 truncate">${esc(m.artist || "")} · 🍎 30s 試聽</div>
+          <div class="text-[11px] text-slate-400 truncate flex items-center gap-1">${appleMusicIconSvg(13)}<span class="truncate">${esc(m.artist || "")} · 30s 試聽</span></div>
         </div>
-        <button type="button" class="w-9 h-9 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(m.previewUrl)}" aria-label="播放試聽">${isPlaying ? "⏸" : "▶"}</button>
+        <button type="button" class="w-9 h-9 rounded-full bg-[#fa233b] text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(m.previewUrl)}" aria-label="播放試聽">${isPlaying ? "⏸" : "▶"}</button>
         ${m.appleUrl && !o.removable ? `<a href="${esc(m.appleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-[10.5px] font-bold text-slate-200 no-underline shrink-0">開啟 ↗</a>` : ""}
         ${o.removable ? `<button type="button" class="w-8 h-8 rounded-xl bg-white/10 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 border-0" data-am-clear="${esc(o.removable)}" aria-label="移除配樂">✕</button>` : ""}
       </div>`;
@@ -8388,7 +8435,7 @@
           svM.innerHTML = `${s.music.artwork ? `<img src="${esc(s.music.artwork)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0" />` : '<span class="text-lg">🎵</span>'}
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-white truncate">${esc(s.music.title || "")}</div>
-              <div class="text-[10.5px] text-white/75 truncate">${esc(s.music.artist || "")} · 🍎 Apple Music</div>
+              <div class="text-[10.5px] text-white/75 truncate flex items-center gap-1">${appleMusicIconSvg(12)}<span class="truncate">${esc(s.music.artist || "")} · Apple Music</span></div>
             </div>
             <button type="button" class="w-8 h-8 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(s.music.previewUrl)}">▶</button>
             ${s.music.appleUrl ? `<a href="${esc(s.music.appleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/15 text-[10px] font-bold text-white no-underline shrink-0">開啟 ↗</a>` : ""}`;
