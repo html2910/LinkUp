@@ -1366,10 +1366,18 @@
       pointer-events: none;
       z-index: 6;
     }
-    .cam-video, .cam-photo {
+    .cam-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: block;
+      transition: filter 0.18s ease;
+    }
+    .cam-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #05070d;
       display: block;
       transition: filter 0.18s ease;
     }
@@ -1635,14 +1643,14 @@
 
       <!-- TAB 1: 相機專區 (Filter Camera Studio) -->
       <section id="tab1" class="tab-view hidden">
-        <div class="flex items-center justify-between mb-3 gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-xl font-extrabold text-white m-0">📷 相機專區</h2>
-            <span id="camFilterBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 shrink-0">原圖</span>
+        <div class="flex items-center justify-between mb-3 gap-1.5">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <h2 class="text-[15px] font-extrabold text-white m-0 whitespace-nowrap shrink-0">📷 相機專區</h2>
+            <span id="camFilterBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-[10px] font-bold text-cyan-200 truncate max-w-[110px]">原圖</span>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" id="btnCamTimer" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="定時自拍">⏱️ 關</button>
-            <button type="button" id="btnCamFlip" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="切換前後鏡頭">🔄 翻轉</button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="btnCamTimer" class="lu-btn lu-btn-glass lu-btn-sm !px-2 !text-xs" title="定時自拍">⏱️ 關</button>
+            <button type="button" id="btnCamFlip" class="lu-btn lu-btn-glass lu-btn-sm !px-2 !text-xs" title="切換前後鏡頭">🔄 翻轉</button>
           </div>
         </div>
 
@@ -2551,7 +2559,7 @@
       { id: "none", name: "無特效", icon: "⭕" },
       { id: "dog", name: "經典狗狗", icon: "🐶", faceTrack: true },
       { id: "cat", name: "可愛貓耳", icon: "🐱", faceTrack: true },
-      { id: "sunglasses", name: "酷炫墨鏡", icon: "😎", faceTrack: true },
+      { id: "sunglasses", name: "酷炫墨鏡", icon: "🕶️", faceTrack: true },
       { id: "crown", name: "黃金皇冠", icon: "👑", faceTrack: true },
       { id: "polaroid", name: "拍立得", icon: "📸" },
       { id: "filmdate", name: "復古日期", icon: "🎞️" },
@@ -7271,7 +7279,10 @@
       return _faceLandmarkerLoading;
     }
 
-    /* Extract key anchor points from 478 MediaPipe Face Landmarks (normalized 0..1) */
+    const FACE_OVAL_IDX = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+    let _skinOffCanvas = null;
+
+    /* Extract key anchor points + face oval contour from 478 MediaPipe Face Landmarks (normalized 0..1) */
     function extractFacePose(lms) {
       if (!lms || lms.length < 460) return null;
       const pt = (i) => ({ x: lms[i].x, y: lms[i].y });
@@ -7286,7 +7297,8 @@
         rightEye,
         nose: pt(1),
         upperLip: pt(13),
-        lowerLip: pt(14)
+        lowerLip: pt(14),
+        oval: FACE_OVAL_IDX.map((idx) => pt(idx))
       };
     }
 
@@ -7294,10 +7306,17 @@
       if (!prev) return next;
       const out = {};
       Object.keys(next).forEach((k) => {
-        out[k] = {
-          x: prev[k].x + (next[k].x - prev[k].x) * alpha,
-          y: prev[k].y + (next[k].y - prev[k].y) * alpha
-        };
+        if (k === "oval" && Array.isArray(next.oval)) {
+          out.oval = next.oval.map((p, idx) => {
+            const pp = (prev.oval && prev.oval[idx]) || p;
+            return { x: pp.x + (p.x - pp.x) * alpha, y: pp.y + (p.y - pp.y) * alpha };
+          });
+        } else {
+          out[k] = {
+            x: prev[k].x + (next[k].x - prev[k].x) * alpha,
+            y: prev[k].y + (next[k].y - prev[k].y) * alpha
+          };
+        }
       });
       return out;
     }
@@ -7316,13 +7335,101 @@
         return { x: offX + nx * dispW, y: offY + p.y * dispH };
       };
       const m = {};
-      Object.keys(pose).forEach((k) => { m[k] = mapPt(pose[k]); });
+      Object.keys(pose).forEach((k) => {
+        if (k === "oval" && Array.isArray(pose.oval)) {
+          m.oval = pose.oval.map(mapPt);
+        } else {
+          m[k] = mapPt(pose[k]);
+        }
+      });
       if (mirrored) {
         /* Swap left/right semantic labels when mirrored so angle & side stay upright */
         const tmpEye = m.leftEye; m.leftEye = m.rightEye; m.rightEye = tmpEye;
         const tmpT = m.leftTemple; m.leftTemple = m.rightTemple; m.rightTemple = tmpT;
       }
       return m;
+    }
+
+    /* Real-Time Face-Only Acne & Blemish Removal (Smooths skin while keeping eyes, eyebrows & lips crisp) */
+    function drawFaceSkinSmoothOnCtx(ctx, sourceEl, srcW, srcH, dstW, dstH, mirrored, mappedPose, activeFilterCss) {
+      if (!ctx || !sourceEl || !mappedPose || !srcW || !srcH) return;
+      const p = mappedPose;
+      const faceW = Math.hypot(p.rightTemple.x - p.leftTemple.x, p.rightTemple.y - p.leftTemple.y);
+      const faceH = Math.hypot(p.chin.x - p.forehead.x, p.chin.y - p.forehead.y);
+      if (faceW < 24 || faceH < 24) return;
+
+      if (!_skinOffCanvas) _skinOffCanvas = document.createElement("canvas");
+      if (_skinOffCanvas.width !== dstW || _skinOffCanvas.height !== dstH) {
+        _skinOffCanvas.width = dstW;
+        _skinOffCanvas.height = dstH;
+      }
+      const sctx = _skinOffCanvas.getContext("2d");
+      sctx.clearRect(0, 0, dstW, dstH);
+
+      /* 1. Clip to face oval contour */
+      sctx.save();
+      sctx.beginPath();
+      if (Array.isArray(p.oval) && p.oval.length >= 10) {
+        sctx.moveTo(p.oval[0].x, p.oval[0].y);
+        for (let i = 1; i < p.oval.length; i++) sctx.lineTo(p.oval[i].x, p.oval[i].y);
+        sctx.closePath();
+      } else {
+        const cx = (p.leftTemple.x + p.rightTemple.x) * 0.5;
+        const cy = (p.forehead.y + p.chin.y) * 0.5;
+        sctx.ellipse(cx, cy, faceW * 0.5, faceH * 0.52, 0, 0, Math.PI * 2);
+      }
+      sctx.clip();
+
+      /* 2. Draw softly blurred & redness-reduced skin layer (removes acne/blemishes) */
+      const blurPx = Math.max(3.5, Math.min(11, faceW * 0.036));
+      const baseCss = (activeFilterCss && activeFilterCss !== "none") ? (activeFilterCss + " ") : "";
+      try {
+        sctx.filter = `${baseCss}blur(${blurPx.toFixed(1)}px) brightness(1.04) contrast(0.95) saturate(0.93)`;
+      } catch (e) {}
+
+      const scale = Math.max(dstW / srcW, dstH / srcH);
+      const dispW = srcW * scale;
+      const dispH = srcH * scale;
+      const offX = (dstW - dispW) * 0.5;
+      const offY = (dstH - dispH) * 0.5;
+
+      sctx.save();
+      if (mirrored) {
+        sctx.translate(dstW, 0);
+        sctx.scale(-1, 1);
+      }
+      sctx.drawImage(sourceEl, offX, offY, dispW, dispH);
+      sctx.restore();
+      sctx.filter = "none";
+
+      /* 3. Punch out eyes & mouth so eyes, eyelashes and lips stay 100% razor sharp */
+      const roll = Math.atan2(p.rightEye.y - p.leftEye.y, p.rightEye.x - p.leftEye.x);
+      const mouthMid = { x: (p.upperLip.x + p.lowerLip.x) * 0.5, y: (p.upperLip.y + p.lowerLip.y) * 0.5 };
+      sctx.globalCompositeOperation = "destination-out";
+      const punch = (cx, cy, rx, ry) => {
+        sctx.save();
+        sctx.translate(cx, cy);
+        sctx.rotate(roll);
+        const g = sctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(0.75, "rgba(0,0,0,0.85)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        sctx.fillStyle = g;
+        sctx.beginPath();
+        sctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.restore();
+      };
+      punch(p.leftEye.x, p.leftEye.y, faceW * 0.16, faceH * 0.085);
+      punch(p.rightEye.x, p.rightEye.y, faceW * 0.16, faceH * 0.085);
+      punch(mouthMid.x, mouthMid.y, faceW * 0.21, faceH * 0.095);
+      sctx.restore();
+
+      /* 4. Blend smoothed blemish-free skin cleanly onto target canvas */
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(_skinOffCanvas, 0, 0);
+      ctx.restore();
     }
 
     function drawSnapchatLensOnCtx(ctx, W, H, lensId, mappedPose) {
@@ -7403,33 +7510,115 @@
       };
 
       if (lensId === "dog") {
-        /* Ears anchored above temples, moving & tilting with head */
+        /* Classic Snapchat Puppy Ears: soft warm golden-tan floppy ears high on forehead */
         drawRotated(p.forehead.x, p.forehead.y, () => {
-          const earOffX = faceW * 0.46;
-          const earOffY = faceH * 0.04;
-          ctx.fillStyle = "#8B5A2B";
-          ctx.beginPath(); ctx.ellipse(-earOffX, earOffY, faceW * 0.21, faceH * 0.23, -0.32, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(earOffX, earOffY, faceW * 0.21, faceH * 0.23, 0.32, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#5C3A1B";
-          ctx.beginPath(); ctx.ellipse(-earOffX, earOffY + faceH * 0.02, faceW * 0.11, faceH * 0.13, -0.32, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(earOffX, earOffY + faceH * 0.02, faceW * 0.11, faceH * 0.13, 0.32, 0, Math.PI * 2); ctx.fill();
+          const drawPuppyEar = (side) => {
+            ctx.save();
+            ctx.translate(side * faceW * 0.44, -faceH * 0.08);
+            ctx.rotate(side * 0.28);
+            /* Soft outer ear with golden-tan to warm-brown gradient */
+            const eg = ctx.createLinearGradient(0, -faceH * 0.18, 0, faceH * 0.22);
+            eg.addColorStop(0, "#d8a468");
+            eg.addColorStop(0.55, "#b3743b");
+            eg.addColorStop(1, "#6b3e1b");
+            ctx.shadowColor = "rgba(0,0,0,0.28)";
+            ctx.shadowBlur = Math.max(4, faceW * 0.03);
+            ctx.fillStyle = eg;
+            ctx.beginPath();
+            ctx.moveTo(0, -faceH * 0.16);
+            ctx.bezierCurveTo(side * faceW * 0.24, -faceH * 0.18, side * faceW * 0.30, faceH * 0.08, side * faceW * 0.16, faceH * 0.20);
+            ctx.bezierCurveTo(side * faceW * 0.02, faceH * 0.24, -side * faceW * 0.12, faceH * 0.10, -side * faceW * 0.08, -faceH * 0.08);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            /* Soft dark inner fold */
+            const ig = ctx.createLinearGradient(0, -faceH * 0.06, 0, faceH * 0.14);
+            ig.addColorStop(0, "rgba(74, 40, 16, 0.72)");
+            ig.addColorStop(1, "rgba(120, 72, 34, 0.25)");
+            ctx.fillStyle = ig;
+            ctx.beginPath();
+            ctx.ellipse(side * faceW * 0.05, faceH * 0.05, faceW * 0.085, faceH * 0.095, side * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          };
+          drawPuppyEar(-1);
+          drawPuppyEar(1);
         });
-        /* Dog Nose anchored to nose tip */
-        drawRotated(p.nose.x, p.nose.y, () => {
-          ctx.fillStyle = "#2b1b12";
-          ctx.beginPath(); ctx.ellipse(0, 0, faceW * 0.16, faceH * 0.085, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.38)";
-          ctx.beginPath(); ctx.ellipse(-faceW * 0.04, -faceH * 0.02, faceW * 0.045, faceH * 0.02, -0.2, 0, Math.PI * 2); ctx.fill();
+
+        /* Classic Snapchat Fuzzy Golden-Tan Puppy Snout + Glossy Dark Nose */
+        drawRotated(p.nose.x, p.nose.y + faceH * 0.015, () => {
+          const mw = faceW * 0.28;
+          const mh = faceH * 0.13;
+          ctx.shadowColor = "rgba(0,0,0,0.26)";
+          ctx.shadowBlur = Math.max(4, faceW * 0.028);
+
+          /* Left & Right Soft Fluffy Muzzle Pads */
+          [-1, 1].forEach((side) => {
+            const cx = side * mw * 0.42;
+            const cy = mh * 0.24;
+            const mg = ctx.createRadialGradient(cx - side * mw * 0.08, cy - mh * 0.2, mw * 0.08, cx, cy, mw * 0.72);
+            mg.addColorStop(0, "#f0c891");
+            mg.addColorStop(0.6, "#cf9658");
+            mg.addColorStop(1, "#8d5828");
+            ctx.fillStyle = mg;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, mw * 0.62, mh * 0.78, side * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.shadowBlur = 0;
+
+          /* Subtle Whisker Dots on Muzzle */
+          ctx.fillStyle = "rgba(78, 44, 18, 0.55)";
+          const dotR = Math.max(1.2, faceW * 0.011);
+          [-1, 1].forEach((side) => {
+            [[0.36, 0.28], [0.56, 0.16], [0.62, 0.42], [0.42, 0.52]].forEach(([dx, dy]) => {
+              ctx.beginPath();
+              ctx.arc(side * mw * dx, mh * dy, dotR, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          });
+
+          /* Glossy Rounded-Triangle Puppy Nose */
+          const nw = faceW * 0.155;
+          const nh = faceH * 0.095;
+          const ng = ctx.createRadialGradient(-nw * 0.22, -nh * 0.35, nw * 0.08, 0, 0, nw * 1.15);
+          ng.addColorStop(0, "#5c4033");
+          ng.addColorStop(0.45, "#2c1a12");
+          ng.addColorStop(1, "#140b07");
+          ctx.fillStyle = ng;
+          ctx.beginPath();
+          ctx.moveTo(0, nh * 0.72);
+          ctx.bezierCurveTo(-nw * 0.95, nh * 0.55, -nw * 1.15, -nh * 0.55, 0, -nh * 0.65);
+          ctx.bezierCurveTo(nw * 1.15, -nh * 0.55, nw * 0.95, nh * 0.55, 0, nh * 0.72);
+          ctx.closePath();
+          ctx.fill();
+
+          /* Soft Specular Nose Highlight */
+          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(-nw * 0.26, -nh * 0.24, nw * 0.24, nh * 0.14, -0.25, 0, Math.PI * 2);
+          ctx.fill();
         });
-        /* Cute Pink Tongue anchored to lower lip (extends further when mouth opens!) */
-        const tongueScale = Math.min(1.5, 0.9 + (mouthOpen / Math.max(1, faceH)) * 4.5);
-        drawRotated(p.lowerLip.x, p.lowerLip.y + faceH * 0.06, () => {
-          ctx.fillStyle = "#fb7185";
-          ctx.beginPath(); ctx.ellipse(0, faceH * 0.05 * tongueScale, faceW * 0.12, faceH * 0.11 * tongueScale, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#e11d48";
-          ctx.lineWidth = Math.max(2, faceW * 0.014);
-          ctx.beginPath(); ctx.moveTo(0, -faceH * 0.02); ctx.lineTo(0, faceH * 0.11 * tongueScale); ctx.stroke();
-        });
+
+        /* Cute Pink Tongue pops out ONLY when mouth opens (just like Snapchat!) */
+        const openRatio = mouthOpen / Math.max(1, faceH);
+        if (openRatio > 0.055) {
+          const tongueScale = Math.min(1.45, 0.75 + openRatio * 4.8);
+          drawRotated(p.lowerLip.x, p.lowerLip.y + faceH * 0.05, () => {
+            const tg = ctx.createLinearGradient(0, -faceH * 0.02, 0, faceH * 0.18 * tongueScale);
+            tg.addColorStop(0, "#f43f5e");
+            tg.addColorStop(0.55, "#fb7185");
+            tg.addColorStop(1, "#fda4af");
+            ctx.fillStyle = tg;
+            ctx.beginPath();
+            ctx.ellipse(0, faceH * 0.06 * tongueScale, faceW * 0.135, faceH * 0.115 * tongueScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(190, 18, 60, 0.45)";
+            ctx.lineWidth = Math.max(1.8, faceW * 0.013);
+            ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(0, -faceH * 0.01); ctx.lineTo(0, faceH * 0.12 * tongueScale); ctx.stroke();
+          });
+        }
       } else if (lensId === "cat") {
         /* Cat Ears anchored above forehead */
         drawRotated(p.forehead.x, p.forehead.y, () => {
@@ -7478,29 +7667,14 @@
           });
         });
       } else if (lensId === "sunglasses") {
-        /* Cool Neon Sunglasses anchored directly across both eyes */
-        drawRotated(eyeMid.x, eyeMid.y, () => {
-          const gw = faceW * 0.44;
-          const gh = faceH * 0.19;
-          const gap = faceW * 0.09;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = Math.max(2.5, faceW * 0.02);
-          const drawLens = (x, y, w, h) => {
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(x, y, w, h, w * 0.24);
-            else ctx.rect(x, y, w, h);
-            ctx.fill(); ctx.stroke();
-          };
-          drawLens(-gap * 0.5 - gw, -gh * 0.5, gw, gh);
-          drawLens(gap * 0.5, -gh * 0.5, gw, gh);
-          /* Bridge */
-          ctx.beginPath(); ctx.moveTo(-gap * 0.5, -gh * 0.12); ctx.lineTo(gap * 0.5, -gh * 0.12); ctx.stroke();
-          /* Shine */
-          ctx.strokeStyle = "rgba(255,255,255,0.55)";
-          ctx.lineWidth = Math.max(2, faceW * 0.015);
-          ctx.beginPath(); ctx.moveTo(-gap * 0.5 - gw * 0.78, gh * 0.22); ctx.lineTo(-gap * 0.5 - gw * 0.35, -gh * 0.24); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(gap * 0.5 + gw * 0.22, gh * 0.22); ctx.lineTo(gap * 0.5 + gw * 0.65, -gh * 0.24); ctx.stroke();
+        /* 🕶️ Sunglasses anchored squarely over both eyes, scaled by eye distance so it always covers both eyes */
+        const eyeDist = Math.hypot(p.rightEye.x - p.leftEye.x, p.rightEye.y - p.leftEye.y);
+        const glassSize = Math.max(faceW * 0.92, eyeDist * 2.45);
+        drawRotated(eyeMid.x, eyeMid.y + faceH * 0.01, () => {
+          ctx.font = `${Math.round(glassSize)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("🕶️", 0, 0);
         });
       } else if (lensId === "crown") {
         /* Golden Crown floating above forehead, tilting & scaling with head */
@@ -7524,11 +7698,18 @@
       ctx.clearRect(0, 0, ov.width, ov.height);
       if (S.cam.rawPhoto || !S.cam.lensId || S.cam.lensId === "none") return;
 
+      const vid = $("camVideo");
+      const isMirror = S.cam.facing === "user" && S.cam.mirror;
+      const fObj = getActiveCamFilter();
+      let mapped = null;
+      if (_smoothPose && vid && vid.videoWidth) {
+        mapped = mapPoseToCanvas(_smoothPose, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror);
+        /* Automatic real-time acne/blemish removal whenever an effect lens is active */
+        drawFaceSkinSmoothOnCtx(ctx, vid, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror, mapped, fObj.css);
+      }
+
       if (FACE_TRACK_LENSES.has(S.cam.lensId)) {
-        const vid = $("camVideo");
-        if (!_smoothPose || !vid || !vid.videoWidth) return;
-        const isMirror = S.cam.facing === "user" && S.cam.mirror;
-        const mapped = mapPoseToCanvas(_smoothPose, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror);
+        if (!mapped) return;
         drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, mapped);
       } else {
         drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, null);
@@ -7545,12 +7726,12 @@
 
     function startFaceTrackLoop() {
       stopFaceTrackLoop();
-      if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
+      if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") return;
 
       ensureFaceLandmarker().then((fl) => {
-        if (!fl || S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
+        if (!fl || S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") return;
         const tick = () => {
-          if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) {
+          if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") {
             stopFaceTrackLoop();
             return;
           }
@@ -7566,7 +7747,7 @@
                 setCamTrackPill("");
               } else if (Date.now() - _lastFaceSeenAt > 450) {
                 _smoothPose = null;
-                setCamTrackPill("👤 請將臉部對準鏡頭");
+                setCamTrackPill(FACE_TRACK_LENSES.has(S.cam.lensId) ? "👤 請將臉部對準鏡頭" : "");
               }
             } catch (e) {}
             renderCameraLiveOverlay();
@@ -7640,7 +7821,7 @@
         tBtn.classList.toggle("lu-btn-primary", S.cam.timerSec > 0);
         tBtn.classList.toggle("lu-btn-glass", S.cam.timerSec === 0);
       }
-      if (!S.cam.rawPhoto && S.cam.stream && FACE_TRACK_LENSES.has(S.cam.lensId)) {
+      if (!S.cam.rawPhoto && S.cam.stream && S.cam.lensId && S.cam.lensId !== "none") {
         startFaceTrackLoop();
       } else {
         stopFaceTrackLoop();
@@ -7669,27 +7850,31 @@
         ctx.filter = "none";
         if (lensId && lensId !== "none") {
           let mapped = null;
-          if (FACE_TRACK_LENSES.has(lensId)) {
-            if (capturedPose) {
-              /* capturedPose is already in normalized 0..1 coords matching rawUrl orientation */
-              mapped = {};
-              Object.keys(capturedPose).forEach((k) => {
+          if (capturedPose) {
+            /* capturedPose is already in normalized 0..1 coords matching rawUrl orientation */
+            mapped = {};
+            Object.keys(capturedPose).forEach((k) => {
+              if (k === "oval" && Array.isArray(capturedPose.oval)) {
+                mapped.oval = capturedPose.oval.map((pt) => ({ x: pt.x * w, y: pt.y * h }));
+              } else {
                 mapped[k] = { x: capturedPose[k].x * w, y: capturedPose[k].y * h };
-              });
-            } else {
-              /* Fallback centered pose for album photos without tracked pose */
-              mapped = {
-                forehead: { x: w * 0.5, y: h * 0.28 },
-                chin: { x: w * 0.5, y: h * 0.72 },
-                leftTemple: { x: w * 0.28, y: h * 0.48 },
-                rightTemple: { x: w * 0.72, y: h * 0.48 },
-                leftEye: { x: w * 0.39, y: h * 0.45 },
-                rightEye: { x: w * 0.61, y: h * 0.45 },
-                nose: { x: w * 0.5, y: h * 0.54 },
-                upperLip: { x: w * 0.5, y: h * 0.62 },
-                lowerLip: { x: w * 0.5, y: h * 0.64 }
-              };
-            }
+              }
+            });
+            /* Bake face-only acne & blemish removal into captured photo */
+            drawFaceSkinSmoothOnCtx(ctx, img, img.width || w, img.height || h, w, h, false, mapped, filterCss);
+          } else if (FACE_TRACK_LENSES.has(lensId)) {
+            /* Fallback centered pose for album photos without tracked pose */
+            mapped = {
+              forehead: { x: w * 0.5, y: h * 0.28 },
+              chin: { x: w * 0.5, y: h * 0.72 },
+              leftTemple: { x: w * 0.28, y: h * 0.48 },
+              rightTemple: { x: w * 0.72, y: h * 0.48 },
+              leftEye: { x: w * 0.39, y: h * 0.45 },
+              rightEye: { x: w * 0.61, y: h * 0.45 },
+              nose: { x: w * 0.5, y: h * 0.54 },
+              upperLip: { x: w * 0.5, y: h * 0.62 },
+              lowerLip: { x: w * 0.5, y: h * 0.64 }
+            };
           }
           drawSnapchatLensOnCtx(ctx, w, h, lensId, mapped);
         }
@@ -7788,10 +7973,17 @@
       if (_smoothPose) {
         capPose = {};
         Object.keys(_smoothPose).forEach((k) => {
-          capPose[k] = {
-            x: isMirror ? (1 - _smoothPose[k].x) : _smoothPose[k].x,
-            y: _smoothPose[k].y
-          };
+          if (k === "oval" && Array.isArray(_smoothPose.oval)) {
+            capPose.oval = _smoothPose.oval.map((pt) => ({
+              x: isMirror ? (1 - pt.x) : pt.x,
+              y: pt.y
+            }));
+          } else {
+            capPose[k] = {
+              x: isMirror ? (1 - _smoothPose[k].x) : _smoothPose[k].x,
+              y: _smoothPose[k].y
+            };
+          }
         });
         if (isMirror) {
           const te = capPose.leftEye; capPose.leftEye = capPose.rightEye; capPose.rightEye = te;
@@ -7881,6 +8073,58 @@
       S.cam.capturedPose = null;
       renderCameraZone();
       startCameraStream();
+    }
+
+    function renderMyStoriesGrid() {
+      const mine = myStories();
+      $("myStoriesGrid").innerHTML = mine.length
+        ? `<div class="grid grid-cols-2 gap-2.5">` + mine.map((s, idx) => {
+          const live = isLive24(s);
+          return `<div class="relative aspect-[9/14] rounded-2xl overflow-hidden p-2.5 flex flex-col justify-between text-white cursor-pointer" style="background:${s.grad || GRADS[0]};" data-play-mine="${idx}">
+            ${s.img ? `<img src="${esc(s.img)}" class="absolute inset-0 w-full h-full object-cover" alt="" />` : ""}
+            <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/70"></div>
+            <div class="relative z-10 flex items-center justify-between gap-1">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${live ? "bg-emerald-500/90" : "bg-slate-900/80"}">${live ? "● 顯示中" : "📦 已典藏"}</span>
+                ${s.visibility === "close_friends" ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-600 text-white">⭐ 摯友</span>' : ""}
+              </div>
+              <button type="button" class="w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center border-0 shrink-0" data-del-story="${esc(s.id)}">🗑️</button>
+            </div>
+            <div class="relative z-10 text-xs font-extrabold text-center">${esc(s.text || "")}</div>
+            <div class="relative z-10 text-[10px] text-center opacity-85">${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}</div>
+          </div>`;
+        }).join("") + `</div>`
+        : `<div class="py-6 text-center text-xs text-slate-400">暫未有限時動態記錄</div>`;
+    }
+
+    function openSV(queue, idx) {
+      const visibleQueue = (queue || []).filter((s) => s && canViewStory(s));
+      if (!visibleQueue.length) { toast("暫無可查看的限時動態"); return; }
+      S.svQueue = visibleQueue;
+      S.svIdx = Math.min(idx || 0, visibleQueue.length - 1);
+      $("svScreen").classList.add("open");
+      $("bottomDock").classList.add("dock-hide");
+      renderSV();
+    }
+
+    function renderSV() {
+      const s = S.svQueue[S.svIdx];
+      if (!s || !canViewStory(s)) {
+        $("svScreen").classList.remove("open");
+        $("bottomDock").classList.remove("dock-hide");
+        return;
+      }
+      const u = getUser(s.authorUid || s.authorId);
+      $("svAuthorAv").innerHTML = avHtml(u, 36);
+      $("svAuthor").textContent = `${u.name} ${u.handle}`;
+      const cfB = $("svCfBadge");
+      if (cfB) cfB.classList.toggle("hidden", s.visibility !== "close_friends");
+      $("svTime").textContent = `${fmtDatePill(s.createdAt)} ${fmtTime(s.createdAt)}`;
+      $("svStage").style.background = s.grad || GRADS[0];
+      $("svCaption").textContent = s.text || "";
+      if (s.img) { $("svImg").src = s.img; $("svImg").classList.remove("hidden"); } else $("svImg").classList.add("hidden");
+      $("svReplyRow").classList.toggle("hidden", u.id === S.me.id);
+      if ($("btnReportSV")) $("btnReportSV").classList.toggle("hidden", u.id === S.me.id);
     }
 
     function hlText(raw, q) {
@@ -8243,16 +8487,42 @@
         loadAlbumPhotoIntoCamera(f);
       });
       $("btnCamRetake").addEventListener("click", retakeCameraPhoto);
-      $("btnCamDownload").addEventListener("click", () => {
+      $("btnCamDownload").addEventListener("click", async () => {
         const src = S.cam.bakedPhoto || S.cam.rawPhoto;
         if (!src) return;
+        const fname = `LinkUp_${Date.now()}.jpg`;
+        /* 1. Best on iOS/iPadOS/Android: Native Share Sheet -> 「儲存影像」 saves directly to Phone Photos */
+        try {
+          if (navigator.share && navigator.canShare) {
+            const blob = dataUrlToBlobFast(src, "image/jpeg");
+            const file = new File([blob], fname, { type: "image/jpeg" });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: "LinkUp 相片" });
+              toast("請於系統選單點「儲存影像」即可存入相簿 💾");
+              return;
+            }
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+        /* 2. iOS Fallback: Open full-size preview so user can long-press -> Save to Photos */
+        if (isIOSDevice()) {
+          $("prevStage").style.background = "#05070d";
+          $("prevImg").src = src;
+          $("prevImg").classList.remove("hidden");
+          $("prevText").textContent = "👆 長按上方相片 → 點「儲存到相片」即可存入手機相簿";
+          $("prevText").classList.remove("hidden");
+          $("modalPreview").classList.add("open");
+          return;
+        }
+        /* 3. Desktop / Android standard download */
         const a = document.createElement("a");
         a.href = src;
-        a.download = `LinkUp_${Date.now()}.jpg`;
+        a.download = fname;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        toast("已下載濾鏡相片 💾");
+        toast("已儲存相片 💾");
       });
       $("btnCamToPost").addEventListener("click", () => {
         const src = S.cam.bakedPhoto || S.cam.rawPhoto;
