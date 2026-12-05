@@ -5803,10 +5803,30 @@
       const tasks = [];
       const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
 
-      /* 1. Own Cloudflare Worker (/music — Apple + Deezer fallback + edge cache) */
+      /* 1. Direct Apple iTunes JSONP (uses user's OWN iPhone/Wi-Fi IP — bypasses CORS & Cloudflare shared IP rate limit!) */
+      tasks.push(
+        fetchJsonp(`https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`, "callback", 5000)
+          .then((data) => {
+            const items = normalizeMusicItems(data);
+            if (!items.length) throw new Error("empty");
+            return items;
+          })
+      );
+
+      /* 2. Direct Deezer JSONP (uses user's OWN IP — zero Cloudflare quota sharing) */
+      tasks.push(
+        fetchJsonp(`https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=15&output=jsonp`, "callback", 5000)
+          .then((data) => {
+            const items = normalizeMusicItems(data);
+            if (!items.length) throw new Error("empty");
+            return items;
+          })
+      );
+
+      /* 3. Own Cloudflare Worker (/music) fallback */
       if (workerBase) {
         tasks.push(
-          fetchTextWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 4500)
+          fetchTextWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 5000)
             .then((txt) => {
               const items = normalizeMusicItems(txt);
               if (!items.length) throw new Error("empty");
@@ -5814,26 +5834,6 @@
             })
         );
       }
-
-      /* 2. Single direct Apple iTunes HK request (from user's own IP, no spam) */
-      tasks.push(
-        fetchTextWithTimeout(`https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`, 4500)
-          .then((txt) => {
-            const items = normalizeMusicItems(txt);
-            if (!items.length) throw new Error("empty");
-            return items;
-          })
-      );
-
-      /* 3. Direct Deezer JSONP (proper text/javascript MIME — passes iOS Safari nosniff & zero IP rate limit) */
-      tasks.push(
-        fetchJsonp(`https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=15&output=jsonp`, "callback", 4500)
-          .then((data) => {
-            const items = normalizeMusicItems(data);
-            if (!items.length) throw new Error("empty");
-            return items;
-          })
-      );
 
       /* Race all 3 with a strict 5.5-second hard deadline so UI can NEVER hang */
       const items = await new Promise((resolve, reject) => {
