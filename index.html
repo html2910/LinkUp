@@ -5655,15 +5655,43 @@
       setTimeout(() => { if ($("musicSearchInp")) $("musicSearchInp").focus(); }, 60);
     }
 
+    function fetchItunesJsonp(term) {
+      return new Promise((resolve, reject) => {
+        const cbName = "__luItunesCb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const script = document.createElement("script");
+        let done = false;
+        const cleanup = () => {
+          done = true;
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        const timer = setTimeout(() => {
+          if (!done) { cleanup(); reject(new Error("timeout")); }
+        }, 9000);
+        window[cbName] = (data) => {
+          if (done) return;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          if (done) return;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error("network"));
+        };
+        script.src = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}&callback=${cbName}`;
+        document.head.appendChild(script);
+      });
+    }
+
     async function searchAppleMusicCatalog() {
       const q = ($("musicSearchInp") && $("musicSearchInp").value || "").trim();
       const box = $("musicSearchResults");
       if (!q || !box) return;
       box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋 Apple Music 香港區曲庫...</div>';
       try {
-        const url = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=12&term=${encodeURIComponent(q)}`;
-        const res = await fetch(url);
-        const data = await res.json();
+        const data = await fetchItunesJsonp(q);
         const items = (data && Array.isArray(data.results) ? data.results : [])
           .filter((r) => r && r.previewUrl)
           .map((r) => ({
@@ -5725,7 +5753,9 @@
         if (n.music && n.music.previewUrl) {
           vnM.innerHTML = appleMusicCardHtml(n.music);
           vnM.classList.remove("hidden");
+          toggleAppleMusicPreview(n.music.previewUrl);
         } else {
+          stopAppleMusicPreview();
           vnM.innerHTML = "";
           vnM.classList.add("hidden");
         }
@@ -7913,11 +7943,104 @@
       renderCameraFiltersRail();
     }
 
+    /* Pure-JS pixel-level CSS filter engine so iOS Safari/iPadOS bakes all 16 color filters accurately */
+    function applyCssFilterToCanvasPixels(ctx, w, h, filterCss) {
+      if (!filterCss || filterCss === "none") return;
+      const ops = [];
+      const rx = /([a-z-]+)\(([^)]+)\)/gi;
+      let m;
+      while ((m = rx.exec(filterCss)) !== null) {
+        const fn = m[1].toLowerCase();
+        const val = parseFloat(m[2]);
+        if (!isNaN(val)) ops.push({ fn, val });
+      }
+      if (!ops.length) return;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const len = d.length;
+
+      for (let oi = 0; oi < ops.length; oi++) {
+        const { fn, val } = ops[oi];
+        if (fn === "brightness") {
+          for (let i = 0; i < len; i += 4) {
+            d[i] = Math.min(255, Math.max(0, d[i] * val));
+            d[i + 1] = Math.min(255, Math.max(0, d[i + 1] * val));
+            d[i + 2] = Math.min(255, Math.max(0, d[i + 2] * val));
+          }
+        } else if (fn === "contrast") {
+          const f = val;
+          const off = 128 * (1 - f);
+          for (let i = 0; i < len; i += 4) {
+            d[i] = Math.min(255, Math.max(0, d[i] * f + off));
+            d[i + 1] = Math.min(255, Math.max(0, d[i + 1] * f + off));
+            d[i + 2] = Math.min(255, Math.max(0, d[i + 2] * f + off));
+          }
+        } else if (fn === "saturate") {
+          const s = val;
+          const m00 = 0.2126 + 0.7874 * s, m01 = 0.7152 - 0.7152 * s, m02 = 0.0722 - 0.0722 * s;
+          const m10 = 0.2126 - 0.2126 * s, m11 = 0.7152 + 0.2848 * s, m12 = 0.0722 - 0.0722 * s;
+          const m20 = 0.2126 - 0.2126 * s, m21 = 0.7152 - 0.7152 * s, m22 = 0.0722 + 0.9278 * s;
+          for (let i = 0; i < len; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            d[i] = Math.min(255, Math.max(0, r * m00 + g * m01 + b * m02));
+            d[i + 1] = Math.min(255, Math.max(0, r * m10 + g * m11 + b * m12));
+            d[i + 2] = Math.min(255, Math.max(0, r * m20 + g * m21 + b * m22));
+          }
+        } else if (fn === "grayscale") {
+          const a = Math.min(1, Math.max(0, val));
+          for (let i = 0; i < len; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            d[i] = r + (lum - r) * a;
+            d[i + 1] = g + (lum - g) * a;
+            d[i + 2] = b + (lum - b) * a;
+          }
+        } else if (fn === "sepia") {
+          const a = Math.min(1, Math.max(0, val));
+          for (let i = 0; i < len; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const sr = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+            const sg = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+            const sb = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+            d[i] = r + (sr - r) * a;
+            d[i + 1] = g + (sg - g) * a;
+            d[i + 2] = b + (sb - b) * a;
+          }
+        } else if (fn === "invert") {
+          const a = Math.min(1, Math.max(0, val));
+          for (let i = 0; i < len; i += 4) {
+            d[i] = d[i] + (255 - 2 * d[i]) * a;
+            d[i + 1] = d[i + 1] + (255 - 2 * d[i + 1]) * a;
+            d[i + 2] = d[i + 2] + (255 - 2 * d[i + 2]) * a;
+          }
+        } else if (fn === "hue-rotate") {
+          const rad = (val * Math.PI) / 180;
+          const cos = Math.cos(rad), sin = Math.sin(rad);
+          const m00 = 0.213 + cos * 0.787 - sin * 0.213;
+          const m01 = 0.715 - cos * 0.715 - sin * 0.715;
+          const m02 = 0.072 - cos * 0.072 + sin * 0.928;
+          const m10 = 0.213 - cos * 0.213 + sin * 0.143;
+          const m11 = 0.715 + cos * 0.285 + sin * 0.140;
+          const m12 = 0.072 - cos * 0.072 - sin * 0.283;
+          const m20 = 0.213 - cos * 0.213 - sin * 0.787;
+          const m21 = 0.715 - cos * 0.715 + sin * 0.715;
+          const m22 = 0.072 + cos * 0.928 + sin * 0.072;
+          for (let i = 0; i < len; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            d[i] = Math.min(255, Math.max(0, r * m00 + g * m01 + b * m02));
+            d[i + 1] = Math.min(255, Math.max(0, r * m10 + g * m11 + b * m12));
+            d[i + 2] = Math.min(255, Math.max(0, r * m20 + g * m21 + b * m22));
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
     function bakeFilterOntoDataUrl(rawUrl, filterCss, lensId, capturedPose, cb) {
       if (!rawUrl) return cb("");
       const img = new Image();
       img.onload = () => {
-        const maxD = 1600;
+        const maxD = 1280;
         let w = img.width || 1, h = img.height || 1;
         if (w > maxD || h > maxD) {
           if (w > h) { h = Math.max(1, Math.round(h * maxD / w)); w = maxD; }
@@ -7928,9 +8051,10 @@
         const ctx = cv.getContext("2d");
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        try { ctx.filter = filterCss && filterCss !== "none" ? filterCss : "none"; } catch (e) {}
         ctx.drawImage(img, 0, 0, w, h);
-        ctx.filter = "none";
+        if (filterCss && filterCss !== "none") {
+          try { applyCssFilterToCanvasPixels(ctx, w, h, filterCss); } catch (e) {}
+        }
         if (lensId && lensId !== "none") {
           let mapped = null;
           if (FACE_TRACK_LENSES.has(lensId)) {
