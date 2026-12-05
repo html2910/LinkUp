@@ -5703,9 +5703,9 @@
       setTimeout(() => { if ($("musicSearchInp")) $("musicSearchInp").focus(); }, 60);
     }
 
-    function fetchItunesJsonp(term) {
+    function fetchJsonp(url, cbParam, timeoutMs) {
       return new Promise((resolve, reject) => {
-        const cbName = "__luItunesCb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const cbName = "__luJsonpCb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         const script = document.createElement("script");
         let done = false;
         const cleanup = () => {
@@ -5715,7 +5715,7 @@
         };
         const timer = setTimeout(() => {
           if (!done) { cleanup(); reject(new Error("jsonp_timeout")); }
-        }, 5000);
+        }, timeoutMs || 4500);
         window[cbName] = (data) => {
           if (done) return;
           clearTimeout(timer);
@@ -5728,188 +5728,30 @@
           cleanup();
           reject(new Error("jsonp_blocked"));
         };
-        script.src = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}&callback=${cbName}`;
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}${cbParam || "callback"}=${cbName}`;
         document.head.appendChild(script);
       });
     }
 
     const _musicSearchCache = Object.create(null);
+    let _musicSearchSeq = 0;
 
-    function parseItunesPayload(raw) {
-      if (!raw) return null;
-      if (Array.isArray(raw.results)) return raw;
-      if (raw.data && Array.isArray(raw.data.results)) return raw.data;
-      if (typeof raw.contents === "string") {
-        try {
-          const p = JSON.parse(raw.contents);
-          if (p && Array.isArray(p.results)) return p;
-        } catch (e) {}
+    function normalizeMusicItems(raw) {
+      if (!raw) return [];
+      let obj = raw;
+      if (typeof obj === "string") {
+        if (/rate limit has been exceeded/i.test(obj)) return [];
+        try { obj = JSON.parse(obj); } catch (e) { return []; }
       }
-      if (typeof raw === "string") {
-        try {
-          const p2 = JSON.parse(raw);
-          if (p2 && Array.isArray(p2.results)) return p2;
-        } catch (e2) {}
+      if (obj && typeof obj.contents === "string") {
+        if (/rate limit has been exceeded/i.test(obj.contents)) return [];
+        try { obj = JSON.parse(obj.contents); } catch (e) { return []; }
       }
-      return null;
-    }
-
-    /* Official Apple Music / iTunes Marketing RSS API (rss.marketingtools.apple.com) — never rate-limited like iTunes Search */
-    async function fetchAppleMarketingRssFallback(term, fetchFn) {
-      const q = String(term || "").trim().toLowerCase();
-      if (!q) return null;
-      const feeds = [
-        "https://rss.marketingtools.apple.com/api/v2/hk/music/most-played/100/songs.json",
-        "https://rss.marketingtools.apple.com/api/v2/tw/music/most-played/100/songs.json",
-        "https://rss.marketingtools.apple.com/api/v2/us/music/most-played/50/songs.json"
-      ];
-      const matched = [];
-      const seen = new Set();
-      const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
-
-      for (const feedUrl of feeds) {
-        let json = null;
-        const candidates = [feedUrl];
-        if (workerBase) candidates.push(`${workerBase}/rss?url=${encodeURIComponent(feedUrl)}`);
-        candidates.push(`https://api.allorigins.win/get?url=${encodeURIComponent(feedUrl)}`);
-        for (const u of candidates) {
-          try {
-            const raw = await fetchFn(u, 5000);
-            if (raw && raw.feed && Array.isArray(raw.feed.results)) { json = raw; break; }
-            if (raw && typeof raw.contents === "string") {
-              const p = JSON.parse(raw.contents);
-              if (p && p.feed && Array.isArray(p.feed.results)) { json = p; break; }
-            }
-          } catch (e) {}
-        }
-        if (json && json.feed && Array.isArray(json.feed.results)) {
-          for (const item of json.feed.results) {
-            const name = String(item.name || "");
-            const artist = String(item.artistName || "");
-            if (name.toLowerCase().includes(q) || artist.toLowerCase().includes(q)) {
-              const key = `${name}|${artist}`;
-              if (!seen.has(key)) {
-                seen.add(key);
-                matched.push({
-                  trackId: String(item.id || ""),
-                  trackName: name,
-                  artistName: artist,
-                  artworkUrl100: String(item.artworkUrl100 || "").replace(/^http:/i, "https:"),
-                  previewUrl: "",
-                  trackViewUrl: String(item.url || "").replace(/^http:/i, "https:"),
-                  _rssOnly: true
-                });
-              }
-            }
-          }
-        }
-      }
-      return matched.length ? { results: matched } : null;
-    }
-
-    async function fetchItunesMultiFallback(term) {
-      const key = String(term || "").trim().toLowerCase();
-      if (_musicSearchCache[key] && (Date.now() - _musicSearchCache[key].ts < 600000)) {
-        return _musicSearchCache[key].data;
-      }
-
-      /* Try both HK and US/TW storefronts so Chinese + English queries have maximum chance */
-      const itunesHk = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`;
-      const itunesTw = `https://itunes.apple.com/search?media=music&entity=song&country=TW&limit=15&term=${encodeURIComponent(term)}`;
-      const itunesUs = `https://itunes.apple.com/search?media=music&entity=song&limit=15&term=${encodeURIComponent(term)}`;
-
-      const fetchJsonWithTimeout = async (url, ms) => {
-        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 6000) : null;
-        try {
-          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const txt = await res.text();
-          if (/rate limit has been exceeded/i.test(txt)) throw new Error("rate_limited");
-          const parsed = parseItunesPayload(txt);
-          if (!parsed) throw new Error("invalid_json");
-          return parsed;
-        } finally {
-          if (t) clearTimeout(t);
-        }
-      };
-
-      const endpoints = [];
-      const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
-      if (workerBase) endpoints.push({ url: `${workerBase}/music?term=${encodeURIComponent(term)}`, ms: 6000 });
-      endpoints.push({ url: itunesHk, ms: 5500 });
-      endpoints.push({ url: itunesTw, ms: 5500 });
-      endpoints.push({ url: itunesUs, ms: 5500 });
-      endpoints.push({ url: `https://api.allorigins.win/get?url=${encodeURIComponent(itunesHk)}`, ms: 7000 });
-      endpoints.push({ url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(itunesHk)}`, ms: 7000 });
-      endpoints.push({ url: `https://corsproxy.io/?${encodeURIComponent(itunesHk)}`, ms: 7000 });
-
-      /* Race all endpoints in parallel */
-      try {
-        const winner = await new Promise((resolve, reject) => {
-          let settled = false;
-          let failCount = 0;
-          endpoints.forEach((ep) => {
-            fetchJsonWithTimeout(ep.url, ep.ms)
-              .then((data) => {
-                if (!settled && data && Array.isArray(data.results)) {
-                  settled = true;
-                  resolve(data);
-                }
-              })
-              .catch(() => {
-                failCount++;
-                if (!settled && failCount >= endpoints.length) {
-                  reject(new Error("all_failed"));
-                }
-              });
-          });
-        });
-        _musicSearchCache[key] = { ts: Date.now(), data: winner };
-        return winner;
-      } catch (eRace) {}
-
-      /* JSONP fallback */
-      try {
-        const dJsonp = await fetchItunesJsonp(term);
-        if (dJsonp && Array.isArray(dJsonp.results)) {
-          _musicSearchCache[key] = { ts: Date.now(), data: dJsonp };
-          return dJsonp;
-        }
-      } catch (eJp) {}
-
-      /* Final fallback: Official Apple Marketing RSS Charts (never IP rate-limited) */
-      try {
-        const rssData = await fetchAppleMarketingRssFallback(term, async (u, ms) => {
-          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-          const t = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
-          try {
-            const r = await fetch(u, ctrl ? { signal: ctrl.signal } : undefined);
-            if (!r.ok) throw new Error("HTTP " + r.status);
-            return await r.json();
-          } finally {
-            if (t) clearTimeout(t);
-          }
-        });
-        if (rssData && Array.isArray(rssData.results) && rssData.results.length) {
-          _musicSearchCache[key] = { ts: Date.now(), data: rssData };
-          return rssData;
-        }
-      } catch (eRss) {}
-
-      throw new Error("all_failed");
-    }
-
-    async function searchAppleMusicCatalog() {
-      const q = ($("musicSearchInp") && $("musicSearchInp").value || "").trim();
-      const box = $("musicSearchResults");
-      if (!q || !box) return;
-      box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋 Apple Music 香港區曲庫...</div>';
-      try {
-        const data = await fetchItunesMultiFallback(q);
-        const rawList = data && Array.isArray(data.results) ? data.results : [];
-        const items = rawList
-          .filter((r) => r && (r.previewUrl || r._rssOnly))
+      /* Apple iTunes format */
+      if (obj && Array.isArray(obj.results)) {
+        return obj.results
+          .filter((r) => r && r.previewUrl && r.trackName)
           .map((r) => ({
             trackId: String(r.trackId || ""),
             title: String(r.trackName || ""),
@@ -5918,6 +5760,122 @@
             previewUrl: String(r.previewUrl || "").replace(/^http:/i, "https:"),
             appleUrl: String(r.trackViewUrl || "").replace(/^http:/i, "https:")
           }));
+      }
+      /* Deezer API format (official 30s MP3 preview fallback when Apple rate-limits) */
+      if (obj && Array.isArray(obj.data)) {
+        return obj.data
+          .filter((r) => r && r.preview && r.title)
+          .map((r) => {
+            const title = String(r.title_short || r.title || "");
+            const artist = String((r.artist && r.artist.name) || "");
+            const art = (r.album && (r.album.cover_medium || r.album.cover)) || (r.artist && r.artist.picture_medium) || "";
+            return {
+              trackId: "dz_" + String(r.id || ""),
+              title,
+              artist,
+              artwork: String(art).replace(/^http:/i, "https:"),
+              previewUrl: String(r.preview || "").replace(/^http:/i, "https:"),
+              appleUrl: `https://music.apple.com/hk/search?term=${encodeURIComponent((title + " " + artist).trim())}`
+            };
+          });
+      }
+      return [];
+    }
+
+    async function fetchMusicItemsFast(term) {
+      const key = String(term || "").trim().toLowerCase();
+      if (_musicSearchCache[key] && (Date.now() - _musicSearchCache[key].ts < 600000)) {
+        return _musicSearchCache[key].items;
+      }
+
+      const fetchTextWithTimeout = async (url, ms) => {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 4500) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.text();
+        } finally {
+          if (t) clearTimeout(t);
+        }
+      };
+
+      const tasks = [];
+      const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
+
+      /* 1. Own Cloudflare Worker (/music — Apple + Deezer fallback + edge cache) */
+      if (workerBase) {
+        tasks.push(
+          fetchTextWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 4500)
+            .then((txt) => {
+              const items = normalizeMusicItems(txt);
+              if (!items.length) throw new Error("empty");
+              return items;
+            })
+        );
+      }
+
+      /* 2. Single direct Apple iTunes HK request (from user's own IP, no spam) */
+      tasks.push(
+        fetchTextWithTimeout(`https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`, 4500)
+          .then((txt) => {
+            const items = normalizeMusicItems(txt);
+            if (!items.length) throw new Error("empty");
+            return items;
+          })
+      );
+
+      /* 3. Direct Deezer JSONP (proper text/javascript MIME — passes iOS Safari nosniff & zero IP rate limit) */
+      tasks.push(
+        fetchJsonp(`https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=15&output=jsonp`, "callback", 4500)
+          .then((data) => {
+            const items = normalizeMusicItems(data);
+            if (!items.length) throw new Error("empty");
+            return items;
+          })
+      );
+
+      /* Race all 3 with a strict 5.5-second hard deadline so UI can NEVER hang */
+      const items = await new Promise((resolve, reject) => {
+        let settled = false;
+        let failed = 0;
+        const hardTimer = setTimeout(() => {
+          if (!settled) { settled = true; reject(new Error("timeout")); }
+        }, 5500);
+        tasks.forEach((p) => {
+          p.then((res) => {
+            if (!settled && Array.isArray(res) && res.length) {
+              settled = true;
+              clearTimeout(hardTimer);
+              resolve(res);
+            } else if (!settled) {
+              failed++;
+              if (failed >= tasks.length) { settled = true; clearTimeout(hardTimer); reject(new Error("all_failed")); }
+            }
+          }).catch(() => {
+            failed++;
+            if (!settled && failed >= tasks.length) {
+              settled = true;
+              clearTimeout(hardTimer);
+              reject(new Error("all_failed"));
+            }
+          });
+        });
+      });
+
+      _musicSearchCache[key] = { ts: Date.now(), items };
+      return items;
+    }
+
+    async function searchAppleMusicCatalog() {
+      const q = ($("musicSearchInp") && $("musicSearchInp").value || "").trim();
+      const box = $("musicSearchResults");
+      if (!q || !box) return;
+      const mySeq = ++_musicSearchSeq;
+      box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋香港區曲庫...</div>';
+      try {
+        const items = await fetchMusicItemsFast(q);
+        if (mySeq !== _musicSearchSeq) return;
         S.musicResults = items;
         if (!items.length) {
           box.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">找不到「${esc(q)}」的試聽歌曲，請換個關鍵字試試</div>`;
@@ -5935,8 +5893,9 @@
           </div>`).join("");
         syncAppleMusicButtons();
       } catch (err) {
+        if (mySeq !== _musicSearchSeq) return;
         box.innerHTML = `<div class="p-5 text-center text-xs text-rose-300 space-y-2">
-          <div>Apple 曲庫目前請求較繁忙（限流），請稍等幾秒再試，或手動輸入歌名加入。</div>
+          <div>暫時未能連線曲庫（可能遇上網路限制），請重試或直接手動加入歌名。</div>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" id="btnManualSongPick">✍️ 直接使用「${esc(q)}」作為配樂名稱</button>
         </div>`;
         const mb = $("btnManualSongPick");
