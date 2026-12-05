@@ -671,6 +671,7 @@
     #modalConfirmDelete { z-index: 96; }
     #modalDeleteMsg { z-index: 96; }
     #modalReport { z-index: 97; }
+    #modalMusicPicker { z-index: 97; }
     #modalAdminReview { z-index: 95; }
     #modalViewOnce { z-index: 99; align-items: center; }
 
@@ -2060,6 +2061,7 @@
           <button type="button" id="btnCloseSV" class="w-9 h-9 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
         </div>
       </div>
+      <div id="svMusicBar" class="hidden mx-3.5 mb-2 px-3 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-2.5 shrink-0"></div>
       <div id="svStage" class="flex-1 relative flex flex-col items-center justify-center p-6 text-center cursor-pointer">
         <img id="svImg" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover opacity-90" />
         <div id="svCaption" class="relative z-10 px-4 py-3 rounded-2xl bg-black/50 backdrop-blur-md text-lg font-bold leading-relaxed max-w-[90%]"></div>
@@ -2137,8 +2139,12 @@
           <button type="button" class="text-[11px] font-extrabold underline text-emerald-300 bg-transparent border-0 p-0 shrink-0" data-act="open-close-friends">管理摯友</button>
         </div>
         <div class="mb-3"><input type="text" id="storyCap" class="lu-inp" placeholder="分享此刻瞬間..." /></div>
-        <div class="mb-4">
-          <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" class="hidden" /></label>
+        <div class="mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">📷 上載背景相片（選填）<input type="file" id="storyImgIn" accept="image/*" class="hidden" /></label>
+            <button type="button" id="btnPickStoryMusic" class="lu-btn lu-btn-glass lu-btn-sm">🎵 Apple Music 配樂</button>
+          </div>
+          <div id="storyMusicDraft" class="hidden mt-2"></div>
           <img id="storyImgPrev" src="" alt="" class="hidden w-full max-h-44 object-cover rounded-xl mt-2.5" />
         </div>
         <button type="button" id="btnSubmitStory" class="lu-btn lu-btn-primary w-full">發佈限時動態</button>
@@ -2373,6 +2379,10 @@
           </div>
           <input type="text" id="noteInput" class="lu-inp" maxlength="60" placeholder="分享此刻想法、正在聽的歌或去向..." />
         </div>
+        <div class="mb-3">
+          <button type="button" id="btnPickNoteMusic" class="lu-btn lu-btn-glass lu-btn-sm w-full">🎵 加入 Apple Music 配樂（30 秒官方試聽）</button>
+          <div id="noteMusicDraft" class="hidden mt-2"></div>
+        </div>
         <div class="flex flex-col gap-2">
           <button type="button" id="btnSaveNote" class="lu-btn lu-btn-primary w-full">發佈便籤</button>
           <button type="button" id="btnDeleteMyNote" class="hidden lu-btn lu-btn-danger w-full">🗑️ 刪除目前便籤</button>
@@ -2387,7 +2397,8 @@
           <div id="vnHeader" class="flex items-center gap-2.5 min-w-0"></div>
           <button type="button" class="lu-btn lu-btn-glass lu-btn-sm shrink-0" data-close="modalViewNote">✕</button>
         </div>
-        <div id="vnBubble" class="p-4 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-center text-base font-extrabold text-white leading-relaxed mb-3.5"></div>
+        <div id="vnBubble" class="p-4 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-center text-base font-extrabold text-white leading-relaxed mb-3"></div>
+        <div id="vnMusicCard" class="hidden mb-3.5"></div>
         <div id="vnReplyRow" class="flex items-center gap-2">
           <input type="text" id="vnReplyInput" class="lu-inp" placeholder="回覆此便籤並傳送私訊..." />
           <button type="button" id="btnSendVNReply" class="lu-btn lu-btn-primary shrink-0">發送</button>
@@ -2422,6 +2433,24 @@
         </div>
         <div class="relative min-h-[320px] max-h-[75dvh] bg-black flex items-center justify-center p-3 select-none" oncontextmenu="return false;">
           <img id="voImg" src="" alt="" class="vo-protected-img max-w-full max-h-[72dvh] object-contain rounded-xl" draggable="false" />
+        </div>
+      </div>
+    </div>
+
+    <!-- APPLE MUSIC SEARCH PICKER MODAL (OFFICIAL 30s PREVIEW) -->
+    <div id="modalMusicPicker" class="modal-overlay">
+      <div class="sheet">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-extrabold text-white m-0">🍎 Apple Music 搜歌</h3>
+          <button type="button" id="btnCloseMusicPicker" class="lu-btn lu-btn-glass lu-btn-sm">✕</button>
+        </div>
+        <div class="text-[11px] text-slate-400 mb-2.5">採用 Apple 官方公開 30 秒試聽音檔，不下載、不儲存任何版權音檔。</div>
+        <div class="flex items-center gap-2 mb-3">
+          <input type="text" id="musicSearchInp" class="lu-inp" placeholder="搜尋歌名或歌手（例如：MC張天賦、記憶棉...）" autocomplete="off" />
+          <button type="button" id="btnExecMusicSearch" class="lu-btn lu-btn-primary shrink-0">搜尋</button>
+        </div>
+        <div id="musicSearchResults" class="space-y-2 max-h-[52dvh] overflow-y-auto pr-0.5">
+          <div class="p-5 text-center text-xs text-slate-400">輸入歌名或歌手即可搜尋 Apple Music 香港區曲庫 🎵</div>
         </div>
       </div>
     </div>
@@ -2709,6 +2738,11 @@
       postImg: "",
       postVideo: null,
       storyImg: "",
+      storyMusic: null,
+      noteMusic: null,
+      musicPickerTarget: "",
+      musicResults: [],
+      musicPlay: { url: "", audio: null, playing: false },
       videoFilter: "all",
       postMode: "post",
       playingVideoId: null,
@@ -5246,6 +5280,8 @@
 
     function openStoryModal() {
       S.storyVis = "friends";
+      S.storyMusic = null;
+      renderMusicDraftPills();
       syncAudiencePickers();
       $("modalStory").classList.add("open");
     }
@@ -5518,14 +5554,157 @@
       if ($("noteCharCount") && inp) $("noteCharCount").textContent = `${inp.value.length} / 60`;
     }
 
+    /* =====================================================================
+       12B. APPLE MUSIC OFFICIAL 30s PREVIEW ENGINE (ITUNES SEARCH API)
+       ===================================================================== */
+    function stopAppleMusicPreview() {
+      if (S.musicPlay && S.musicPlay.audio) {
+        try { S.musicPlay.audio.pause(); S.musicPlay.audio.src = ""; } catch (e) {}
+      }
+      S.musicPlay = { url: "", audio: null, playing: false };
+      syncAppleMusicButtons();
+    }
+
+    function syncAppleMusicButtons() {
+      const curUrl = (S.musicPlay && S.musicPlay.playing) ? S.musicPlay.url : "";
+      document.querySelectorAll("[data-am-play]").forEach((btn) => {
+        const u = btn.getAttribute("data-am-play") || "";
+        btn.textContent = (u && u === curUrl) ? "⏸" : "▶";
+      });
+    }
+
+    function toggleAppleMusicPreview(previewUrl) {
+      if (!previewUrl) return toast("此歌曲暫無官方 30 秒試聽");
+      if (S.musicPlay && S.musicPlay.url === previewUrl && S.musicPlay.audio) {
+        if (S.musicPlay.playing) {
+          S.musicPlay.audio.pause();
+          S.musicPlay.playing = false;
+        } else {
+          S.musicPlay.audio.play().catch(() => toast("請再點一次播放試聽"));
+          S.musicPlay.playing = true;
+        }
+        syncAppleMusicButtons();
+        return;
+      }
+      stopAppleMusicPreview();
+      try {
+        const audio = new Audio(previewUrl);
+        audio.preload = "auto";
+        S.musicPlay = { url: previewUrl, audio, playing: true };
+        audio.addEventListener("ended", () => {
+          S.musicPlay.playing = false;
+          syncAppleMusicButtons();
+        });
+        audio.addEventListener("error", () => {
+          S.musicPlay.playing = false;
+          syncAppleMusicButtons();
+          toast("試聽載入失敗，請檢查網路");
+        });
+        audio.play().then(() => {
+          syncAppleMusicButtons();
+        }).catch(() => {
+          S.musicPlay.playing = false;
+          syncAppleMusicButtons();
+        });
+      } catch (e) {}
+    }
+
+    function appleMusicCardHtml(m, opts) {
+      if (!m || !m.previewUrl) return "";
+      const o = opts || {};
+      const isPlaying = S.musicPlay && S.musicPlay.playing && S.musicPlay.url === m.previewUrl;
+      return `<div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/90 border border-white/10 text-left">
+        ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-lg shrink-0">🎵</div>`}
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-extrabold text-white truncate">${esc(m.title || "未知歌曲")}</div>
+          <div class="text-[11px] text-slate-400 truncate">${esc(m.artist || "")} · 🍎 30s 試聽</div>
+        </div>
+        <button type="button" class="w-9 h-9 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(m.previewUrl)}" aria-label="播放試聽">${isPlaying ? "⏸" : "▶"}</button>
+        ${m.appleUrl && !o.removable ? `<a href="${esc(m.appleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-[10.5px] font-bold text-slate-200 no-underline shrink-0">開啟 ↗</a>` : ""}
+        ${o.removable ? `<button type="button" class="w-8 h-8 rounded-xl bg-white/10 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 border-0" data-am-clear="${esc(o.removable)}" aria-label="移除配樂">✕</button>` : ""}
+      </div>`;
+    }
+
+    function renderMusicDraftPills() {
+      const nBox = $("noteMusicDraft");
+      if (nBox) {
+        if (S.noteMusic) {
+          nBox.innerHTML = appleMusicCardHtml(S.noteMusic, { removable: "note" });
+          nBox.classList.remove("hidden");
+        } else {
+          nBox.innerHTML = "";
+          nBox.classList.add("hidden");
+        }
+      }
+      const sBox = $("storyMusicDraft");
+      if (sBox) {
+        if (S.storyMusic) {
+          sBox.innerHTML = appleMusicCardHtml(S.storyMusic, { removable: "story" });
+          sBox.classList.remove("hidden");
+        } else {
+          sBox.innerHTML = "";
+          sBox.classList.add("hidden");
+        }
+      }
+    }
+
+    function openMusicPicker(target) {
+      S.musicPickerTarget = target || "note";
+      stopAppleMusicPreview();
+      $("modalMusicPicker").classList.add("open");
+      setTimeout(() => { if ($("musicSearchInp")) $("musicSearchInp").focus(); }, 60);
+    }
+
+    async function searchAppleMusicCatalog() {
+      const q = ($("musicSearchInp") && $("musicSearchInp").value || "").trim();
+      const box = $("musicSearchResults");
+      if (!q || !box) return;
+      box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋 Apple Music 香港區曲庫...</div>';
+      try {
+        const url = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=12&term=${encodeURIComponent(q)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const items = (data && Array.isArray(data.results) ? data.results : [])
+          .filter((r) => r && r.previewUrl)
+          .map((r) => ({
+            trackId: String(r.trackId || ""),
+            title: String(r.trackName || ""),
+            artist: String(r.artistName || ""),
+            artwork: String(r.artworkUrl100 || r.artworkUrl60 || "").replace(/^http:/i, "https:"),
+            previewUrl: String(r.previewUrl || "").replace(/^http:/i, "https:"),
+            appleUrl: String(r.trackViewUrl || "").replace(/^http:/i, "https:")
+          }));
+        S.musicResults = items;
+        if (!items.length) {
+          box.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">找不到「${esc(q)}」的試聽歌曲，請換個關鍵字試試</div>`;
+          return;
+        }
+        box.innerHTML = items.map((m, idx) => `
+          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
+            ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-11 h-11 rounded-xl bg-rose-500/20 flex items-center justify-center text-lg shrink-0">🎵</div>`}
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${esc(m.title)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${esc(m.artist)}</div>
+            </div>
+            <button type="button" class="w-9 h-9 rounded-full bg-white/10 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(m.previewUrl)}" title="試聽 30 秒">▶</button>
+            <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-am-pick="${idx}">選擇</button>
+          </div>`).join("");
+        syncAppleMusicButtons();
+      } catch (err) {
+        box.innerHTML = '<div class="p-5 text-center text-xs text-rose-300">搜尋失敗，請檢查網路連線後重試</div>';
+      }
+    }
+
     function openNoteModal() {
       if (!S.me) return;
       const mine = S.notes[S.me.id];
       const activeMine = mine && isLive24(mine) ? mine : null;
       S.noteVis = (activeMine && activeMine.visibility === "close_friends") ? "close_friends" : "friends";
       S.noteEmoji = (activeMine && activeMine.emoji) || "💭";
+      S.noteMusic = (activeMine && activeMine.music && activeMine.music.previewUrl) ? activeMine.music : null;
       $("noteInput").value = activeMine ? (activeMine.text || "") : "";
       $("btnDeleteMyNote").classList.toggle("hidden", !activeMine);
+      renderMusicDraftPills();
       renderNoteComposerUI();
       $("modalNote").classList.add("open");
       setTimeout(() => $("noteInput").focus(), 60);
@@ -5541,6 +5720,16 @@
       const isCf = n.visibility === "close_friends";
       $("vnHeader").innerHTML = `${avHtml(u, 38)}<div class="min-w-0"><div class="flex items-center gap-1.5"><strong class="text-sm text-white truncate">${esc(u.name)}</strong>${isCf ? '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold cf-pill">⭐ 摯友</span>' : ""}</div><div class="text-[11px] text-slate-400">${fmtDatePill(n.createdAt)} ${fmtTime(n.createdAt)}</div></div>`;
       $("vnBubble").innerHTML = `<div class="text-2xl mb-1">${esc(n.emoji || "💭")}</div><div>${esc(n.text || "")}</div>`;
+      const vnM = $("vnMusicCard");
+      if (vnM) {
+        if (n.music && n.music.previewUrl) {
+          vnM.innerHTML = appleMusicCardHtml(n.music);
+          vnM.classList.remove("hidden");
+        } else {
+          vnM.innerHTML = "";
+          vnM.classList.add("hidden");
+        }
+      }
       $("vnReplyInput").value = "";
       $("modalViewNote").classList.add("open");
     }
@@ -5552,7 +5741,7 @@
       const myNoteRaw = S.notes[S.me.id];
       const myNote = myNoteRaw && isLive24(myNoteRaw) ? myNoteRaw : null;
       const myBubbleCls = myNote ? (myNote.visibility === "close_friends" ? " cf" : "") : " empty";
-      const myBubbleTxt = myNote ? `${myNote.emoji || "💭"} ${myNote.text}` : "＋ 寫下便籤...";
+      const myBubbleTxt = myNote ? `${myNote.music ? "🎵 " : (myNote.emoji || "💭") + " "}${myNote.text || (myNote.music && myNote.music.title) || ""}` : "＋ 寫下便籤...";
 
       const mineHtml = `<button type="button" class="note-item" data-act="open-note">
         <span class="note-bubble${myBubbleCls}">${esc(myBubbleTxt)}</span>
@@ -5569,7 +5758,7 @@
         const u = getUser(aid);
         const isCf = n.visibility === "close_friends";
         return `<button type="button" class="note-item" data-view-note="${esc(n.id)}">
-          <span class="note-bubble${isCf ? " cf" : ""}">${esc((n.emoji || "💭") + " " + (n.text || ""))}</span>
+          <span class="note-bubble${isCf ? " cf" : ""}">${esc((n.music ? "🎵 " : (n.emoji || "💭") + " ") + (n.text || (n.music && n.music.title) || ""))}</span>
           <div class="${isCf ? "story-ring cf" : ""}">${avHtml(u, 48)}</div>
           <span class="text-[11px] font-bold text-slate-300 mt-1 truncate max-w-[74px]">${esc(u.name)}</span>
         </button>`;
@@ -7279,10 +7468,7 @@
       return _faceLandmarkerLoading;
     }
 
-    const FACE_OVAL_IDX = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-    let _skinOffCanvas = null;
-
-    /* Extract key anchor points + face oval contour from 478 MediaPipe Face Landmarks (normalized 0..1) */
+    /* Extract key anchor points from 478 MediaPipe Face Landmarks (normalized 0..1) */
     function extractFacePose(lms) {
       if (!lms || lms.length < 460) return null;
       const pt = (i) => ({ x: lms[i].x, y: lms[i].y });
@@ -7297,8 +7483,7 @@
         rightEye,
         nose: pt(1),
         upperLip: pt(13),
-        lowerLip: pt(14),
-        oval: FACE_OVAL_IDX.map((idx) => pt(idx))
+        lowerLip: pt(14)
       };
     }
 
@@ -7306,17 +7491,10 @@
       if (!prev) return next;
       const out = {};
       Object.keys(next).forEach((k) => {
-        if (k === "oval" && Array.isArray(next.oval)) {
-          out.oval = next.oval.map((p, idx) => {
-            const pp = (prev.oval && prev.oval[idx]) || p;
-            return { x: pp.x + (p.x - pp.x) * alpha, y: pp.y + (p.y - pp.y) * alpha };
-          });
-        } else {
-          out[k] = {
-            x: prev[k].x + (next[k].x - prev[k].x) * alpha,
-            y: prev[k].y + (next[k].y - prev[k].y) * alpha
-          };
-        }
+        out[k] = {
+          x: prev[k].x + (next[k].x - prev[k].x) * alpha,
+          y: prev[k].y + (next[k].y - prev[k].y) * alpha
+        };
       });
       return out;
     }
@@ -7335,101 +7513,13 @@
         return { x: offX + nx * dispW, y: offY + p.y * dispH };
       };
       const m = {};
-      Object.keys(pose).forEach((k) => {
-        if (k === "oval" && Array.isArray(pose.oval)) {
-          m.oval = pose.oval.map(mapPt);
-        } else {
-          m[k] = mapPt(pose[k]);
-        }
-      });
+      Object.keys(pose).forEach((k) => { m[k] = mapPt(pose[k]); });
       if (mirrored) {
         /* Swap left/right semantic labels when mirrored so angle & side stay upright */
         const tmpEye = m.leftEye; m.leftEye = m.rightEye; m.rightEye = tmpEye;
         const tmpT = m.leftTemple; m.leftTemple = m.rightTemple; m.rightTemple = tmpT;
       }
       return m;
-    }
-
-    /* Real-Time Face-Only Acne & Blemish Removal (Smooths skin while keeping eyes, eyebrows & lips crisp) */
-    function drawFaceSkinSmoothOnCtx(ctx, sourceEl, srcW, srcH, dstW, dstH, mirrored, mappedPose, activeFilterCss) {
-      if (!ctx || !sourceEl || !mappedPose || !srcW || !srcH) return;
-      const p = mappedPose;
-      const faceW = Math.hypot(p.rightTemple.x - p.leftTemple.x, p.rightTemple.y - p.leftTemple.y);
-      const faceH = Math.hypot(p.chin.x - p.forehead.x, p.chin.y - p.forehead.y);
-      if (faceW < 24 || faceH < 24) return;
-
-      if (!_skinOffCanvas) _skinOffCanvas = document.createElement("canvas");
-      if (_skinOffCanvas.width !== dstW || _skinOffCanvas.height !== dstH) {
-        _skinOffCanvas.width = dstW;
-        _skinOffCanvas.height = dstH;
-      }
-      const sctx = _skinOffCanvas.getContext("2d");
-      sctx.clearRect(0, 0, dstW, dstH);
-
-      /* 1. Clip to face oval contour */
-      sctx.save();
-      sctx.beginPath();
-      if (Array.isArray(p.oval) && p.oval.length >= 10) {
-        sctx.moveTo(p.oval[0].x, p.oval[0].y);
-        for (let i = 1; i < p.oval.length; i++) sctx.lineTo(p.oval[i].x, p.oval[i].y);
-        sctx.closePath();
-      } else {
-        const cx = (p.leftTemple.x + p.rightTemple.x) * 0.5;
-        const cy = (p.forehead.y + p.chin.y) * 0.5;
-        sctx.ellipse(cx, cy, faceW * 0.5, faceH * 0.52, 0, 0, Math.PI * 2);
-      }
-      sctx.clip();
-
-      /* 2. Draw softly blurred & redness-reduced skin layer (removes acne/blemishes) */
-      const blurPx = Math.max(3.5, Math.min(11, faceW * 0.036));
-      const baseCss = (activeFilterCss && activeFilterCss !== "none") ? (activeFilterCss + " ") : "";
-      try {
-        sctx.filter = `${baseCss}blur(${blurPx.toFixed(1)}px) brightness(1.04) contrast(0.95) saturate(0.93)`;
-      } catch (e) {}
-
-      const scale = Math.max(dstW / srcW, dstH / srcH);
-      const dispW = srcW * scale;
-      const dispH = srcH * scale;
-      const offX = (dstW - dispW) * 0.5;
-      const offY = (dstH - dispH) * 0.5;
-
-      sctx.save();
-      if (mirrored) {
-        sctx.translate(dstW, 0);
-        sctx.scale(-1, 1);
-      }
-      sctx.drawImage(sourceEl, offX, offY, dispW, dispH);
-      sctx.restore();
-      sctx.filter = "none";
-
-      /* 3. Punch out eyes & mouth so eyes, eyelashes and lips stay 100% razor sharp */
-      const roll = Math.atan2(p.rightEye.y - p.leftEye.y, p.rightEye.x - p.leftEye.x);
-      const mouthMid = { x: (p.upperLip.x + p.lowerLip.x) * 0.5, y: (p.upperLip.y + p.lowerLip.y) * 0.5 };
-      sctx.globalCompositeOperation = "destination-out";
-      const punch = (cx, cy, rx, ry) => {
-        sctx.save();
-        sctx.translate(cx, cy);
-        sctx.rotate(roll);
-        const g = sctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx);
-        g.addColorStop(0, "rgba(0,0,0,1)");
-        g.addColorStop(0.75, "rgba(0,0,0,0.85)");
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        sctx.fillStyle = g;
-        sctx.beginPath();
-        sctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        sctx.fill();
-        sctx.restore();
-      };
-      punch(p.leftEye.x, p.leftEye.y, faceW * 0.16, faceH * 0.085);
-      punch(p.rightEye.x, p.rightEye.y, faceW * 0.16, faceH * 0.085);
-      punch(mouthMid.x, mouthMid.y, faceW * 0.21, faceH * 0.095);
-      sctx.restore();
-
-      /* 4. Blend smoothed blemish-free skin cleanly onto target canvas */
-      ctx.save();
-      ctx.globalAlpha = 0.72;
-      ctx.drawImage(_skinOffCanvas, 0, 0);
-      ctx.restore();
     }
 
     function drawSnapchatLensOnCtx(ctx, W, H, lensId, mappedPose) {
@@ -7698,18 +7788,11 @@
       ctx.clearRect(0, 0, ov.width, ov.height);
       if (S.cam.rawPhoto || !S.cam.lensId || S.cam.lensId === "none") return;
 
-      const vid = $("camVideo");
-      const isMirror = S.cam.facing === "user" && S.cam.mirror;
-      const fObj = getActiveCamFilter();
-      let mapped = null;
-      if (_smoothPose && vid && vid.videoWidth) {
-        mapped = mapPoseToCanvas(_smoothPose, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror);
-        /* Automatic real-time acne/blemish removal whenever an effect lens is active */
-        drawFaceSkinSmoothOnCtx(ctx, vid, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror, mapped, fObj.css);
-      }
-
       if (FACE_TRACK_LENSES.has(S.cam.lensId)) {
-        if (!mapped) return;
+        const vid = $("camVideo");
+        if (!_smoothPose || !vid || !vid.videoWidth) return;
+        const isMirror = S.cam.facing === "user" && S.cam.mirror;
+        const mapped = mapPoseToCanvas(_smoothPose, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror);
         drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, mapped);
       } else {
         drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, null);
@@ -7726,12 +7809,12 @@
 
     function startFaceTrackLoop() {
       stopFaceTrackLoop();
-      if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") return;
+      if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
 
       ensureFaceLandmarker().then((fl) => {
-        if (!fl || S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") return;
+        if (!fl || S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
         const tick = () => {
-          if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !S.cam.lensId || S.cam.lensId === "none") {
+          if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) {
             stopFaceTrackLoop();
             return;
           }
@@ -7747,7 +7830,7 @@
                 setCamTrackPill("");
               } else if (Date.now() - _lastFaceSeenAt > 450) {
                 _smoothPose = null;
-                setCamTrackPill(FACE_TRACK_LENSES.has(S.cam.lensId) ? "👤 請將臉部對準鏡頭" : "");
+                setCamTrackPill("👤 請將臉部對準鏡頭");
               }
             } catch (e) {}
             renderCameraLiveOverlay();
@@ -7821,7 +7904,7 @@
         tBtn.classList.toggle("lu-btn-primary", S.cam.timerSec > 0);
         tBtn.classList.toggle("lu-btn-glass", S.cam.timerSec === 0);
       }
-      if (!S.cam.rawPhoto && S.cam.stream && S.cam.lensId && S.cam.lensId !== "none") {
+      if (!S.cam.rawPhoto && S.cam.stream && FACE_TRACK_LENSES.has(S.cam.lensId)) {
         startFaceTrackLoop();
       } else {
         stopFaceTrackLoop();
@@ -7850,31 +7933,25 @@
         ctx.filter = "none";
         if (lensId && lensId !== "none") {
           let mapped = null;
-          if (capturedPose) {
-            /* capturedPose is already in normalized 0..1 coords matching rawUrl orientation */
-            mapped = {};
-            Object.keys(capturedPose).forEach((k) => {
-              if (k === "oval" && Array.isArray(capturedPose.oval)) {
-                mapped.oval = capturedPose.oval.map((pt) => ({ x: pt.x * w, y: pt.y * h }));
-              } else {
+          if (FACE_TRACK_LENSES.has(lensId)) {
+            if (capturedPose) {
+              mapped = {};
+              Object.keys(capturedPose).forEach((k) => {
                 mapped[k] = { x: capturedPose[k].x * w, y: capturedPose[k].y * h };
-              }
-            });
-            /* Bake face-only acne & blemish removal into captured photo */
-            drawFaceSkinSmoothOnCtx(ctx, img, img.width || w, img.height || h, w, h, false, mapped, filterCss);
-          } else if (FACE_TRACK_LENSES.has(lensId)) {
-            /* Fallback centered pose for album photos without tracked pose */
-            mapped = {
-              forehead: { x: w * 0.5, y: h * 0.28 },
-              chin: { x: w * 0.5, y: h * 0.72 },
-              leftTemple: { x: w * 0.28, y: h * 0.48 },
-              rightTemple: { x: w * 0.72, y: h * 0.48 },
-              leftEye: { x: w * 0.39, y: h * 0.45 },
-              rightEye: { x: w * 0.61, y: h * 0.45 },
-              nose: { x: w * 0.5, y: h * 0.54 },
-              upperLip: { x: w * 0.5, y: h * 0.62 },
-              lowerLip: { x: w * 0.5, y: h * 0.64 }
-            };
+              });
+            } else {
+              mapped = {
+                forehead: { x: w * 0.5, y: h * 0.28 },
+                chin: { x: w * 0.5, y: h * 0.72 },
+                leftTemple: { x: w * 0.28, y: h * 0.48 },
+                rightTemple: { x: w * 0.72, y: h * 0.48 },
+                leftEye: { x: w * 0.39, y: h * 0.45 },
+                rightEye: { x: w * 0.61, y: h * 0.45 },
+                nose: { x: w * 0.5, y: h * 0.54 },
+                upperLip: { x: w * 0.5, y: h * 0.62 },
+                lowerLip: { x: w * 0.5, y: h * 0.64 }
+              };
+            }
           }
           drawSnapchatLensOnCtx(ctx, w, h, lensId, mapped);
         }
@@ -7958,32 +8035,45 @@
 
       const vw = vid.videoWidth, vh = vid.videoHeight;
       const isMirror = S.cam.facing === "user" && S.cam.mirror;
+
+      /* WYSIWYG: Capture the exact visible region shown in the viewfinder (no unexpected widening/black bars) */
+      const stageRect = vid.getBoundingClientRect();
+      const targetRatio = (stageRect && stageRect.width > 0 && stageRect.height > 0)
+        ? (stageRect.width / stageRect.height)
+        : (3 / 4);
+      const vidRatio = vw / vh;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vidRatio > targetRatio) {
+        sw = Math.round(vh * targetRatio);
+        sx = Math.round((vw - sw) * 0.5);
+      } else if (vidRatio < targetRatio) {
+        sh = Math.round(vw / targetRatio);
+        sy = Math.round((vh - sh) * 0.5);
+      }
+
       const cv = document.createElement("canvas");
-      cv.width = vw; cv.height = vh;
+      cv.width = sw; cv.height = sh;
       const ctx = cv.getContext("2d");
       if (isMirror) {
-        ctx.translate(vw, 0);
+        ctx.translate(sw, 0);
         ctx.scale(-1, 1);
       }
-      ctx.drawImage(vid, 0, 0, vw, vh);
+      ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, sw, sh);
       const rawUrl = cv.toDataURL("image/jpeg", 0.92);
 
-      /* Save exact face pose in the mirrored/captured photo's normalized coords */
+      /* Map face pose into the exact captured WYSIWYG frame's normalized coords (0..1) */
       let capPose = null;
       if (_smoothPose) {
         capPose = {};
         Object.keys(_smoothPose).forEach((k) => {
-          if (k === "oval" && Array.isArray(_smoothPose.oval)) {
-            capPose.oval = _smoothPose.oval.map((pt) => ({
-              x: isMirror ? (1 - pt.x) : pt.x,
-              y: pt.y
-            }));
-          } else {
-            capPose[k] = {
-              x: isMirror ? (1 - _smoothPose[k].x) : _smoothPose[k].x,
-              y: _smoothPose[k].y
-            };
-          }
+          const rawPx = _smoothPose[k].x * vw;
+          const rawPy = _smoothPose[k].y * vh;
+          const nx = (rawPx - sx) / sw;
+          const ny = (rawPy - sy) / sh;
+          capPose[k] = {
+            x: isMirror ? (1 - nx) : nx,
+            y: ny
+          };
         });
         if (isMirror) {
           const te = capPose.leftEye; capPose.leftEye = capPose.rightEye; capPose.rightEye = te;
@@ -8108,6 +8198,7 @@
     }
 
     function renderSV() {
+      stopAppleMusicPreview();
       const s = S.svQueue[S.svIdx];
       if (!s || !canViewStory(s)) {
         $("svScreen").classList.remove("open");
@@ -8123,6 +8214,23 @@
       $("svStage").style.background = s.grad || GRADS[0];
       $("svCaption").textContent = s.text || "";
       if (s.img) { $("svImg").src = s.img; $("svImg").classList.remove("hidden"); } else $("svImg").classList.add("hidden");
+      const svM = $("svMusicBar");
+      if (svM) {
+        if (s.music && s.music.previewUrl) {
+          svM.innerHTML = `${s.music.artwork ? `<img src="${esc(s.music.artwork)}" alt="" class="w-9 h-9 rounded-lg object-cover shrink-0" />` : '<span class="text-lg">🎵</span>'}
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${esc(s.music.title || "")}</div>
+              <div class="text-[10.5px] text-white/75 truncate">${esc(s.music.artist || "")} · 🍎 Apple Music</div>
+            </div>
+            <button type="button" class="w-8 h-8 rounded-full bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(s.music.previewUrl)}">▶</button>
+            ${s.music.appleUrl ? `<a href="${esc(s.music.appleUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white/15 text-[10px] font-bold text-white no-underline shrink-0">開啟 ↗</a>` : ""}`;
+          svM.classList.remove("hidden");
+          toggleAppleMusicPreview(s.music.previewUrl);
+        } else {
+          svM.innerHTML = "";
+          svM.classList.add("hidden");
+        }
+      }
       $("svReplyRow").classList.toggle("hidden", u.id === S.me.id);
       if ($("btnReportSV")) $("btnReportSV").classList.toggle("hidden", u.id === S.me.id);
     }
@@ -8546,6 +8654,14 @@
         else if (S.me && S.tab === 1 && !S.cam.rawPhoto) startCameraStream();
       });
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
+      $("btnPickNoteMusic").addEventListener("click", () => openMusicPicker("note"));
+      $("btnPickStoryMusic").addEventListener("click", () => openMusicPicker("story"));
+      $("btnCloseMusicPicker").addEventListener("click", () => {
+        stopAppleMusicPreview();
+        $("modalMusicPicker").classList.remove("open");
+      });
+      $("btnExecMusicSearch").addEventListener("click", searchAppleMusicCatalog);
+      $("musicSearchInp").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); searchAppleMusicCatalog(); } });
       $("btnExecContentDelete").addEventListener("click", execContentDelete);
       $("btnSubmitReport").addEventListener("click", handleSubmitReport);
       $("btnOpenAdminReview").addEventListener("click", openAdminReviewModal);
@@ -8562,13 +8678,15 @@
       $("btnSaveNote").addEventListener("click", () => {
         if (!S.me) return;
         const txt = ($("noteInput").value || "").trim();
-        if (!txt) return toast("請輸入便籤內容");
+        if (!txt && !S.noteMusic) return toast("請輸入便籤內容或選擇 Apple Music 配樂");
+        stopAppleMusicPreview();
         const n = {
           id: S.me.id,
           authorUid: S.me.id,
           authorId: S.me.id,
           text: txt.slice(0, 60),
           emoji: S.noteEmoji || "💭",
+          music: S.noteMusic || null,
           visibility: S.noteVis === "close_friends" ? "close_friends" : "friends",
           createdAt: Date.now()
         };
@@ -8785,6 +8903,7 @@
         }
       });
       $("btnCloseSV").addEventListener("click", () => {
+        stopAppleMusicPreview();
         $("svScreen").classList.remove("open");
         $("bottomDock").classList.remove("dock-hide");
       });
@@ -8869,7 +8988,8 @@
 
       $("btnSubmitStory").addEventListener("click", async () => {
         const cap = $("storyCap").value.trim();
-        if (!cap && !S.storyImg) return toast("請輸入文字或選擇相片");
+        if (!cap && !S.storyImg && !S.storyMusic) return toast("請輸入文字、選擇相片或加入配樂");
+        stopAppleMusicPreview();
         const btn = $("btnSubmitStory");
         btn.disabled = true;
         btn.textContent = "發佈中...";
@@ -8885,12 +9005,13 @@
             text: cap,
             img: finalStoryImg,
             grad: getUser(S.me.id).grad || GRADS[0],
+            music: S.storyMusic || null,
             visibility: S.storyVis === "close_friends" ? "close_friends" : "friends",
             createdAt: Date.now()
           };
           S.stories[s.id] = s;
           const wasCF = s.visibility === "close_friends";
-          $("storyCap").value = ""; S.storyImg = ""; $("storyImgPrev").classList.add("hidden");
+          $("storyCap").value = ""; S.storyImg = ""; S.storyMusic = null; renderMusicDraftPills(); $("storyImgPrev").classList.add("hidden");
           S.storyVis = "friends";
           $("modalStory").classList.remove("open");
           saveAll();
@@ -8996,14 +9117,40 @@
           return;
         }
 
-        const el = e.target.closest("[data-feed-sub],[data-cam-mode],[data-cam-lens],[data-cam-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-am-play],[data-am-pick],[data-am-clear],[data-feed-sub],[data-cam-mode],[data-cam-lens],[data-cam-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
+        if (el.hasAttribute("data-am-play")) {
+          e.stopPropagation();
+          toggleAppleMusicPreview(el.getAttribute("data-am-play"));
+          return;
+        }
+        if (el.hasAttribute("data-am-pick")) {
+          const idx = Number(el.getAttribute("data-am-pick"));
+          const chosen = S.musicResults && S.musicResults[idx];
+          if (chosen) {
+            stopAppleMusicPreview();
+            if (S.musicPickerTarget === "story") S.storyMusic = chosen;
+            else S.noteMusic = chosen;
+            renderMusicDraftPills();
+            $("modalMusicPicker").classList.remove("open");
+            toast(`已選擇《${chosen.title}》🎵`);
+          }
+          return;
+        }
+        if (el.hasAttribute("data-am-clear")) {
+          stopAppleMusicPreview();
+          const which = el.getAttribute("data-am-clear");
+          if (which === "story") S.storyMusic = null;
+          else S.noteMusic = null;
+          renderMusicDraftPills();
+          return;
+        }
         if (el.hasAttribute("data-feed-sub")) { setFeedSubTab(el.getAttribute("data-feed-sub")); return; }
         if (el.hasAttribute("data-cam-mode")) { S.cam.panelMode = el.getAttribute("data-cam-mode"); renderCameraFiltersRail(); return; }
         if (el.hasAttribute("data-cam-lens")) { selectCameraLens(el.getAttribute("data-cam-lens")); return; }
         if (el.hasAttribute("data-cam-filter")) { selectCameraFilter(el.getAttribute("data-cam-filter")); return; }
-        if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
+        if (el.hasAttribute("data-close")) { stopAppleMusicPreview(); $(el.getAttribute("data-close")).classList.remove("open"); return; }
         if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
         if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
         if (el.hasAttribute("data-story-vis")) { S.storyVis = el.getAttribute("data-story-vis"); syncAudiencePickers(); return; }
