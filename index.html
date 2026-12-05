@@ -5746,6 +5746,15 @@
         }
       };
 
+      /* 0. Own Cloudflare Worker proxy (100% iOS/iPadOS/5G/Private Relay compatible) */
+      try {
+        const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
+        if (workerBase) {
+          const d0 = await fetchJsonWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 6000);
+          if (d0 && Array.isArray(d0.results)) return d0;
+        }
+      } catch (e0) {}
+
       /* 1. Direct iTunes API fetch */
       try {
         const d1 = await fetchJsonWithTimeout(baseUrl, 4500);
