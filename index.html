@@ -1398,97 +1398,37 @@
     }
 
 
-    /* Camera Zone (相機專區 — 精巧比例 + Snapchat 濾鏡鏡頭) */
-    .cam-stage {
-      position: relative;
-      width: 100%;
-      max-width: 300px;
-      margin-left: auto;
-      margin-right: auto;
-      aspect-ratio: 3 / 4;
-      max-height: 44dvh;
+    /* Weather Center (香港天文台天氣專區) */
+    .wx-hero {
+      background: linear-gradient(145deg, rgba(14, 116, 144, 0.42) 0%, rgba(29, 78, 216, 0.34) 55%, rgba(15, 23, 42, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 22px;
-      overflow: hidden;
-      background: #05070d;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.68);
+      box-shadow: 0 14px 34px -10px rgba(2, 132, 199, 0.42);
     }
-    .cam-overlay-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 6;
-    }
-    .cam-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: filter 0.18s ease;
-    }
-    .cam-photo {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #05070d;
-      display: block;
-      transition: filter 0.18s ease;
-    }
-    .cam-video.mirror { transform: scaleX(-1); }
-    .cam-flash {
-      position: absolute;
-      inset: 0;
-      background: #fff;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease-out;
-      z-index: 20;
-    }
-    .cam-flash.pop { opacity: 0.9; transition: none; }
-    .cam-shutter-ring {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      padding: 4px;
-      border: 3.5px solid #fff;
-      background: transparent;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      transition: transform 0.12s ease;
-    }
-    .cam-shutter-ring:active { transform: scale(0.92); }
-    .cam-shutter-core {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #fff;
-      display: block;
-    }
-    .cam-filter-pill {
+    .wx-chip {
       display: inline-flex;
-      flex-direction: column;
       align-items: center;
       gap: 4px;
-      padding: 7px 11px;
-      min-width: 64px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1.5px solid rgba(255, 255, 255, 0.1);
-      color: #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
-      flex-shrink: 0;
-      transition: all 0.16s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.55);
+      color: #e2e8f0;
     }
-    .cam-filter-pill.active {
-      background: rgba(37, 99, 235, 0.28);
-      border-color: #38bdf8;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+    .wx-advice-box {
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: rgba(11, 14, 24, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wx-warn-banner {
+      padding: 10px 13px;
+      border-radius: 16px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: #fecdd3;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1546,7 +1486,7 @@
       <div id="authHero" class="text-center mb-3.5">
         <div id="authHeroIcon" class="w-[56px] h-[56px] mx-auto mb-2 rounded-[16px] overflow-hidden shadow-xl shadow-blue-900/50"></div>
         <h1 class="text-xl font-extrabold text-white m-0 tracking-tight">LinkUp</h1>
-        <p class="text-xs text-slate-300 mt-0.5">即時聊天、主頁動態串文、濾鏡相機與鎖屏推播</p>
+        <p class="text-xs text-slate-300 mt-0.5">即時聊天、主頁動態串文、天文台天氣與鎖屏推播</p>
       </div>
 
       <div class="glass-card p-4 sm:p-5">
@@ -1699,70 +1639,116 @@
         </div>
       </section>
 
-      <!-- TAB 1: 相機專區 (Filter Camera Studio) -->
+      <!-- TAB 1: 香港天文台天氣專區 (HKO Open Data + Morning Custom Alert) -->
       <section id="tab1" class="tab-view hidden">
-        <div class="flex items-center justify-between mb-3 gap-1.5">
-          <div class="flex items-center gap-1.5 min-w-0 flex-1">
-            <h2 class="text-[15px] font-extrabold text-white m-0 whitespace-nowrap shrink-0">📷 相機專區</h2>
-            <span id="camFilterBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/35 text-[10px] font-bold text-cyan-200 truncate max-w-[110px]">原圖</span>
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-xl font-extrabold text-white m-0 whitespace-nowrap">🌤️ 天文台天氣</h2>
+            <span id="wxUpdatedBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10.5px] font-bold text-cyan-200 truncate">載入中...</span>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" id="btnCamTimer" class="lu-btn lu-btn-glass lu-btn-sm !px-2 !text-xs" title="定時自拍">⏱️ 關</button>
-            <button type="button" id="btnCamFlip" class="lu-btn lu-btn-glass lu-btn-sm !px-2 !text-xs" title="切換前後鏡頭">🔄 翻轉</button>
-          </div>
+          <button type="button" id="btnWxRefresh" class="lu-btn lu-btn-glass lu-btn-sm shrink-0">🔄 更新</button>
         </div>
 
-        <!-- Viewfinder / Captured Preview Stage (Compact) -->
-        <div class="cam-stage mb-3">
-          <video id="camVideo" class="cam-video" autoplay muted playsinline webkit-playsinline></video>
-          <img id="camPreviewImg" src="" alt="" class="cam-photo hidden" />
-          <canvas id="camOverlayCanvas" class="cam-overlay-canvas" width="450" height="600"></canvas>
-          <div id="camTrackPill" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-12 px-2.5 py-1 rounded-full bg-black/65 border border-white/15 text-[10.5px] font-bold text-cyan-200 whitespace-nowrap pointer-events-none">⏳ 正在載入人臉追蹤...</div>
-          <div id="camFlash" class="cam-flash"></div>
-          <div id="camCountdownOverlay" class="hidden absolute inset-0 z-15 flex items-center justify-center bg-black/35 text-7xl font-extrabold text-white drop-shadow-lg pointer-events-none">3</div>
+        <!-- Active HKO Warnings -->
+        <div id="wxWarningsBox" class="hidden wx-warn-banner mb-3 text-xs leading-relaxed"></div>
 
-          <!-- Camera Fallback / Permission Prompt Overlay -->
-          <div id="camErrorBox" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 text-center bg-[#090d16]/95">
-            <div class="text-3xl mb-2">📷</div>
-            <div id="camErrorMsg" class="text-sm font-extrabold text-white mb-1">尚未啟動相機</div>
-            <div class="text-xs text-slate-400 mb-3 max-w-[230px] leading-relaxed">請允許 LinkUp 存取相機，或直接從相簿選相套用 Snapchat 濾鏡。</div>
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              <button type="button" id="btnCamRetry" class="lu-btn lu-btn-primary lu-btn-sm">📷 開啟相機</button>
-              <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 相簿選相<input type="file" id="camAlbumInFallback" accept="image/*" class="hidden" /></label>
+        <!-- Live Current Weather Hero Card -->
+        <div id="wxHeroCard" class="wx-hero p-4 mb-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-cyan-200">📍 目前分區</span>
+                <select id="wxDistrictSel" class="lu-inp !w-auto !py-1 !px-2.5 !text-xs !rounded-xl bg-[#0b0d14]/85">
+                  <option value="屯門">屯門</option>
+                  <option value="香港天文台">香港天文台</option>
+                  <option value="京士柏">京士柏</option>
+                  <option value="九龍城">九龍城</option>
+                  <option value="沙田">沙田</option>
+                  <option value="大埔">大埔</option>
+                  <option value="將軍澳">將軍澳</option>
+                  <option value="荃灣城門谷">荃灣城門谷</option>
+                  <option value="元朗公園">元朗公園</option>
+                  <option value="赤鱲角">赤鱲角</option>
+                  <option value="黃竹坑">黃竹坑</option>
+                  <option value="上水">上水</option>
+                  <option value="青衣">青衣</option>
+                  <option value="西貢">西貢</option>
+                </select>
+              </div>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="wxTempNow" class="text-4xl font-extrabold text-white tracking-tight">--°C</span>
+                <span id="wxTodayRange" class="text-xs font-bold text-cyan-100/90">今日 --° – --°C</span>
+              </div>
+              <div id="wxNowSummary" class="text-xs font-bold text-slate-200 mt-1">正在讀取香港天文台公開資料...</div>
             </div>
+            <div id="wxHeroIcon" class="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-3xl shrink-0">🌤️</div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            <span id="wxChipRh" class="wx-chip">💧 濕度 --%</span>
+            <span id="wxChipRain" class="wx-chip">🌧️ 雨量 -- mm</span>
+            <span id="wxChipUv" class="wx-chip">☀️ 紫外線 --</span>
+            <span id="wxChipPsr" class="wx-chip">☂️ 降雨概率 --</span>
+          </div>
+
+          <div id="wxLocalDesc" class="mt-3 pt-2.5 border-t border-white/10 text-xs text-slate-200/95 leading-relaxed"></div>
+        </div>
+
+        <!-- Smart Clothing & Umbrella Advice Card -->
+        <div class="glass-card p-4 mb-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="text-sm font-extrabold text-white">👕 今日穿衣與帶傘建議</div>
+            <span class="text-[10.5px] font-bold text-slate-400">依天文台實測及預報</span>
+          </div>
+          <div id="wxAdviceContent" class="space-y-2 text-xs text-slate-200">
+            <div class="wx-advice-box text-slate-400">正在分析今日穿衣與出行建議...</div>
           </div>
         </div>
 
-        <!-- Snapchat-Style Dual Filter Panel: 特效鏡頭 (AR Lenses) + 色調濾鏡 (Color Filters) -->
-        <div class="glass-card p-2.5 mb-3">
+        <!-- Next-Day Forecast Card (未來一天天氣預測) -->
+        <div class="glass-card p-4 mb-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="text-sm font-extrabold text-white">📅 未來一天天氣預測</div>
+            <span id="wxNextDateBadge" class="text-[11px] font-bold text-cyan-300">明日</span>
+          </div>
+          <div id="wxNextDayBox" class="text-xs text-slate-300 leading-relaxed">正在載入未來一天預報...</div>
+        </div>
+
+        <!-- Custom Daily Morning Weather Alert Settings -->
+        <div class="glass-card p-4 mb-4 border-cyan-500/25">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-[#0b0d14] border border-white/10">
-              <button type="button" id="btnCamModeLens" class="px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white" data-cam-mode="lens">🎭 特效鏡頭 (8)</button>
-              <button type="button" id="btnCamModeColor" class="px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300" data-cam-mode="color">🎨 色調濾鏡 (16)</button>
+            <div class="text-sm font-extrabold text-white">⏰ 每早自訂天氣訊息提示</div>
+            <span id="wxAlertStatusPill" class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">已開啟</span>
+          </div>
+          <p class="text-[11.5px] text-slate-400 leading-relaxed mt-0 mb-3">
+            每日在指定時間透過「<strong>天文台天氣助手</strong>」發出天氣訊息，提示當日氣溫、穿衣建議、是否需要帶傘及未來一天預報。
+          </p>
+
+          <label for="swWxAlert" class="flex items-center justify-between px-3 py-2.5 min-h-[48px] rounded-2xl bg-[#0b0d14]/85 border border-white/10 mb-2.5 cursor-pointer select-none">
+            <div>
+              <div class="text-xs font-extrabold text-slate-100">啟用每日早晨天氣提示</div>
+              <div class="text-[11px] text-slate-400">自動傳送到聊天室並推送手機通知</div>
             </div>
-            <button type="button" id="btnCamResetFilter" class="text-[11px] font-bold text-blue-400 bg-transparent border-0 p-0 shrink-0">全部重設</button>
-          </div>
-          <div id="camFiltersRail" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
-        </div>
+            <span class="sw"><input type="checkbox" id="swWxAlert" aria-label="啟用每日早晨天氣提示" checked /><span class="sw-track"></span></span>
+          </label>
 
-        <!-- Live Camera Controls -->
-        <div id="camLiveControls" class="flex items-center justify-around py-1">
-          <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer min-w-[84px]">🖼️ 相簿<input type="file" id="camAlbumIn" accept="image/*" class="hidden" /></label>
-          <button type="button" id="btnCamShutter" class="cam-shutter-ring" aria-label="拍照" title="拍照">
-            <span class="cam-shutter-core"></span>
-          </button>
-          <button type="button" id="btnCamMirrorToggle" class="lu-btn lu-btn-glass lu-btn-sm min-w-[84px]" title="切換自拍鏡像">🪞 鏡像</button>
-        </div>
-
-        <!-- Captured Photo Action Controls -->
-        <div id="camReviewControls" class="hidden space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnCamToPost" class="lu-btn lu-btn-primary">✨ 發佈到主頁動態</button>
-            <button type="button" id="btnCamToStory" class="lu-btn lu-btn-green">⭕ 發佈限時動態</button>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
+              <label for="wxAlertTime" class="block text-[11px] font-bold text-slate-400 mb-1">自訂每日提醒時間</label>
+              <input type="time" id="wxAlertTime" class="lu-inp !py-1.5 !px-2.5 text-sm font-extrabold" value="07:30" />
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10 flex flex-col justify-between">
+              <div class="text-[11px] font-bold text-slate-400">目前提醒狀態</div>
+              <div id="wxAlertScheduleNote" class="text-xs font-extrabold text-cyan-300 mt-1">每早 07:30 提醒</div>
+            </div>
           </div>
+
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="btnCamDownload" class="lu-btn lu-btn-glass">💾 儲存相片</button>
-            <button type="button" id="btnCamRetake" class="lu-btn lu-btn-danger">🔄 重新拍攝</button>
+            <button type="button" id="btnSaveWxAlert" class="lu-btn lu-btn-primary lu-btn-sm">💾 儲存設定</button>
+            <button type="button" id="btnSendWxNow" class="lu-btn lu-btn-glass lu-btn-sm">📤 立即發送今日提示</button>
+          </div>
+          <div class="mt-2.5 text-[10.5px] text-slate-400 leading-relaxed">
+            資料來源：香港天文台開放數據 (data.weather.gov.hk)。已開啟鎖屏推播並配合 Cloudflare Worker 定時任務時，鎖屏狀態下亦會準時收到早安天氣推播。
           </div>
         </div>
       </section>
@@ -1987,12 +1973,12 @@
           </span>
           <span class="text-[10px] font-bold">主頁</span>
         </button>
-        <!-- 1: 相機 (濾鏡相機專區) -->
+        <!-- 1: 天氣 (香港天文台公開資料) -->
         <button type="button" class="nav-btn" data-tab="1">
           <span class="nav-icon-wrap">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M20 12h2"/><path d="M19.07 4.93l-1.41 1.41"/><path d="M15.95 10.05a4 4 0 0 0-7.74 1.07"/><path d="M17.5 19H9a5 5 0 0 1-.5-9.98 6 6 0 0 1 11.4 1.88A4 4 0 0 1 17.5 19z"/></svg>
           </span>
-          <span class="text-[10px] font-bold">相機</span>
+          <span class="text-[10px] font-bold">天氣</span>
         </button>
         <!-- 2: 聊天 (CENTER) -->
         <button type="button" class="nav-btn" data-tab="2">
@@ -2608,7 +2594,8 @@
       CLD_CFG: "lu_cld_cfg_v8",
       NOTIF: "lu_notif_prefs_v8",
       READ_TS: "lu_read_ts_v8",
-      HIDDEN: "lu_hidden_msgs_v8"
+      HIDDEN: "lu_hidden_msgs_v8",
+      WEATHER: "lu_weather_pref_v1"
     };
 
     const GRADS = [
@@ -2623,35 +2610,16 @@
     const EMOJIS = ["", "😎", "🫧", "✨", "🐱", "🐶", "🦊", "🐼", "🚀", "🎨", "☕", "🌸"];
     const GROUP_EMOJIS = ["👥", "🔥", "🎉", "💬", "🎮", "🍜", "✈️", "🎵", "⚡", "🌈", "🏠", "💼"];
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
-    const CAM_FILTERS = [
-      { id: "none", name: "原圖", icon: "✨", css: "none" },
-      { id: "beauty", name: "美肌柔光", icon: "🫧", css: "brightness(1.09) contrast(0.95) saturate(1.12)" },
-      { id: "fresh", name: "日系清新", icon: "🍃", css: "brightness(1.08) contrast(0.96) saturate(1.18) hue-rotate(-6deg)" },
-      { id: "warm", name: "暖陽", icon: "☀️", css: "brightness(1.06) contrast(1.04) saturate(1.24) sepia(0.22)" },
-      { id: "sunset", name: "日落金", icon: "🌇", css: "brightness(1.04) contrast(1.08) saturate(1.38) sepia(0.32) hue-rotate(-10deg)" },
-      { id: "cool", name: "冷藍", icon: "❄️", css: "brightness(1.03) contrast(1.06) saturate(1.12) hue-rotate(-18deg)" },
-      { id: "pink", name: "夢幻粉紫", icon: "🌸", css: "brightness(1.1) contrast(0.93) saturate(1.32) hue-rotate(12deg)" },
-      { id: "vivid", name: "鮮明", icon: "🌈", css: "contrast(1.14) saturate(1.55) brightness(1.03)" },
-      { id: "vintage", name: "底片復古", icon: "🎞️", css: "contrast(0.94) brightness(1.04) sepia(0.4) saturate(0.88)" },
-      { id: "caramel", name: "焦糖拿鐵", icon: "☕", css: "sepia(0.45) contrast(1.08) brightness(0.98) saturate(1.15)" },
-      { id: "forest", name: "森林青", icon: "🌲", css: "contrast(1.08) saturate(1.18) hue-rotate(42deg) brightness(0.97)" },
-      { id: "cyber", name: "賽博霓虹", icon: "⚡", css: "contrast(1.26) saturate(1.75) hue-rotate(28deg)" },
-      { id: "bw", name: "黑白電影", icon: "🖤", css: "grayscale(1) contrast(1.22) brightness(1.02)" },
-      { id: "sepia", name: "懷舊", icon: "📜", css: "sepia(0.78) contrast(1.05) brightness(0.98)" },
-      { id: "drama", name: "劇院", icon: "🎬", css: "contrast(1.34) saturate(0.8) brightness(0.93)" },
-      { id: "invert", name: "反色幻境", icon: "🔮", css: "invert(0.92) hue-rotate(180deg) contrast(1.1)" }
-    ];
-    const CAM_LENSES = [
-      { id: "none", name: "無特效", icon: "⭕" },
-      { id: "dog", name: "經典狗狗", icon: "🐶", faceTrack: true },
-      { id: "cat", name: "可愛貓耳", icon: "🐱", faceTrack: true },
-      { id: "sunglasses", name: "酷炫墨鏡", icon: "🕶️", faceTrack: true },
-      { id: "crown", name: "黃金皇冠", icon: "👑", faceTrack: true },
-      { id: "polaroid", name: "拍立得", icon: "📸" },
-      { id: "filmdate", name: "復古日期", icon: "🎞️" },
-      { id: "fire", name: "烈焰光環", icon: "🔥" }
-    ];
-    const SUBS = ["主頁 · 動態與串文", "濾鏡相機專區", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
+    const HKO_BOT_ID = "hko_weather";
+    const HKO_API_BASE = "https://data.weather.gov.hk/weatherAPI/opendata/weather.php";
+    const HKO_ICON_EMOJI = {
+      50: "☀️", 51: "🌤️", 52: "⛅", 53: "🌦️", 54: "🌦️",
+      60: "☁️", 61: "☁️", 62: "🌧️", 63: "🌧️", 64: "🌧️", 65: "⛈️",
+      70: "🌙", 71: "🌙", 72: "🌙", 73: "🌙", 74: "🌙", 75: "🌙", 76: "☁️", 77: "🌙",
+      80: "💨", 81: "🏜️", 82: "💧", 83: "🌫️", 84: "🌫️", 85: "🌫️",
+      90: "🔥", 91: "🌡️", 92: "🍃", 93: "🥶"
+    };
+    const SUBS = ["主頁 · 動態與串文", "香港天文台天氣", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const DAY_MS = 86400000;
@@ -2743,18 +2711,15 @@
       tab: 2, // Default to 聊天 (Chat — center tab) once logged in
       feedSubTab: "feed", // "feed" | "threads"
       topicFilter: "全部",
-      cam: {
-        stream: null,
-        facing: "user",
-        mirror: true,
-        filterId: "none",
-        lensId: "none",
-        panelMode: "lens",
-        timerSec: 0,
-        counting: false,
-        rawPhoto: "",
-        bakedPhoto: "",
-        capturedPose: null
+      weather: {
+        loading: false,
+        loadedAt: 0,
+        error: "",
+        rhrread: null,
+        flw: null,
+        fnd: null,
+        warnsum: null,
+        pref: { enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }
       },
       usersByDoc: {},   // key = docId
       usersById: {},    // key = lowercase account id (e.g. "html.2910")
@@ -2928,6 +2893,7 @@
         typingTo: raw.typingTo || "",
         typingAt: Number(raw.typingAt || 0),
         closeFriends: Array.isArray(raw.closeFriends) ? Array.from(new Set(raw.closeFriends.map(cleanId).filter(Boolean))) : [],
+        weatherAlert: (raw.weatherAlert && typeof raw.weatherAlert === "object") ? Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }, raw.weatherAlert) : null,
         createdAt: Number(raw.createdAt || Date.now())
       };
     }
@@ -2940,7 +2906,8 @@
       const merged = existing ? Object.assign({}, existing, u, {
         _docId: existing._docId || u._docId,
         lastSeen: Math.max(existing.lastSeen || 0, u.lastSeen || 0),
-        closeFriends: hasExplicitCF ? u.closeFriends : (Array.isArray(existing.closeFriends) ? existing.closeFriends : [])
+        closeFriends: hasExplicitCF ? u.closeFriends : (Array.isArray(existing.closeFriends) ? existing.closeFriends : []),
+        weatherAlert: u.weatherAlert || existing.weatherAlert || null
       }) : u;
       S.usersByDoc[merged._docId] = merged;
       S.usersById[merged.id] = merged;
@@ -2963,6 +2930,22 @@
 
     function getUser(ref) {
       const cid = canonicalId(ref);
+      if (cid === HKO_BOT_ID) {
+        return {
+          _docId: HKO_BOT_ID,
+          uid: HKO_BOT_ID,
+          id: HKO_BOT_ID,
+          handle: "@hko_weather",
+          name: "天文台天氣助手",
+          displayName: "天文台天氣助手",
+          bio: "香港天文台公開資料 · 每日早晨天氣、穿衣與帶傘提醒",
+          avatar: "",
+          grad: "linear-gradient(135deg,#0284c7,#0ea5e9,#38bdf8)",
+          emoji: "🌤️",
+          lastSeen: Date.now(),
+          isSystemBot: true
+        };
+      }
       if (cid && S.usersById[cid]) return S.usersById[cid];
       if (typeof ref === "string" && S.usersByDoc[ref]) return S.usersByDoc[ref];
       const fallbackId = cid || cleanId(ref) || "unknown";
@@ -4822,6 +4805,10 @@
         const hm = JSON.parse(lsGet(K.HIDDEN) || "{}");
         if (hm && typeof hm === "object") S.hiddenMsgs = hm;
       } catch (e) {}
+      try {
+        const wp = JSON.parse(lsGet(K.WEATHER) || "null");
+        if (wp && typeof wp === "object") S.weather.pref = Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }, wp);
+      } catch (e) {}
 
       try {
         const rawSaved = JSON.parse(lsGet(K.SAVED) || "[]");
@@ -4979,6 +4966,15 @@
         displayName: u.name,
         lastSeen: Date.now()
       });
+
+      /* Sync user weather alert preference & trigger morning check */
+      if (u.weatherAlert && typeof u.weatherAlert === "object") {
+        S.weather.pref = Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }, S.weather.pref, u.weatherAlert);
+        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+      } else {
+        cloudSet(COL.USERS, u._docId, { weatherAlert: S.weather.pref });
+      }
+      setTimeout(() => { checkMorningWeatherTrigger(); }, 1800);
 
       /* Auto-bind OneSignal External ID */
       bindOneSignalUser(u.id);
@@ -5147,9 +5143,7 @@
     }
 
     function switchTab(idx) {
-      const prevTab = S.tab;
       S.tab = Math.max(0, Math.min(4, Number(idx)));
-      if (prevTab === 1 && S.tab !== 1) stopCameraStream();
       if (S.me && S.tab === 0) {
         setChatLastReadTs("tab_feed", Date.now());
         setChatLastReadTs("tab_thread", Date.now());
@@ -5164,7 +5158,7 @@
       }
       if (S.tab === 0) setFeedSubTab(S.feedSubTab);
       renderAll();
-      if (S.tab === 1 && !S.cam.rawPhoto) startCameraStream();
+      if (S.tab === 1) fetchHkoWeatherData(false);
     }
 
     /* =====================================================================
@@ -7155,6 +7149,12 @@
       cloudSet(COL.MSGS, msgObj.id, msgObj);
       if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
 
+      /* If user messages the HKO Weather Bot, reply immediately with live weather */
+      if (peerId === HKO_BOT_ID) {
+        setTimeout(() => { deliverMorningWeatherBriefing({ manual: true, silentPush: true }); }, 350);
+        return;
+      }
+
       /* Trigger real iPhone/iPad Lock-Screen Push Notification */
       sendLockScreenPush({
         to: peerId,
@@ -7684,874 +7684,561 @@
     }
 
     /* =====================================================================
-       15B. FILTER CAMERA ZONE (相機專區 — Snapchat 實時人臉追蹤特效 + 色調濾鏡)
+       15B. HONG KONG OBSERVATORY (HKO) OPEN DATA WEATHER & MORNING ALERT ENGINE
        ===================================================================== */
-    const FACE_TRACK_LENSES = new Set(["dog", "cat", "sunglasses", "crown"]);
-    let _faceLandmarker = null;
-    let _faceLandmarkerLoading = null;
-    let _faceTrackRaf = null;
-    let _lastVideoTime = -1;
-    let _smoothPose = null;   // Smoothed face pose in raw video normalized coords (0..1)
-    let _lastFaceSeenAt = 0;
-
-    function getActiveCamFilter() {
-      return CAM_FILTERS.find((f) => f.id === S.cam.filterId) || CAM_FILTERS[0];
-    }
-
-    function getActiveCamLens() {
-      return CAM_LENSES.find((l) => l.id === S.cam.lensId) || CAM_LENSES[0];
-    }
-
-    function setCamTrackPill(text) {
-      const el = $("camTrackPill");
-      if (!el) return;
-      if (!text) {
-        el.classList.add("hidden");
-      } else {
-        el.textContent = text;
-        el.classList.remove("hidden");
-      }
-    }
-
-    async function ensureFaceLandmarker() {
-      if (_faceLandmarker) return _faceLandmarker;
-      if (_faceLandmarkerLoading) return _faceLandmarkerLoading;
-      setCamTrackPill("⏳ 正在載入人臉追蹤模型...");
-      _faceLandmarkerLoading = (async () => {
-        try {
-          const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
-          const filesetResolver = await vision.FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-          );
-          const fl = await vision.FaceLandmarker.createFromOptions(filesetResolver, {
-            baseOptions: {
-              modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-              delegate: "GPU"
-            },
-            runningMode: "VIDEO",
-            numFaces: 1
-          });
-          _faceLandmarker = fl;
-          setCamTrackPill("");
-          return fl;
-        } catch (err) {
-          /* CPU fallback if WebGL/GPU delegate fails on older devices */
-          try {
-            const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
-            const filesetResolver = await vision.FilesetResolver.forVisionTasks(
-              "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-            );
-            const fl = await vision.FaceLandmarker.createFromOptions(filesetResolver, {
-              baseOptions: {
-                modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-                delegate: "CPU"
-              },
-              runningMode: "VIDEO",
-              numFaces: 1
-            });
-            _faceLandmarker = fl;
-            setCamTrackPill("");
-            return fl;
-          } catch (e2) {
-            setCamTrackPill("");
-            return null;
-          }
-        } finally {
-          _faceLandmarkerLoading = null;
-        }
-      })();
-      return _faceLandmarkerLoading;
-    }
-
-    /* Extract key anchor points from 478 MediaPipe Face Landmarks (normalized 0..1) */
-    function extractFacePose(lms) {
-      if (!lms || lms.length < 460) return null;
-      const pt = (i) => ({ x: lms[i].x, y: lms[i].y });
-      const leftEye = { x: (lms[33].x + lms[133].x) * 0.5, y: (lms[33].y + lms[133].y) * 0.5 };
-      const rightEye = { x: (lms[362].x + lms[263].x) * 0.5, y: (lms[362].y + lms[263].y) * 0.5 };
-      return {
-        forehead: pt(10),
-        chin: pt(152),
-        leftTemple: pt(234),
-        rightTemple: pt(454),
-        leftEye,
-        rightEye,
-        nose: pt(1),
-        upperLip: pt(13),
-        lowerLip: pt(14)
-      };
-    }
-
-    function lerpPose(prev, next, alpha) {
-      if (!prev) return next;
-      const out = {};
-      Object.keys(next).forEach((k) => {
-        out[k] = {
-          x: prev[k].x + (next[k].x - prev[k].x) * alpha,
-          y: prev[k].y + (next[k].y - prev[k].y) * alpha
-        };
-      });
-      return out;
-    }
-
-    /* Map normalized video coords (0..1) -> display canvas pixels (accounting for object-fit:cover & mirror) */
-    function mapPoseToCanvas(pose, srcW, srcH, dstW, dstH, mirrored) {
-      if (!pose || !srcW || !srcH) return null;
-      const scale = Math.max(dstW / srcW, dstH / srcH);
-      const dispW = srcW * scale;
-      const dispH = srcH * scale;
-      const offX = (dstW - dispW) * 0.5;
-      const offY = (dstH - dispH) * 0.5;
-
-      const mapPt = (p) => {
-        const nx = mirrored ? (1 - p.x) : p.x;
-        return { x: offX + nx * dispW, y: offY + p.y * dispH };
-      };
-      const m = {};
-      Object.keys(pose).forEach((k) => { m[k] = mapPt(pose[k]); });
-      if (mirrored) {
-        /* Swap left/right semantic labels when mirrored so angle & side stay upright */
-        const tmpEye = m.leftEye; m.leftEye = m.rightEye; m.rightEye = tmpEye;
-        const tmpT = m.leftTemple; m.leftTemple = m.rightTemple; m.rightTemple = tmpT;
-      }
-      return m;
-    }
-
-    function drawSnapchatLensOnCtx(ctx, W, H, lensId, mappedPose) {
-      if (!ctx || !lensId || lensId === "none") return;
-      ctx.save();
-      ctx.filter = "none";
-
-      /* Frame-based lenses (Polaroid, FilmDate, Fire) always anchor to photo frame */
-      if (lensId === "polaroid") {
-        const pad = Math.round(W * 0.055);
-        const bot = Math.round(H * 0.16);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, W, pad);
-        ctx.fillRect(0, 0, pad, H);
-        ctx.fillRect(W - pad, 0, pad, H);
-        ctx.fillRect(0, H - bot, W, bot);
-        const d = new Date();
-        const stamp = `LinkUp · ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-        ctx.fillStyle = "#334155";
-        ctx.font = `700 ${Math.round(W * 0.052)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(stamp, W * 0.5, H - bot * 0.48);
-        ctx.restore();
-        return;
-      }
-      if (lensId === "filmdate") {
-        const bar = Math.round(H * 0.055);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
-        ctx.fillRect(0, 0, W, bar);
-        ctx.fillRect(0, H - bar, W, bar);
-        const d = new Date();
-        const yy = String(d.getFullYear()).slice(-2);
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        ctx.font = `800 ${Math.round(W * 0.06)}px ui-monospace, SFMono-Regular, monospace`;
-        ctx.fillStyle = "#fb923c";
-        ctx.shadowColor = "rgba(249, 115, 22, 0.85)";
-        ctx.shadowBlur = 8;
-        ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-        ctx.fillText(`'${yy} ${mm} ${dd}`, W * 0.93, H - bar - H * 0.025);
-        ctx.restore();
-        return;
-      }
-      if (lensId === "fire") {
-        const grad = ctx.createLinearGradient(0, H * 0.65, 0, H);
-        grad.addColorStop(0, "rgba(249, 115, 22, 0)");
-        grad.addColorStop(1, "rgba(239, 68, 68, 0.45)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, H * 0.65, W, H * 0.35);
-        ctx.font = `${Math.round(W * 0.14)}px serif`;
-        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-        [0.14, 0.32, 0.5, 0.68, 0.86].forEach((x, i) => {
-          ctx.fillText("🔥", W * x, H * (i % 2 === 0 ? 0.98 : 0.95));
-        });
-        ctx.restore();
-        return;
-      }
-
-      /* Face-Tracking Lenses: dog, cat, sunglasses, crown */
-      if (!mappedPose) {
-        ctx.restore();
-        return;
-      }
-
-      const p = mappedPose;
-      const eyeMid = { x: (p.leftEye.x + p.rightEye.x) * 0.5, y: (p.leftEye.y + p.rightEye.y) * 0.5 };
-      const faceW = Math.hypot(p.rightTemple.x - p.leftTemple.x, p.rightTemple.y - p.leftTemple.y);
-      const faceH = Math.hypot(p.chin.x - p.forehead.x, p.chin.y - p.forehead.y);
-      const roll = Math.atan2(p.rightEye.y - p.leftEye.y, p.rightEye.x - p.leftEye.x);
-      const mouthOpen = Math.hypot(p.lowerLip.x - p.upperLip.x, p.lowerLip.y - p.upperLip.y);
-
-      const drawRotated = (cx, cy, fn) => {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(roll);
-        fn();
-        ctx.restore();
-      };
-
-      if (lensId === "dog") {
-        /* Classic Snapchat Puppy Ears: soft warm golden-tan floppy ears high on forehead */
-        drawRotated(p.forehead.x, p.forehead.y, () => {
-          const drawPuppyEar = (side) => {
-            ctx.save();
-            ctx.translate(side * faceW * 0.44, -faceH * 0.08);
-            ctx.rotate(side * 0.28);
-            /* Soft outer ear with golden-tan to warm-brown gradient */
-            const eg = ctx.createLinearGradient(0, -faceH * 0.18, 0, faceH * 0.22);
-            eg.addColorStop(0, "#d8a468");
-            eg.addColorStop(0.55, "#b3743b");
-            eg.addColorStop(1, "#6b3e1b");
-            ctx.shadowColor = "rgba(0,0,0,0.28)";
-            ctx.shadowBlur = Math.max(4, faceW * 0.03);
-            ctx.fillStyle = eg;
-            ctx.beginPath();
-            ctx.moveTo(0, -faceH * 0.16);
-            ctx.bezierCurveTo(side * faceW * 0.24, -faceH * 0.18, side * faceW * 0.30, faceH * 0.08, side * faceW * 0.16, faceH * 0.20);
-            ctx.bezierCurveTo(side * faceW * 0.02, faceH * 0.24, -side * faceW * 0.12, faceH * 0.10, -side * faceW * 0.08, -faceH * 0.08);
-            ctx.closePath();
-            ctx.fill();
-            ctx.shadowBlur = 0;
-            /* Soft dark inner fold */
-            const ig = ctx.createLinearGradient(0, -faceH * 0.06, 0, faceH * 0.14);
-            ig.addColorStop(0, "rgba(74, 40, 16, 0.72)");
-            ig.addColorStop(1, "rgba(120, 72, 34, 0.25)");
-            ctx.fillStyle = ig;
-            ctx.beginPath();
-            ctx.ellipse(side * faceW * 0.05, faceH * 0.05, faceW * 0.085, faceH * 0.095, side * 0.15, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          };
-          drawPuppyEar(-1);
-          drawPuppyEar(1);
-        });
-
-        /* Classic Snapchat Fuzzy Golden-Tan Puppy Snout + Glossy Dark Nose */
-        drawRotated(p.nose.x, p.nose.y + faceH * 0.015, () => {
-          const mw = faceW * 0.28;
-          const mh = faceH * 0.13;
-          ctx.shadowColor = "rgba(0,0,0,0.26)";
-          ctx.shadowBlur = Math.max(4, faceW * 0.028);
-
-          /* Left & Right Soft Fluffy Muzzle Pads */
-          [-1, 1].forEach((side) => {
-            const cx = side * mw * 0.42;
-            const cy = mh * 0.24;
-            const mg = ctx.createRadialGradient(cx - side * mw * 0.08, cy - mh * 0.2, mw * 0.08, cx, cy, mw * 0.72);
-            mg.addColorStop(0, "#f0c891");
-            mg.addColorStop(0.6, "#cf9658");
-            mg.addColorStop(1, "#8d5828");
-            ctx.fillStyle = mg;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, mw * 0.62, mh * 0.78, side * 0.12, 0, Math.PI * 2);
-            ctx.fill();
-          });
-          ctx.shadowBlur = 0;
-
-          /* Subtle Whisker Dots on Muzzle */
-          ctx.fillStyle = "rgba(78, 44, 18, 0.55)";
-          const dotR = Math.max(1.2, faceW * 0.011);
-          [-1, 1].forEach((side) => {
-            [[0.36, 0.28], [0.56, 0.16], [0.62, 0.42], [0.42, 0.52]].forEach(([dx, dy]) => {
-              ctx.beginPath();
-              ctx.arc(side * mw * dx, mh * dy, dotR, 0, Math.PI * 2);
-              ctx.fill();
-            });
-          });
-
-          /* Glossy Rounded-Triangle Puppy Nose */
-          const nw = faceW * 0.155;
-          const nh = faceH * 0.095;
-          const ng = ctx.createRadialGradient(-nw * 0.22, -nh * 0.35, nw * 0.08, 0, 0, nw * 1.15);
-          ng.addColorStop(0, "#5c4033");
-          ng.addColorStop(0.45, "#2c1a12");
-          ng.addColorStop(1, "#140b07");
-          ctx.fillStyle = ng;
-          ctx.beginPath();
-          ctx.moveTo(0, nh * 0.72);
-          ctx.bezierCurveTo(-nw * 0.95, nh * 0.55, -nw * 1.15, -nh * 0.55, 0, -nh * 0.65);
-          ctx.bezierCurveTo(nw * 1.15, -nh * 0.55, nw * 0.95, nh * 0.55, 0, nh * 0.72);
-          ctx.closePath();
-          ctx.fill();
-
-          /* Soft Specular Nose Highlight */
-          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
-          ctx.beginPath();
-          ctx.ellipse(-nw * 0.26, -nh * 0.24, nw * 0.24, nh * 0.14, -0.25, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        /* Cute Pink Tongue pops out ONLY when mouth opens (just like Snapchat!) */
-        const openRatio = mouthOpen / Math.max(1, faceH);
-        if (openRatio > 0.055) {
-          const tongueScale = Math.min(1.45, 0.75 + openRatio * 4.8);
-          drawRotated(p.lowerLip.x, p.lowerLip.y + faceH * 0.05, () => {
-            const tg = ctx.createLinearGradient(0, -faceH * 0.02, 0, faceH * 0.18 * tongueScale);
-            tg.addColorStop(0, "#f43f5e");
-            tg.addColorStop(0.55, "#fb7185");
-            tg.addColorStop(1, "#fda4af");
-            ctx.fillStyle = tg;
-            ctx.beginPath();
-            ctx.ellipse(0, faceH * 0.06 * tongueScale, faceW * 0.135, faceH * 0.115 * tongueScale, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "rgba(190, 18, 60, 0.45)";
-            ctx.lineWidth = Math.max(1.8, faceW * 0.013);
-            ctx.lineCap = "round";
-            ctx.beginPath(); ctx.moveTo(0, -faceH * 0.01); ctx.lineTo(0, faceH * 0.12 * tongueScale); ctx.stroke();
-          });
-        }
-      } else if (lensId === "cat") {
-        /* Cat Ears anchored above forehead */
-        drawRotated(p.forehead.x, p.forehead.y, () => {
-          const drawEar = (side) => {
-            const bx = side * faceW * 0.36;
-            ctx.fillStyle = "#1e293b";
-            ctx.beginPath();
-            ctx.moveTo(bx, -faceH * 0.24);
-            ctx.lineTo(bx - side * faceW * 0.20, faceH * 0.06);
-            ctx.lineTo(bx + side * faceW * 0.17, faceH * 0.02);
-            ctx.closePath(); ctx.fill();
-            ctx.fillStyle = "#f472b6";
-            ctx.beginPath();
-            ctx.moveTo(bx, -faceH * 0.17);
-            ctx.lineTo(bx - side * faceW * 0.12, faceH * 0.03);
-            ctx.lineTo(bx + side * faceW * 0.10, faceH * 0.005);
-            ctx.closePath(); ctx.fill();
-          };
-          drawEar(-1);
-          drawEar(1);
-        });
-        /* Cat Nose, Blush & Whiskers anchored around nose */
-        drawRotated(p.nose.x, p.nose.y, () => {
-          /* Pink Blush */
-          ctx.fillStyle = "rgba(244, 114, 182, 0.36)";
-          ctx.beginPath(); ctx.ellipse(-faceW * 0.34, faceH * 0.04, faceW * 0.14, faceH * 0.055, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(faceW * 0.34, faceH * 0.04, faceW * 0.14, faceH * 0.055, 0, 0, Math.PI * 2); ctx.fill();
-          /* Tiny Pink Cat Nose */
-          ctx.fillStyle = "#f472b6";
-          ctx.beginPath();
-          ctx.moveTo(0, faceH * 0.035);
-          ctx.lineTo(-faceW * 0.065, -faceH * 0.025);
-          ctx.lineTo(faceW * 0.065, -faceH * 0.025);
-          ctx.closePath(); ctx.fill();
-          /* Whiskers */
-          ctx.strokeStyle = "rgba(255,255,255,0.9)";
-          ctx.lineWidth = Math.max(2, faceW * 0.013);
-          ctx.lineCap = "round";
-          [-1, 1].forEach((dir) => {
-            [-1, 0, 1].forEach((row) => {
-              ctx.beginPath();
-              ctx.moveTo(dir * faceW * 0.16, row * faceH * 0.04);
-              ctx.lineTo(dir * faceW * 0.52, row * faceH * 0.065);
-              ctx.stroke();
-            });
-          });
-        });
-      } else if (lensId === "sunglasses") {
-        /* 🕶️ Sunglasses anchored squarely over both eyes, scaled by eye distance so it always covers both eyes */
-        const eyeDist = Math.hypot(p.rightEye.x - p.leftEye.x, p.rightEye.y - p.leftEye.y);
-        const glassSize = Math.max(faceW * 0.92, eyeDist * 2.45);
-        drawRotated(eyeMid.x, eyeMid.y + faceH * 0.01, () => {
-          ctx.font = `${Math.round(glassSize)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("🕶️", 0, 0);
-        });
-      } else if (lensId === "crown") {
-        /* Golden Crown floating above forehead, tilting & scaling with head */
-        drawRotated(p.forehead.x, p.forehead.y, () => {
-          ctx.font = `${Math.round(faceW * 0.56)}px serif`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("👑", 0, -faceH * 0.24);
-          ctx.font = `${Math.round(faceW * 0.18)}px serif`;
-          ctx.fillText("✨", -faceW * 0.36, -faceH * 0.26);
-          ctx.fillText("✨", faceW * 0.36, -faceH * 0.26);
-        });
-      }
-      ctx.restore();
-    }
-
-    function renderCameraLiveOverlay() {
-      const ov = $("camOverlayCanvas");
-      if (!ov) return;
-      const ctx = ov.getContext("2d");
-      ctx.clearRect(0, 0, ov.width, ov.height);
-      if (S.cam.rawPhoto || !S.cam.lensId || S.cam.lensId === "none") return;
-
-      if (FACE_TRACK_LENSES.has(S.cam.lensId)) {
-        const vid = $("camVideo");
-        if (!_smoothPose || !vid || !vid.videoWidth) return;
-        const isMirror = S.cam.facing === "user" && S.cam.mirror;
-        const mapped = mapPoseToCanvas(_smoothPose, vid.videoWidth, vid.videoHeight, ov.width, ov.height, isMirror);
-        drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, mapped);
-      } else {
-        drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId, null);
-      }
-    }
-
-    function stopFaceTrackLoop() {
-      if (_faceTrackRaf) {
-        cancelAnimationFrame(_faceTrackRaf);
-        _faceTrackRaf = null;
-      }
-      setCamTrackPill("");
-    }
-
-    function startFaceTrackLoop() {
-      stopFaceTrackLoop();
-      if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
-
-      ensureFaceLandmarker().then((fl) => {
-        if (!fl || S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) return;
-        const tick = () => {
-          if (S.tab !== 1 || S.cam.rawPhoto || !S.cam.stream || !FACE_TRACK_LENSES.has(S.cam.lensId)) {
-            stopFaceTrackLoop();
-            return;
-          }
-          const vid = $("camVideo");
-          if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== _lastVideoTime) {
-            _lastVideoTime = vid.currentTime;
-            try {
-              const res = fl.detectForVideo(vid, performance.now());
-              if (res && res.faceLandmarks && res.faceLandmarks.length > 0) {
-                const rawPose = extractFacePose(res.faceLandmarks[0]);
-                _smoothPose = lerpPose(_smoothPose, rawPose, 0.42);
-                _lastFaceSeenAt = Date.now();
-                setCamTrackPill("");
-              } else if (Date.now() - _lastFaceSeenAt > 450) {
-                _smoothPose = null;
-                setCamTrackPill("👤 請將臉部對準鏡頭");
-              }
-            } catch (e) {}
-            renderCameraLiveOverlay();
-          }
-          _faceTrackRaf = requestAnimationFrame(tick);
-        };
-        _faceTrackRaf = requestAnimationFrame(tick);
-      });
-    }
-
-    function renderCameraFiltersRail() {
-      const rail = $("camFiltersRail");
-      if (!rail) return;
-      const fObj = getActiveCamFilter();
-      const lObj = getActiveCamLens();
-      const badgeParts = [];
-      if (lObj.id !== "none") badgeParts.push(`${lObj.icon} ${lObj.name}`);
-      if (fObj.id !== "none") badgeParts.push(`${fObj.icon} ${fObj.name}`);
-      if ($("camFilterBadge")) $("camFilterBadge").textContent = badgeParts.length ? badgeParts.join(" · ") : "✨ 原圖";
-
-      const isLens = S.cam.panelMode !== "color";
-      if ($("btnCamModeLens")) {
-        $("btnCamModeLens").className = isLens
-          ? "px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white"
-          : "px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300";
-      }
-      if ($("btnCamModeColor")) {
-        $("btnCamModeColor").className = !isLens
-          ? "px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white"
-          : "px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300";
-      }
-
-      if (isLens) {
-        rail.innerHTML = CAM_LENSES.map((l) =>
-          `<button type="button" class="cam-filter-pill${S.cam.lensId === l.id ? " active" : ""}" data-cam-lens="${esc(l.id)}">
-            <span class="text-xl leading-none">${l.icon}</span>
-            <span>${esc(l.name)}</span>
-          </button>`
-        ).join("");
-      } else {
-        rail.innerHTML = CAM_FILTERS.map((f) =>
-          `<button type="button" class="cam-filter-pill${S.cam.filterId === f.id ? " active" : ""}" data-cam-filter="${esc(f.id)}">
-            <span class="text-lg leading-none">${f.icon}</span>
-            <span>${esc(f.name)}</span>
-          </button>`
-        ).join("");
-      }
-    }
-
-    function applyCameraVisualState() {
-      const fObj = getActiveCamFilter();
-      const vid = $("camVideo");
-      const img = $("camPreviewImg");
-      const isMirror = S.cam.facing === "user" && S.cam.mirror;
-      if (vid) {
-        vid.style.filter = fObj.css;
-        vid.classList.toggle("mirror", isMirror);
-      }
-      if (img) {
-        img.style.filter = S.cam.rawPhoto ? "none" : fObj.css;
-      }
-      const mBtn = $("btnCamMirrorToggle");
-      if (mBtn) {
-        mBtn.classList.toggle("lu-btn-primary", isMirror);
-        mBtn.classList.toggle("lu-btn-glass", !isMirror);
-        mBtn.textContent = isMirror ? "🪞 鏡像開" : "🪞 鏡像關";
-      }
-      const tBtn = $("btnCamTimer");
-      if (tBtn) {
-        tBtn.textContent = S.cam.timerSec > 0 ? `⏱️ ${S.cam.timerSec}s` : "⏱️ 關";
-        tBtn.classList.toggle("lu-btn-primary", S.cam.timerSec > 0);
-        tBtn.classList.toggle("lu-btn-glass", S.cam.timerSec === 0);
-      }
-      if (!S.cam.rawPhoto && S.cam.stream && FACE_TRACK_LENSES.has(S.cam.lensId)) {
-        startFaceTrackLoop();
-      } else {
-        stopFaceTrackLoop();
-        renderCameraLiveOverlay();
-      }
-      renderCameraFiltersRail();
-    }
-
-    /* Pure-JS pixel-level CSS filter engine so iOS Safari/iPadOS bakes all 16 color filters accurately */
-    function applyCssFilterToCanvasPixels(ctx, w, h, filterCss) {
-      if (!filterCss || filterCss === "none") return;
-      const ops = [];
-      const rx = /([a-z-]+)\(([^)]+)\)/gi;
-      let m;
-      while ((m = rx.exec(filterCss)) !== null) {
-        const fn = m[1].toLowerCase();
-        const val = parseFloat(m[2]);
-        if (!isNaN(val)) ops.push({ fn, val });
-      }
-      if (!ops.length) return;
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      const len = d.length;
-
-      for (let oi = 0; oi < ops.length; oi++) {
-        const { fn, val } = ops[oi];
-        if (fn === "brightness") {
-          for (let i = 0; i < len; i += 4) {
-            d[i] = Math.min(255, Math.max(0, d[i] * val));
-            d[i + 1] = Math.min(255, Math.max(0, d[i + 1] * val));
-            d[i + 2] = Math.min(255, Math.max(0, d[i + 2] * val));
-          }
-        } else if (fn === "contrast") {
-          const f = val;
-          const off = 128 * (1 - f);
-          for (let i = 0; i < len; i += 4) {
-            d[i] = Math.min(255, Math.max(0, d[i] * f + off));
-            d[i + 1] = Math.min(255, Math.max(0, d[i + 1] * f + off));
-            d[i + 2] = Math.min(255, Math.max(0, d[i + 2] * f + off));
-          }
-        } else if (fn === "saturate") {
-          const s = val;
-          const m00 = 0.2126 + 0.7874 * s, m01 = 0.7152 - 0.7152 * s, m02 = 0.0722 - 0.0722 * s;
-          const m10 = 0.2126 - 0.2126 * s, m11 = 0.7152 + 0.2848 * s, m12 = 0.0722 - 0.0722 * s;
-          const m20 = 0.2126 - 0.2126 * s, m21 = 0.7152 - 0.7152 * s, m22 = 0.0722 + 0.9278 * s;
-          for (let i = 0; i < len; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            d[i] = Math.min(255, Math.max(0, r * m00 + g * m01 + b * m02));
-            d[i + 1] = Math.min(255, Math.max(0, r * m10 + g * m11 + b * m12));
-            d[i + 2] = Math.min(255, Math.max(0, r * m20 + g * m21 + b * m22));
-          }
-        } else if (fn === "grayscale") {
-          const a = Math.min(1, Math.max(0, val));
-          for (let i = 0; i < len; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            d[i] = r + (lum - r) * a;
-            d[i + 1] = g + (lum - g) * a;
-            d[i + 2] = b + (lum - b) * a;
-          }
-        } else if (fn === "sepia") {
-          const a = Math.min(1, Math.max(0, val));
-          for (let i = 0; i < len; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            const sr = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
-            const sg = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
-            const sb = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
-            d[i] = r + (sr - r) * a;
-            d[i + 1] = g + (sg - g) * a;
-            d[i + 2] = b + (sb - b) * a;
-          }
-        } else if (fn === "invert") {
-          const a = Math.min(1, Math.max(0, val));
-          for (let i = 0; i < len; i += 4) {
-            d[i] = d[i] + (255 - 2 * d[i]) * a;
-            d[i + 1] = d[i + 1] + (255 - 2 * d[i + 1]) * a;
-            d[i + 2] = d[i + 2] + (255 - 2 * d[i + 2]) * a;
-          }
-        } else if (fn === "hue-rotate") {
-          const rad = (val * Math.PI) / 180;
-          const cos = Math.cos(rad), sin = Math.sin(rad);
-          const m00 = 0.213 + cos * 0.787 - sin * 0.213;
-          const m01 = 0.715 - cos * 0.715 - sin * 0.715;
-          const m02 = 0.072 - cos * 0.072 + sin * 0.928;
-          const m10 = 0.213 - cos * 0.213 + sin * 0.143;
-          const m11 = 0.715 + cos * 0.285 + sin * 0.140;
-          const m12 = 0.072 - cos * 0.072 - sin * 0.283;
-          const m20 = 0.213 - cos * 0.213 - sin * 0.787;
-          const m21 = 0.715 - cos * 0.715 + sin * 0.715;
-          const m22 = 0.072 + cos * 0.928 + sin * 0.072;
-          for (let i = 0; i < len; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            d[i] = Math.min(255, Math.max(0, r * m00 + g * m01 + b * m02));
-            d[i + 1] = Math.min(255, Math.max(0, r * m10 + g * m11 + b * m12));
-            d[i + 2] = Math.min(255, Math.max(0, r * m20 + g * m21 + b * m22));
-          }
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
-    }
-
-    function bakeFilterOntoDataUrl(rawUrl, filterCss, lensId, capturedPose, cb) {
-      if (!rawUrl) return cb("");
-      const img = new Image();
-      img.onload = () => {
-        const maxD = 1280;
-        let w = img.width || 1, h = img.height || 1;
-        if (w > maxD || h > maxD) {
-          if (w > h) { h = Math.max(1, Math.round(h * maxD / w)); w = maxD; }
-          else { w = Math.max(1, Math.round(w * maxD / h)); h = maxD; }
-        }
-        const cv = document.createElement("canvas");
-        cv.width = w; cv.height = h;
-        const ctx = cv.getContext("2d");
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, 0, 0, w, h);
-        if (filterCss && filterCss !== "none") {
-          try { applyCssFilterToCanvasPixels(ctx, w, h, filterCss); } catch (e) {}
-        }
-        if (lensId && lensId !== "none") {
-          let mapped = null;
-          if (FACE_TRACK_LENSES.has(lensId)) {
-            if (capturedPose) {
-              mapped = {};
-              Object.keys(capturedPose).forEach((k) => {
-                mapped[k] = { x: capturedPose[k].x * w, y: capturedPose[k].y * h };
-              });
-            } else {
-              mapped = {
-                forehead: { x: w * 0.5, y: h * 0.28 },
-                chin: { x: w * 0.5, y: h * 0.72 },
-                leftTemple: { x: w * 0.28, y: h * 0.48 },
-                rightTemple: { x: w * 0.72, y: h * 0.48 },
-                leftEye: { x: w * 0.39, y: h * 0.45 },
-                rightEye: { x: w * 0.61, y: h * 0.45 },
-                nose: { x: w * 0.5, y: h * 0.54 },
-                upperLip: { x: w * 0.5, y: h * 0.62 },
-                lowerLip: { x: w * 0.5, y: h * 0.64 }
-              };
-            }
-          }
-          drawSnapchatLensOnCtx(ctx, w, h, lensId, mapped);
-        }
-        let out = cv.toDataURL("image/jpeg", 0.90);
-        if (out.length > 780000) out = cv.toDataURL("image/jpeg", 0.80);
-        cb(out);
-      };
-      img.onerror = () => cb(rawUrl);
-      img.src = rawUrl;
-    }
-
-    function renderCameraZone() {
-      const hasPhoto = !!S.cam.rawPhoto;
-      if ($("camVideo")) $("camVideo").classList.toggle("hidden", hasPhoto);
-      if ($("camPreviewImg")) {
-        $("camPreviewImg").classList.toggle("hidden", !hasPhoto);
-        if (hasPhoto && S.cam.bakedPhoto) $("camPreviewImg").src = S.cam.bakedPhoto;
-      }
-      if ($("camLiveControls")) $("camLiveControls").classList.toggle("hidden", hasPhoto);
-      if ($("camReviewControls")) $("camReviewControls").classList.toggle("hidden", !hasPhoto);
-      if (hasPhoto && $("camErrorBox")) $("camErrorBox").classList.add("hidden");
-      applyCameraVisualState();
-    }
-
-    function stopCameraStream() {
-      stopFaceTrackLoop();
-      _smoothPose = null;
-      _lastVideoTime = -1;
-      if (S.cam.stream) {
-        try { S.cam.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
-        S.cam.stream = null;
-      }
-      const vid = $("camVideo");
-      if (vid) { try { vid.pause(); vid.srcObject = null; } catch (e) {} }
-    }
-
-    async function startCameraStream() {
-      if (S.tab !== 1 || S.cam.rawPhoto) return;
-      stopCameraStream();
-      const errBox = $("camErrorBox");
-      const errMsg = $("camErrorMsg");
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (errMsg) errMsg.textContent = "此瀏覽器不支援即時相機";
-        if (errBox) errBox.classList.remove("hidden");
-        return;
-      }
+    function getHktDateParts(d) {
+      const now = d || new Date();
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: S.cam.facing }, width: { ideal: 960 }, height: { ideal: 1280 } },
-          audio: false
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Hong_Kong",
+          year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", hour12: false
+        }).formatToParts(now);
+        const get = (t) => (parts.find((p) => p.type === t) || {}).value || "00";
+        const hh = get("hour") === "24" ? "00" : get("hour");
+        const mm = get("minute");
+        return {
+          dateStr: `${get("year")}-${get("month")}-${get("day")}`,
+          hh: Number(hh),
+          mm: Number(mm),
+          hmStr: `${hh}:${mm}`
+        };
+      } catch (e) {
+        const hkt = new Date(now.getTime() + 8 * 3600000);
+        const y = hkt.getUTCFullYear();
+        const m = String(hkt.getUTCMonth() + 1).padStart(2, "0");
+        const day = String(hkt.getUTCDate()).padStart(2, "0");
+        const hh = String(hkt.getUTCHours()).padStart(2, "0");
+        const mm = String(hkt.getUTCMinutes()).padStart(2, "0");
+        return { dateStr: `${y}-${m}-${day}`, hh: Number(hh), mm: Number(mm), hmStr: `${hh}:${mm}` };
+      }
+    }
+
+    function hkoIconHtml(code, sz) {
+      const c = Number(code || 0);
+      const em = HKO_ICON_EMOJI[c] || "🌤️";
+      const s = Number(sz) || 44;
+      if (!c) return `<span style="font-size:${Math.round(s * 0.72)}px;line-height:1;">${em}</span>`;
+      const url = `https://www.hko.gov.hk/images/HKOWxIconOutline/pic${c}.png`;
+      return `<img src="${url}" alt="" width="${s}" height="${s}" class="object-contain block" style="width:${s}px;height:${s}px;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';" /><span style="display:none;font-size:${Math.round(s * 0.72)}px;line-height:1;">${em}</span>`;
+    }
+
+    function fmtHkoYmd(ymd) {
+      const s = String(ymd || "");
+      if (s.length !== 8) return s;
+      return `${Number(s.slice(4, 6))}月${Number(s.slice(6, 8))}日`;
+    }
+
+    function getDistrictTemp(rhrread, district) {
+      const list = (rhrread && rhrread.temperature && Array.isArray(rhrread.temperature.data)) ? rhrread.temperature.data : [];
+      if (!list.length) return { place: district || "香港天文台", value: null };
+      const exact = list.find((x) => x && x.place === district);
+      if (exact) return exact;
+      const partial = list.find((x) => x && district && (x.place.includes(district) || district.includes(x.place)));
+      if (partial) return partial;
+      const hko = list.find((x) => x && x.place === "香港天文台");
+      return hko || list[0];
+    }
+
+    function getDistrictRain(rhrread, district) {
+      const list = (rhrread && rhrread.rainfall && Array.isArray(rhrread.rainfall.data)) ? rhrread.rainfall.data : [];
+      if (!list.length) return { place: district || "本港", max: 0 };
+      const exact = list.find((x) => x && district && (x.place === district || x.place.includes(district) || district.includes(x.place)));
+      if (exact) return exact;
+      let maxItem = list[0];
+      list.forEach((x) => { if (x && Number(x.max || 0) > Number(maxItem.max || 0)) maxItem = x; });
+      return maxItem;
+    }
+
+    function extractActiveWarnings(warnsum, rhrread) {
+      const arr = [];
+      if (warnsum && typeof warnsum === "object") {
+        Object.values(warnsum).forEach((w) => {
+          if (w && w.name) {
+            const label = w.type ? `${w.name}（${w.type}）` : w.name;
+            if (!arr.includes(label)) arr.push(label);
+          }
         });
-        if (S.tab !== 1 || S.cam.rawPhoto) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        S.cam.stream = stream;
-        const vid = $("camVideo");
-        if (vid) {
-          vid.srcObject = stream;
-          vid.play().catch(() => {});
-        }
-        if (errBox) errBox.classList.add("hidden");
-        renderCameraZone();
+      }
+      if (!arr.length && rhrread && Array.isArray(rhrread.warningMessage)) {
+        rhrread.warningMessage.forEach((m) => {
+          if (m && String(m).trim()) arr.push(String(m).trim());
+        });
+      }
+      return arr;
+    }
+
+    function buildWeatherAdvice({ curTemp, minTemp, maxTemp, rh, rainMm, uvVal, psr, forecastText, warnings }) {
+      const tMin = Number.isFinite(minTemp) ? minTemp : (Number.isFinite(curTemp) ? curTemp : 22);
+      const tMax = Number.isFinite(maxTemp) ? maxTemp : (Number.isFinite(curTemp) ? curTemp : 26);
+      const tRef = Number.isFinite(curTemp) ? Math.min(curTemp, tMin + 2) : tMin;
+      const diff = Math.max(0, tMax - tMin);
+
+      /* 1. Clothing advice */
+      let clothTag = "舒適穿搭";
+      let clothDesc = "";
+      if (tMin <= 12 || tRef <= 12) {
+        clothTag = "🧥 保暖厚衣";
+        clothDesc = "天氣寒冷，建議穿著厚羽絨／大衣、發熱內衣及頸巾，注意保暖。";
+      } else if (tMin <= 16 || tRef <= 16) {
+        clothTag = "🧥 長袖加外套";
+        clothDesc = "天氣頗涼，建議穿長袖衛衣或針織衫，配防風外套或厚外套。";
+      } else if (tMin <= 20 || tRef <= 20) {
+        clothTag = "👕 長袖＋輕便外套";
+        clothDesc = "天氣清涼舒適，建議穿長袖恤衫或薄衛衣，早晚加一件輕便外套。";
+      } else if (tMax <= 25) {
+        clothTag = "👕 短袖或薄長袖";
+        clothDesc = "氣溫溫和宜人，穿短袖或薄長袖上衣即可，早晚或室內可備薄外套。";
+      } else if (tMax <= 28) {
+        clothTag = "👕 輕便短袖";
+        clothDesc = "日間溫暖偏熱，建議穿透氣短袖與輕便下裝，冷氣場所可備薄開衫。";
+      } else {
+        clothTag = "🩳 透氣防暑";
+        clothDesc = "天氣炎熱／酷熱，建議淺色排汗短袖及輕爽衣物，記得多補充水分。";
+      }
+      if (diff >= 6) {
+        clothDesc += `（日夜溫差達 ${diff}°C，建議採用洋蔥式穿搭）`;
+      }
+
+      /* 2. Umbrella advice */
+      const fTxt = String(forecastText || "");
+      const warnStr = (warnings || []).join(" ");
+      const hasSevereRain = /暴雨|熱帶氣旋|八號|三號|一號|雷暴/.test(warnStr) || /狂風雷暴|大雨|暴雨/.test(fTxt);
+      const hasRainWord = /驟雨|有雨|幾陣雨|雷暴/.test(fTxt);
+      const hasLightRain = /微雨|局部地區/.test(fTxt);
+      const psrStr = String(psr || "");
+
+      let umbTag = "✅ 無需帶傘";
+      let umbLevel = "none";
+      let umbDesc = "今日降雨機會偏低，一般無需帶傘。";
+
+      if (hasSevereRain || Number(rainMm || 0) >= 5 || psrStr === "高") {
+        umbTag = "☔ 必須帶傘";
+        umbLevel = "must";
+        umbDesc = "預料有較明顯雨勢或生效天氣警告，外出務必攜帶防風雨傘及防滑鞋。";
+      } else if (Number(rainMm || 0) > 0 || psrStr === "中高" || psrStr === "中" || (hasRainWord && !hasLightRain)) {
+        umbTag = "☂️ 建議帶傘";
+        umbLevel = "should";
+        umbDesc = `天文台預測${psrStr ? "降雨概率「" + psrStr + "」" : "有驟雨或有雨"}，建議出門隨身帶傘。`;
+      } else if (psrStr === "中低" || hasLightRain || hasRainWord) {
+        umbTag = "🌂 可備摺傘";
+        umbLevel = "optional";
+        umbDesc = "局部地區或有微雨／短暫驟雨，建議在袋內放一把輕便摺傘以防萬一。";
+      } else if (Number(uvVal || 0) >= 6) {
+        umbDesc = "無需帶雨傘，但紫外線偏高，可考慮帶晴雨傘遮陽防曬。";
+      }
+
+      /* 3. Extra UV / Humidity / Warning advice */
+      const extras = [];
+      if (warnings && warnings.length) {
+        extras.push(`⚠️ 生效警告：${warnings.slice(0, 2).join("、")}`);
+      }
+      if (Number(uvVal || 0) >= 8) {
+        extras.push(`☀️ 紫外線甚高 (${uvVal})，請塗防曬、戴太陽眼鏡或帽。`);
+      } else if (Number(uvVal || 0) >= 6) {
+        extras.push(`☀️ 紫外線偏高 (${uvVal})，戶外活動請注意防曬。`);
+      }
+      if (Number(rh || 0) >= 85) {
+        extras.push(`💧 濕度偏高 (${rh}%)，體感較潮濕，可選透氣快乾衣物。`);
+      } else if (Number(rh || 0) > 0 && Number(rh || 0) <= 50) {
+        extras.push(`🏜️ 天氣乾燥 (${rh}%)，多喝水並注意皮膚保濕。`);
+      }
+
+      return { clothTag, clothDesc, umbTag, umbLevel, umbDesc, extras };
+    }
+
+    async function fetchHkoWeatherData(force) {
+      if (S.weather.loading) return;
+      if (!force && S.weather.rhrread && (Date.now() - S.weather.loadedAt < 300000)) {
+        renderWeatherTab();
+        return;
+      }
+      S.weather.loading = true;
+      S.weather.error = "";
+      if ($("wxUpdatedBadge")) $("wxUpdatedBadge").textContent = "更新中...";
+
+      const getJson = async (type) => {
+        const res = await fetch(`${HKO_API_BASE}?dataType=${type}&lang=tc`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.json();
+      };
+
+      try {
+        const [rhrread, flw, fnd, warnsum] = await Promise.all([
+          getJson("rhrread"),
+          getJson("flw"),
+          getJson("fnd"),
+          getJson("warnsum").catch(() => ({}))
+        ]);
+        S.weather.rhrread = rhrread;
+        S.weather.flw = flw;
+        S.weather.fnd = fnd;
+        S.weather.warnsum = warnsum;
+        S.weather.loadedAt = Date.now();
+        S.weather.error = "";
       } catch (err) {
-        if (errMsg) errMsg.textContent = "無法開啟相機（請檢查權限設定）";
-        if (errBox) errBox.classList.remove("hidden");
+        S.weather.error = "未能連線香港天文台公開資料，請稍後按「更新」重試。";
+      } finally {
+        S.weather.loading = false;
+        renderWeatherTab();
       }
     }
 
-    function captureCameraFrameNow() {
-      const vid = $("camVideo");
-      if (!vid || !S.cam.stream || !vid.videoWidth) {
-        toast("相機尚未準備好，請稍候或由相簿選相");
-        return;
-      }
-      const flash = $("camFlash");
-      if (flash) {
-        flash.classList.add("pop");
-        setTimeout(() => flash.classList.remove("pop"), 40);
-      }
+    function composeWeatherBriefingMessage() {
+      const r = S.weather.rhrread;
+      const flw = S.weather.flw;
+      const fnd = S.weather.fnd;
+      const warnsum = S.weather.warnsum;
+      const pref = S.weather.pref || { district: "屯門", time: "07:30" };
+      const district = pref.district || "屯門";
 
-      const vw = vid.videoWidth, vh = vid.videoHeight;
-      const isMirror = S.cam.facing === "user" && S.cam.mirror;
+      const tempObj = getDistrictTemp(r, district);
+      const rainObj = getDistrictRain(r, district);
+      const rh = (r && r.humidity && Array.isArray(r.humidity.data) && r.humidity.data[0]) ? r.humidity.data[0].value : null;
+      const uvObj = (r && r.uvindex && Array.isArray(r.uvindex.data) && r.uvindex.data[0]) ? r.uvindex.data[0] : null;
+      const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
+      const todayF = fList[0] || null;
+      const nextF = fList[1] || fList[0] || null;
+      const warnings = extractActiveWarnings(warnsum, r);
 
-      /* WYSIWYG: Capture the exact visible region shown in the viewfinder (no unexpected widening/black bars) */
-      const stageRect = vid.getBoundingClientRect();
-      const targetRatio = (stageRect && stageRect.width > 0 && stageRect.height > 0)
-        ? (stageRect.width / stageRect.height)
-        : (3 / 4);
-      const vidRatio = vw / vh;
-      let sx = 0, sy = 0, sw = vw, sh = vh;
-      if (vidRatio > targetRatio) {
-        sw = Math.round(vh * targetRatio);
-        sx = Math.round((vw - sw) * 0.5);
-      } else if (vidRatio < targetRatio) {
-        sh = Math.round(vw / targetRatio);
-        sy = Math.round((vh - sh) * 0.5);
-      }
+      const curTemp = tempObj && Number.isFinite(Number(tempObj.value)) ? Number(tempObj.value) : null;
+      const minT = todayF && todayF.forecastMintemp ? Number(todayF.forecastMintemp.value) : null;
+      const maxT = todayF && todayF.forecastMaxtemp ? Number(todayF.forecastMaxtemp.value) : null;
+      const psr = todayF ? (todayF.PSR || "") : "";
+      const forecastText = (flw && flw.forecastDesc) || (todayF && todayF.forecastWeather) || "";
 
-      const cv = document.createElement("canvas");
-      cv.width = sw; cv.height = sh;
-      const ctx = cv.getContext("2d");
-      if (isMirror) {
-        ctx.translate(sw, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, sw, sh);
-      const rawUrl = cv.toDataURL("image/jpeg", 0.92);
-
-      /* Map face pose into the exact captured WYSIWYG frame's normalized coords (0..1) */
-      let capPose = null;
-      if (_smoothPose) {
-        capPose = {};
-        Object.keys(_smoothPose).forEach((k) => {
-          const rawPx = _smoothPose[k].x * vw;
-          const rawPy = _smoothPose[k].y * vh;
-          const nx = (rawPx - sx) / sw;
-          const ny = (rawPy - sy) / sh;
-          capPose[k] = {
-            x: isMirror ? (1 - nx) : nx,
-            y: ny
-          };
-        });
-        if (isMirror) {
-          const te = capPose.leftEye; capPose.leftEye = capPose.rightEye; capPose.rightEye = te;
-          const tt = capPose.leftTemple; capPose.leftTemple = capPose.rightTemple; capPose.rightTemple = tt;
-        }
-      }
-
-      S.cam.rawPhoto = rawUrl;
-      S.cam.capturedPose = capPose;
-      stopCameraStream();
-
-      const fObj = getActiveCamFilter();
-      bakeFilterOntoDataUrl(rawUrl, fObj.css, S.cam.lensId, capPose, (baked) => {
-        S.cam.bakedPhoto = baked || rawUrl;
-        renderCameraZone();
+      const adv = buildWeatherAdvice({
+        curTemp,
+        minTemp: minT,
+        maxTemp: maxT,
+        rh,
+        rainMm: rainObj ? Number(rainObj.max || 0) : 0,
+        uvVal: uvObj ? Number(uvObj.value || 0) : 0,
+        psr,
+        forecastText,
+        warnings
       });
+
+      const hkt = getHktDateParts();
+      const lines = [
+        `🌤️ 早安！香港天文台天氣簡報（${hkt.dateStr}）`,
+        `📍 ${tempObj.place || district} 現時 ${curTemp !== null ? curTemp + "°C" : "--"}${minT !== null && maxT !== null ? `（今日 ${minT}°–${maxT}°C）` : ""}${rh !== null ? `｜濕度 ${rh}%` : ""}`
+      ];
+      if (warnings.length) lines.push(`⚠️ 生效警告：${warnings.join("、")}`);
+      if (forecastText) lines.push(`📝 今日天氣：${forecastText}`);
+      lines.push(`👕 穿衣建議（${adv.clothTag.replace(/^[^\s]+\s/, "")}）：${adv.clothDesc}`);
+      lines.push(`☂️ 帶傘提示（${adv.umbTag.replace(/^[^\s]+\s/, "")}）：${adv.umbDesc}`);
+      if (nextF) {
+        const nMin = nextF.forecastMintemp ? nextF.forecastMintemp.value : "--";
+        const nMax = nextF.forecastMaxtemp ? nextF.forecastMaxtemp.value : "--";
+        const nextAdv = buildWeatherAdvice({
+          curTemp: null,
+          minTemp: Number(nMin),
+          maxTemp: Number(nMax),
+          rh: nextF.forecastMaxrh ? Number(nextF.forecastMaxrh.value) : null,
+          rainMm: 0,
+          uvVal: 0,
+          psr: nextF.PSR || "",
+          forecastText: nextF.forecastWeather || "",
+          warnings: []
+        });
+        lines.push(`📅 未來一天預測（${fmtHkoYmd(nextF.forecastDate)} ${nextF.week || ""}）：${nMin}°–${nMax}°C｜降雨概率：${nextF.PSR || "--"}｜${nextF.forecastWeather || ""}`);
+        lines.push(`👉 明日預覽：${nextAdv.clothTag} · ${nextAdv.umbTag}`);
+      }
+      return {
+        fullText: lines.join("\n"),
+        pushTitle: `🌤️ 今日 ${tempObj.place || district} ${curTemp !== null ? curTemp + "°C" : ""} · ${adv.umbTag}`,
+        pushBody: `${adv.clothTag}：${adv.clothDesc.slice(0, 48)}｜${adv.umbDesc.slice(0, 45)}`
+      };
     }
 
-    function triggerCameraShutter() {
-      if (S.cam.counting || S.cam.rawPhoto) return;
-      if (!S.cam.stream) { startCameraStream(); return; }
-      if (S.cam.timerSec <= 0) {
-        captureCameraFrameNow();
+    async function deliverMorningWeatherBriefing(opts) {
+      if (!S.me) return;
+      const o = opts || {};
+      if (!S.weather.rhrread || !S.weather.fnd || o.forceFetch) {
+        await fetchHkoWeatherData(true);
+      }
+      if (!S.weather.rhrread && !S.weather.fnd) {
+        if (o.manual) toast("未能讀取天文台資料，請檢查網路");
         return;
       }
-      S.cam.counting = true;
-      let rem = S.cam.timerSec;
-      const ov = $("camCountdownOverlay");
-      if (ov) { ov.textContent = String(rem); ov.classList.remove("hidden"); }
-      const iv = setInterval(() => {
-        rem--;
-        if (S.tab !== 1) {
-          clearInterval(iv);
-          S.cam.counting = false;
-          if (ov) ov.classList.add("hidden");
-          return;
+
+      const brief = composeWeatherBriefingMessage();
+      const cid = cidOf(S.me.id, HKO_BOT_ID);
+      const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
+      S.hlc[cid] = ts;
+      const seq = ++S.seq;
+
+      const msgObj = {
+        id: `m_wx_${ts}_${seq}_${Math.random().toString(36).slice(2, 5)}`,
+        chatId: cid,
+        _canonChatId: cid,
+        from: HKO_BOT_ID,
+        to: S.me.id,
+        text: brief.fullText,
+        img: "",
+        viewOnce: false,
+        viewOnceOpened: false,
+        viewedBy: [],
+        voice: null,
+        preview: null,
+        quote: null,
+        deleted: false,
+        read: false,
+        ts,
+        seq
+      };
+
+      S.seenMsgIds.add(msgObj.id);
+      mergeMsgs(cid, [msgObj]);
+
+      if (!o.manual) {
+        const todayStr = getHktDateParts().dateStr;
+        S.weather.pref.lastSentDate = todayStr;
+        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+        if (S.me && S.me._docId) {
+          cloudSet(COL.USERS, S.me._docId, { weatherAlert: S.weather.pref });
         }
-        if (rem > 0) {
-          if (ov) ov.textContent = String(rem);
+      }
+
+      saveAll();
+      cloudSet(COL.MSGS, msgObj.id, msgObj);
+      renderChats();
+      if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
+      updateBadges();
+
+      showForegroundBanner({
+        sender: getUser(HKO_BOT_ID),
+        title: brief.pushTitle,
+        body: brief.pushBody,
+        ts,
+        action: () => openChat(HKO_BOT_ID)
+      });
+
+      if (!o.silentPush) {
+        sendLockScreenPush({
+          to: S.me.id,
+          title: brief.pushTitle,
+          body: brief.pushBody,
+          url: APP_PUBLIC_URL + "?chat=" + encodeURIComponent(HKO_BOT_ID)
+        });
+      }
+      if (o.manual) toast("已發送今日天氣提示至聊天室與通知 🌤️");
+    }
+
+    function checkMorningWeatherTrigger() {
+      if (!S.me || !S.weather || !S.weather.pref || !S.weather.pref.enabled) return;
+      const pref = S.weather.pref;
+      const hkt = getHktDateParts();
+      if (pref.lastSentDate === hkt.dateStr) return;
+
+      const parts = String(pref.time || "07:30").split(":");
+      const targetMin = (Number(parts[0]) || 7) * 60 + (Number(parts[1]) || 30);
+      const nowMin = hkt.hh * 60 + hkt.mm;
+
+      /* Fire once per day once current HKT time reaches user's chosen time */
+      if (nowMin >= targetMin) {
+        S.weather.pref.lastSentDate = hkt.dateStr;
+        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+        deliverMorningWeatherBriefing({ manual: false, forceFetch: true, silentPush: false });
+      }
+    }
+
+    function saveWeatherAlertPref(showToastMsg) {
+      const enabled = $("swWxAlert") ? !!$("swWxAlert").checked : true;
+      const time = ($("wxAlertTime") && $("wxAlertTime").value) || "07:30";
+      const district = ($("wxDistrictSel") && $("wxDistrictSel").value) || "屯門";
+      const prevTime = S.weather.pref.time;
+      const lastSentDate = (prevTime !== time) ? "" : (S.weather.pref.lastSentDate || "");
+
+      S.weather.pref = { enabled, time, district, lastSentDate };
+      try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+      if (S.me && S.me._docId) {
+        S.me.weatherAlert = Object.assign({}, S.weather.pref);
+        if (S.usersById[S.me.id]) S.usersById[S.me.id].weatherAlert = Object.assign({}, S.weather.pref);
+        cloudSet(COL.USERS, S.me._docId, { weatherAlert: S.weather.pref });
+      }
+      renderWeatherTab();
+      if (showToastMsg) toast(enabled ? `已儲存：每早 ${time} 發送 ${district} 天氣提示 ⏰` : "已關閉每日早晨天氣提示");
+    }
+
+    function renderWeatherTab() {
+      const pref = S.weather.pref || { enabled: true, time: "07:30", district: "屯門", lastSentDate: "" };
+      if ($("wxDistrictSel")) {
+        const sel = $("wxDistrictSel");
+        const hasOpt = Array.from(sel.options).some((o) => o.value === pref.district);
+        if (hasOpt) sel.value = pref.district;
+      }
+      if ($("swWxAlert")) $("swWxAlert").checked = !!pref.enabled;
+      if ($("wxAlertTime") && $("wxAlertTime").value !== pref.time) $("wxAlertTime").value = pref.time || "07:30";
+
+      const stPill = $("wxAlertStatusPill");
+      const stNote = $("wxAlertScheduleNote");
+      if (stPill) {
+        stPill.textContent = pref.enabled ? "已開啟" : "已關閉";
+        stPill.className = pref.enabled
+          ? "px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
+          : "px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-slate-700/60 text-slate-300 border border-white/10";
+      }
+      if (stNote) {
+        const hkt = getHktDateParts();
+        const sentToday = pref.lastSentDate === hkt.dateStr;
+        stNote.textContent = pref.enabled
+          ? `每早 ${pref.time} 提醒${sentToday ? "（今日已發送 ✓）" : ""}`
+          : "未啟用自動提醒";
+      }
+
+      if (S.weather.error && !S.weather.rhrread) {
+        if ($("wxUpdatedBadge")) $("wxUpdatedBadge").textContent = "連線失敗";
+        if ($("wxNowSummary")) $("wxNowSummary").textContent = S.weather.error;
+        return;
+      }
+      if (!S.weather.rhrread && !S.weather.fnd) return;
+
+      const r = S.weather.rhrread;
+      const flw = S.weather.flw;
+      const fnd = S.weather.fnd;
+      const warnsum = S.weather.warnsum;
+
+      /* Update district list dynamically from HKO rhrread stations */
+      const tempStations = (r && r.temperature && Array.isArray(r.temperature.data)) ? r.temperature.data : [];
+      if (tempStations.length && $("wxDistrictSel")) {
+        const sel = $("wxDistrictSel");
+        if (sel.options.length < tempStations.length) {
+          sel.innerHTML = tempStations.map((st) => `<option value="${esc(st.place)}">${esc(st.place)}</option>`).join("");
+        }
+        const matched = getDistrictTemp(r, pref.district);
+        if (matched && matched.place) sel.value = matched.place;
+      }
+
+      const tempObj = getDistrictTemp(r, pref.district);
+      const rainObj = getDistrictRain(r, pref.district);
+      const rh = (r && r.humidity && Array.isArray(r.humidity.data) && r.humidity.data[0]) ? r.humidity.data[0].value : null;
+      const uvObj = (r && r.uvindex && Array.isArray(r.uvindex.data) && r.uvindex.data[0]) ? r.uvindex.data[0] : null;
+      const iconCode = (r && Array.isArray(r.icon) && r.icon[0]) ? r.icon[0] : 51;
+      const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
+      const todayF = fList[0] || null;
+      const nextF = fList[1] || fList[0] || null;
+      const warnings = extractActiveWarnings(warnsum, r);
+
+      const curTemp = tempObj && Number.isFinite(Number(tempObj.value)) ? Number(tempObj.value) : null;
+      const minT = todayF && todayF.forecastMintemp ? Number(todayF.forecastMintemp.value) : null;
+      const maxT = todayF && todayF.forecastMaxtemp ? Number(todayF.forecastMaxtemp.value) : null;
+      const psr = todayF ? (todayF.PSR || "--") : "--";
+      const forecastDesc = (flw && flw.forecastDesc) || (todayF && todayF.forecastWeather) || "";
+
+      if ($("wxUpdatedBadge")) {
+        const ut = (r && r.updateTime) ? fmtTime(Date.parse(r.updateTime)) : fmtTime(S.weather.loadedAt || Date.now());
+        $("wxUpdatedBadge").textContent = `天文台 ${ut} 更新`;
+      }
+
+      const warnBox = $("wxWarningsBox");
+      if (warnBox) {
+        if (warnings.length) {
+          warnBox.innerHTML = `<div class="font-extrabold text-rose-200 mb-0.5">⚠️ 香港天文台生效天氣警告</div><div>${warnings.map(esc).join("<br/>")}</div>`;
+          warnBox.classList.remove("hidden");
         } else {
-          clearInterval(iv);
-          S.cam.counting = false;
-          if (ov) ov.classList.add("hidden");
-          captureCameraFrameNow();
+          warnBox.classList.add("hidden");
         }
-      }, 1000);
-    }
+      }
 
-    function rebakeCameraPhotoIfCaptured() {
-      if (!S.cam.rawPhoto) return;
-      const fObj = getActiveCamFilter();
-      bakeFilterOntoDataUrl(S.cam.rawPhoto, fObj.css, S.cam.lensId, S.cam.capturedPose, (baked) => {
-        S.cam.bakedPhoto = baked || S.cam.rawPhoto;
-        if ($("camPreviewImg")) $("camPreviewImg").src = S.cam.bakedPhoto;
+      if ($("wxTempNow")) $("wxTempNow").textContent = curTemp !== null ? `${curTemp}°C` : "--°C";
+      if ($("wxTodayRange")) $("wxTodayRange").textContent = (minT !== null && maxT !== null) ? `今日 ${minT}° – ${maxT}°C` : "今日預報";
+      if ($("wxHeroIcon")) $("wxHeroIcon").innerHTML = hkoIconHtml(iconCode, 46);
+      if ($("wxNowSummary")) $("wxNowSummary").textContent = (flw && flw.forecastPeriod) ? flw.forecastPeriod : "香港天文台實時天氣";
+      if ($("wxChipRh")) $("wxChipRh").textContent = `💧 濕度 ${rh !== null ? rh + "%" : "--"}`;
+      if ($("wxChipRain")) $("wxChipRain").textContent = `🌧️ 雨量 ${rainObj ? Number(rainObj.max || 0) : 0} mm`;
+      if ($("wxChipUv")) $("wxChipUv").textContent = uvObj ? `☀️ 紫外線 ${uvObj.value} (${uvObj.desc || ""})` : "☀️ 紫外線 --";
+      if ($("wxChipPsr")) $("wxChipPsr").textContent = `☂️ 降雨概率 ${psr}`;
+      if ($("wxLocalDesc")) {
+        const gs = flw && flw.generalSituation ? `<div class="text-[11px] text-slate-300/85 mt-1.5">${esc(flw.generalSituation)}</div>` : "";
+        $("wxLocalDesc").innerHTML = `<div>${esc(forecastDesc || "暫無詳細預測")}</div>${gs}`;
+      }
+
+      /* Smart Advice Box */
+      const adv = buildWeatherAdvice({
+        curTemp,
+        minTemp: minT,
+        maxTemp: maxT,
+        rh,
+        rainMm: rainObj ? Number(rainObj.max || 0) : 0,
+        uvVal: uvObj ? Number(uvObj.value || 0) : 0,
+        psr,
+        forecastText: forecastDesc,
+        warnings
       });
-    }
 
-    function selectCameraFilter(fid) {
-      S.cam.filterId = fid || "none";
-      applyCameraVisualState();
-      rebakeCameraPhotoIfCaptured();
-    }
+      const umbPillCls = adv.umbLevel === "must"
+        ? "bg-rose-500/20 text-rose-300 border-rose-500/35"
+        : (adv.umbLevel === "should"
+          ? "bg-amber-500/20 text-amber-200 border-amber-500/35"
+          : (adv.umbLevel === "optional"
+            ? "bg-cyan-500/20 text-cyan-200 border-cyan-500/35"
+            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"));
 
-    function selectCameraLens(lid) {
-      S.cam.lensId = lid || "none";
-      applyCameraVisualState();
-      rebakeCameraPhotoIfCaptured();
-    }
+      if ($("wxAdviceContent")) {
+        $("wxAdviceContent").innerHTML = `
+          <div class="wx-advice-box">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-extrabold text-white">穿衣建議</span>
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-blue-500/20 text-blue-200 border border-blue-400/30">${esc(adv.clothTag)}</span>
+            </div>
+            <div class="text-slate-300 leading-relaxed">${esc(adv.clothDesc)}</div>
+          </div>
+          <div class="wx-advice-box">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-extrabold text-white">帶傘提示</span>
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold border ${umbPillCls}">${esc(adv.umbTag)}</span>
+            </div>
+            <div class="text-slate-300 leading-relaxed">${esc(adv.umbDesc)}</div>
+          </div>
+          ${adv.extras.length ? `<div class="wx-advice-box space-y-1 text-slate-200">${adv.extras.map((x) => `<div>${esc(x)}</div>`).join("")}</div>` : ""}
+        `;
+      }
 
-    function loadAlbumPhotoIntoCamera(file) {
-      if (!file) return;
-      compressImg(file, 1600, (url) => {
-        stopCameraStream();
-        S.cam.rawPhoto = url;
-        S.cam.capturedPose = null;
-        const fObj = getActiveCamFilter();
-        bakeFilterOntoDataUrl(url, fObj.css, S.cam.lensId, null, (baked) => {
-          S.cam.bakedPhoto = baked || url;
-          renderCameraZone();
-        });
-      }, 800000);
-    }
-
-    function retakeCameraPhoto() {
-      S.cam.rawPhoto = "";
-      S.cam.bakedPhoto = "";
-      S.cam.capturedPose = null;
-      renderCameraZone();
-      startCameraStream();
+      /* Next-Day Forecast Box (未來一天天氣預測) */
+      if ($("wxNextDayBox")) {
+        if (nextF) {
+          const nDate = fmtHkoYmd(nextF.forecastDate);
+          const nWeek = nextF.week || "";
+          const nMin = nextF.forecastMintemp ? Number(nextF.forecastMintemp.value) : null;
+          const nMax = nextF.forecastMaxtemp ? Number(nextF.forecastMaxtemp.value) : null;
+          const nMinRh = nextF.forecastMinrh ? nextF.forecastMinrh.value : "--";
+          const nMaxRh = nextF.forecastMaxrh ? nextF.forecastMaxrh.value : "--";
+          const nextAdv = buildWeatherAdvice({
+            curTemp: null,
+            minTemp: nMin,
+            maxTemp: nMax,
+            rh: Number(nMaxRh),
+            rainMm: 0,
+            uvVal: 0,
+            psr: nextF.PSR || "",
+            forecastText: nextF.forecastWeather || "",
+            warnings: []
+          });
+          if ($("wxNextDateBadge")) $("wxNextDateBadge").textContent = `${nDate} ${nWeek}`;
+          $("wxNextDayBox").innerHTML = `
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#0b0d14]/85 border border-white/10 mb-2.5">
+              <div class="w-13 h-13 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center p-1.5 shrink-0">${hkoIconHtml(nextF.ForecastIcon, 40)}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-base font-extrabold text-white">${nMin !== null ? nMin : "--"}° – ${nMax !== null ? nMax : "--"}°C</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">降雨概率：${esc(nextF.PSR || "--")}</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">💧 濕度 ${esc(nMinRh)}–${esc(nMaxRh)}%${nextF.forecastWind ? " · 💨 " + esc(nextF.forecastWind) : ""}</div>
+              </div>
+            </div>
+            <div class="text-slate-200 leading-relaxed mb-2">${esc(nextF.forecastWeather || "")}</div>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              <span class="wx-chip">明日建議：${esc(nextAdv.clothTag)}</span>
+              <span class="wx-chip">${esc(nextAdv.umbTag)}</span>
+            </div>
+            ${flw && flw.outlook ? `<div class="pt-2 border-t border-white/10 text-[11px] text-slate-400">🔭 天文台展望：${esc(flw.outlook)}</div>` : ""}
+          `;
+        } else {
+          $("wxNextDayBox").innerHTML = `<div class="text-slate-400">暫未有明日預報資料</div>`;
+        }
+      }
     }
 
     function renderMyStoriesGrid() {
@@ -8855,7 +8542,7 @@
             $("threadsCount").textContent = `(${tCnt})`;
           }
         }
-        if (S.tab === 1) renderCameraZone();
+        if (S.tab === 1) renderWeatherTab();
         if (S.tab === 2) renderChats();
         if (S.tab === 3) renderFriends();
         if (S.tab === 4) renderProfile();
@@ -8958,89 +8645,24 @@
       $("btnOpenPost").addEventListener("click", () => openPostModal());
       $("btnClrPostMedia").addEventListener("click", clearPostMediaDraft);
 
-      /* Camera Zone Controls */
-      $("btnCamShutter").addEventListener("click", triggerCameraShutter);
-      $("btnCamRetry").addEventListener("click", startCameraStream);
-      $("btnCamFlip").addEventListener("click", () => {
-        S.cam.facing = S.cam.facing === "user" ? "environment" : "user";
-        applyCameraVisualState();
-        if (!S.cam.rawPhoto) startCameraStream();
+      /* HKO Weather Center & Morning Custom Alert Controls */
+      $("btnWxRefresh").addEventListener("click", () => {
+        fetchHkoWeatherData(true);
+        toast("正在更新香港天文台資料...");
       });
-      $("btnCamMirrorToggle").addEventListener("click", () => {
-        S.cam.mirror = !S.cam.mirror;
-        applyCameraVisualState();
+      $("wxDistrictSel").addEventListener("change", () => {
+        saveWeatherAlertPref(false);
+        toast("已切換分區：" + S.weather.pref.district);
       });
-      $("btnCamTimer").addEventListener("click", () => {
-        S.cam.timerSec = S.cam.timerSec === 0 ? 3 : 0;
-        applyCameraVisualState();
-      });
-      $("btnCamResetFilter").addEventListener("click", () => { S.cam.filterId = "none"; S.cam.lensId = "none"; applyCameraVisualState(); rebakeCameraPhotoIfCaptured(); });
-      $("camAlbumIn").addEventListener("change", (e) => {
-        const f = e.target.files[0]; e.target.value = "";
-        loadAlbumPhotoIntoCamera(f);
-      });
-      $("camAlbumInFallback").addEventListener("change", (e) => {
-        const f = e.target.files[0]; e.target.value = "";
-        loadAlbumPhotoIntoCamera(f);
-      });
-      $("btnCamRetake").addEventListener("click", retakeCameraPhoto);
-      $("btnCamDownload").addEventListener("click", async () => {
-        const src = S.cam.bakedPhoto || S.cam.rawPhoto;
-        if (!src) return;
-        const fname = `LinkUp_${Date.now()}.jpg`;
-        /* 1. Best on iOS/iPadOS/Android: Native Share Sheet -> 「儲存影像」 saves directly to Phone Photos */
-        try {
-          if (navigator.share && navigator.canShare) {
-            const blob = dataUrlToBlobFast(src, "image/jpeg");
-            const file = new File([blob], fname, { type: "image/jpeg" });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ files: [file], title: "LinkUp 相片" });
-              toast("請於系統選單點「儲存影像」即可存入相簿 💾");
-              return;
-            }
-          }
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-        /* 2. iOS Fallback: Open full-size preview so user can long-press -> Save to Photos */
-        if (isIOSDevice()) {
-          $("prevStage").style.background = "#05070d";
-          $("prevImg").src = src;
-          $("prevImg").classList.remove("hidden");
-          $("prevText").textContent = "👆 長按上方相片 → 點「儲存到相片」即可存入手機相簿";
-          $("prevText").classList.remove("hidden");
-          $("modalPreview").classList.add("open");
-          return;
-        }
-        /* 3. Desktop / Android standard download */
-        const a = document.createElement("a");
-        a.href = src;
-        a.download = fname;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        toast("已儲存相片 💾");
-      });
-      $("btnCamToPost").addEventListener("click", () => {
-        const src = S.cam.bakedPhoto || S.cam.rawPhoto;
-        if (!src) return;
-        openPostModal();
-        S.postImg = src;
-        $("postImgPrev").src = src;
-        $("postImgPrev").classList.remove("hidden");
-        $("btnClrPostMedia").classList.remove("hidden");
-      });
-      $("btnCamToStory").addEventListener("click", () => {
-        const src = S.cam.bakedPhoto || S.cam.rawPhoto;
-        if (!src) return;
-        openStoryModal();
-        S.storyImg = src;
-        $("storyImgPrev").src = src;
-        $("storyImgPrev").classList.remove("hidden");
-      });
+      $("swWxAlert").addEventListener("change", () => saveWeatherAlertPref(true));
+      $("wxAlertTime").addEventListener("change", () => saveWeatherAlertPref(true));
+      $("btnSaveWxAlert").addEventListener("click", () => saveWeatherAlertPref(true));
+      $("btnSendWxNow").addEventListener("click", () => deliverMorningWeatherBriefing({ manual: true, forceFetch: true }));
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) stopCameraStream();
-        else if (S.me && S.tab === 1 && !S.cam.rawPhoto) startCameraStream();
+        if (!document.hidden && S.me) {
+          checkMorningWeatherTrigger();
+          if (S.tab === 1) fetchHkoWeatherData(false);
+        }
       });
       $("btnCloseViewOnce").addEventListener("click", closeViewOncePhoto);
       $("btnPickNoteMusic").addEventListener("click", () => openMusicPicker("note"));
@@ -9158,8 +8780,6 @@
 
       /* Logout */
       $("btnLogout").addEventListener("click", () => {
-        stopCameraStream();
-        S.cam.rawPhoto = ""; S.cam.bakedPhoto = "";
         if (S.voiceRec.active) stopVoiceRecording(false);
         stopVoicePlayback();
         logoutOneSignalUser();
@@ -9231,6 +8851,7 @@
 
       $("chatPeerHeader").addEventListener("click", () => {
         if (S.chatMode === "group" && S.groupId) openGroupInfoModal();
+        else if (S.peerId === HKO_BOT_ID) { closeActiveChat(); switchTab(1); }
         else if (S.peerId) openUserProfile(S.peerId);
       });
       $("btnMarkAllRead").addEventListener("click", markAllChatsRead);
@@ -9506,7 +9127,7 @@
           return;
         }
 
-        const el = e.target.closest("[data-am-play],[data-am-pick],[data-am-clear],[data-feed-sub],[data-cam-mode],[data-cam-lens],[data-cam-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-am-play],[data-am-pick],[data-am-clear],[data-feed-sub],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-am-play")) {
@@ -9536,9 +9157,6 @@
           return;
         }
         if (el.hasAttribute("data-feed-sub")) { setFeedSubTab(el.getAttribute("data-feed-sub")); return; }
-        if (el.hasAttribute("data-cam-mode")) { S.cam.panelMode = el.getAttribute("data-cam-mode"); renderCameraFiltersRail(); return; }
-        if (el.hasAttribute("data-cam-lens")) { selectCameraLens(el.getAttribute("data-cam-lens")); return; }
-        if (el.hasAttribute("data-cam-filter")) { selectCameraFilter(el.getAttribute("data-cam-filter")); return; }
         if (el.hasAttribute("data-close")) { stopAppleMusicPreview(); $(el.getAttribute("data-close")).classList.remove("open"); return; }
         if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
         if (el.hasAttribute("data-post-vis")) { S.postVis = el.getAttribute("data-post-vis"); syncAudiencePickers(); return; }
@@ -10047,6 +9665,7 @@
           if (S.usersById[S.me.id]) S.usersById[S.me.id].lastSeen = now;
           cloudSet(COL.USERS, S.me._docId, { lastSeen: now });
         }
+        checkMorningWeatherTrigger();
         const nowKey = fmtDateKey(Date.now());
         if (nowKey !== lastDayKey) { lastDayKey = nowKey; if (S.chatId || S.groupId) renderChatMsgs(false); }
       }, 30000);
