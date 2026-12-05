@@ -2386,6 +2386,9 @@
       <span id="callMiniText">📞 通話中 00:00 · 點擊返回</span>
     </button>
 
+    <!-- OFF-SCREEN CANVAS-BACKED VIDEO FOR VOICE / GROUP CALL PICTURE-IN-PICTURE -->
+    <video id="voicePipVideo" autoplay muted playsinline webkit-playsinline style="position:fixed;left:-9999px;top:-9999px;width:320px;height:180px;opacity:0.01;pointer-events:none;"></video>
+
     <!-- FULL-SCREEN 1-ON-1 VOICE & VIDEO CALL OVERLAY -->
     <div id="callScreen" class="call-screen">
       <audio id="callRemoteAudio" autoplay playsinline></audio>
@@ -2405,9 +2408,9 @@
         <video id="callLocalVideo" class="call-local-pip hidden" autoplay muted playsinline webkit-playsinline title="點擊切換小窗位置"></video>
         <div id="callPipActiveNotice" class="hidden absolute inset-0 z-12 flex flex-col items-center justify-center p-6 text-center bg-[#080c16]/95">
           <div class="w-16 h-16 rounded-2xl bg-blue-500/15 border border-blue-400/35 flex items-center justify-center text-3xl mb-3">🖼️</div>
-          <div class="text-base font-extrabold text-white">對方畫面已切換至「畫中畫」浮動小窗</div>
-          <div class="text-xs text-slate-300 mt-1.5 max-w-[280px] leading-relaxed">現在可直接返回主畫面或切換到其他 App，對方視訊小窗會持續懸浮在螢幕上方。</div>
-          <button type="button" id="btnCallExitPipInline" class="mt-4 lu-btn lu-btn-primary lu-btn-sm">返回全螢幕視訊畫面</button>
+          <div id="callPipNoticeTitle" class="text-base font-extrabold text-white">已切換至「畫中畫」浮動小窗</div>
+          <div id="callPipNoticeSub" class="text-xs text-slate-300 mt-1.5 max-w-[280px] leading-relaxed">現在可直接返回主畫面或切換到其他 App，通話小窗會持續懸浮在螢幕上方。</div>
+          <button type="button" id="btnCallExitPipInline" class="mt-4 lu-btn lu-btn-primary lu-btn-sm">關閉畫中畫並返回</button>
         </div>
 
         <div id="callVoiceStage" class="call-voice-stage">
@@ -2474,9 +2477,12 @@
       <div id="gcallAudioBin" class="hidden"></div>
 
       <div class="call-top-bar">
-        <button type="button" id="btnGCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-3" title="縮小通話畫面">↓ 縮小</button>
-        <div id="gcallTopBadge" class="px-3 py-1 rounded-full bg-black/50 border border-white/15 text-[11px] font-extrabold text-emerald-200">🎙️ 群組語音 · 最多 6 人</div>
-        <div id="gcallTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[44px] text-right"></div>
+        <button type="button" id="btnGCallMinimize" class="lu-btn lu-btn-glass lu-btn-sm !px-2.5" title="縮小通話畫面">↓ 縮小</button>
+        <div id="gcallTopBadge" class="px-2.5 py-1 rounded-full bg-black/50 border border-white/15 text-[11px] font-extrabold text-emerald-200 truncate">🎙️ 群組語音 · 最多 6 人</div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnGCallPipToggle" class="hidden lu-btn lu-btn-glass lu-btn-sm !px-2 !text-[11px]" title="開啟群組語音畫中畫浮動小窗">🖼️ 畫中畫</button>
+          <div id="gcallTopTimer" class="text-xs font-extrabold text-emerald-300 tabular-nums min-w-[40px] text-right"></div>
+        </div>
       </div>
 
       <!-- Incoming Group Call Stage -->
@@ -2791,6 +2797,7 @@
         muted: false,
         speakerOn: true,
         speaking: false,
+        inPip: false,
         minimized: false,
         joinedAt: 0,
         timer: null,
@@ -4615,20 +4622,41 @@
       if ($("callRing2")) $("callRing2").classList.toggle("hidden", !showRings);
 
       const hasRemoteVid = isVideo && isActive && c.remoteStream && c.remoteStream.getVideoTracks().length > 0;
+      const isVoiceActive = !isVideo && isActive;
       const remoteVidEl = $("callRemoteVideo");
-      const actualInPip = isRemoteVideoInPip(remoteVidEl);
+      const voicePipEl = $("voicePipVideo");
+      if (isVoiceActive) ensureVoicePipStreamWarm();
+
+      const actualInPip = hasRemoteVid
+        ? isRemoteVideoInPip(remoteVidEl)
+        : (isVoiceActive ? isRemoteVideoInPip(voicePipEl) : false);
       if (c.inPip !== actualInPip) c.inPip = actualInPip;
 
       remoteVidEl.classList.toggle("hidden", !hasRemoteVid);
       remoteVidEl.classList.toggle("fit-contain", !!c.videoContain);
-      $("callVoiceStage").classList.toggle("hidden", hasRemoteVid);
+      $("callVoiceStage").classList.toggle("hidden", hasRemoteVid || (isVoiceActive && c.inPip));
       if ($("callPipActiveNotice")) {
-        $("callPipActiveNotice").classList.toggle("hidden", !(hasRemoteVid && c.inPip));
+        const showPipNotice = (hasRemoteVid || isVoiceActive) && !!c.inPip;
+        $("callPipActiveNotice").classList.toggle("hidden", !showPipNotice);
+        if (showPipNotice) {
+          if ($("callPipNoticeTitle")) {
+            $("callPipNoticeTitle").textContent = hasRemoteVid
+              ? "對方畫面已切換至「畫中畫」浮動小窗"
+              : "語音通話已切換至「畫中畫」浮動小窗";
+          }
+          if ($("callPipNoticeSub")) {
+            $("callPipNoticeSub").textContent = hasRemoteVid
+              ? "現在可直接返回主畫面或切換到其他 App，對方視訊小窗會持續懸浮在螢幕上方。"
+              : "浮動小窗會即時顯示對方名稱與通話時間，現在可切到其他 App。";
+          }
+        }
       }
 
       const pipBtn = $("btnCallPipToggle");
       if (pipBtn) {
-        const pipSupported = hasRemoteVid && isRemoteVideoPipSupported(remoteVidEl);
+        const pipSupported = hasRemoteVid
+          ? isRemoteVideoPipSupported(remoteVidEl)
+          : (isVoiceActive && isVoicePipSupported());
         pipBtn.classList.toggle("hidden", !pipSupported);
         pipBtn.classList.toggle("lu-btn-primary", !!c.inPip);
         pipBtn.classList.toggle("lu-btn-glass", !c.inPip);
@@ -5423,13 +5451,25 @@
       return { switchedHardware };
     }
 
-    /* Picture-in-Picture (PiP) Floating Mini-Window for 1-on-1 Video Calls */
+    /* Picture-in-Picture (PiP) Floating Mini-Window for Video, 1-on-1 Voice & Group Voice Calls */
+    let _voicePipCanvas = null;
+    let _voicePipCtx = null;
+    let _voicePipStream = null;
+    let _voicePipDrawTimer = null;
+
     function isRemoteVideoPipSupported(vidEl) {
       const el = vidEl || $("callRemoteVideo");
       if (!el) return false;
       const w3cOk = !!(document.pictureInPictureEnabled && typeof el.requestPictureInPicture === "function" && !el.disablePictureInPicture);
       const webkitOk = !!(typeof el.webkitSupportsPresentationMode === "function" && el.webkitSupportsPresentationMode("picture-in-picture"));
       return w3cOk || webkitOk;
+    }
+
+    function isVoicePipSupported() {
+      const el = $("voicePipVideo");
+      if (!el) return false;
+      const canCapture = typeof HTMLCanvasElement !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+      return canCapture && isRemoteVideoPipSupported(el);
     }
 
     function isRemoteVideoInPip(vidEl) {
@@ -5442,55 +5482,285 @@
       return false;
     }
 
+    function drawVoicePipRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function fitCanvasText(ctx, text, maxW) {
+      let s = String(text || "");
+      if (ctx.measureText(s).width <= maxW) return s;
+      while (s.length > 1 && ctx.measureText(s + "…").width > maxW) {
+        s = s.slice(0, -1);
+      }
+      return s + "…";
+    }
+
+    function renderVoicePipFrame() {
+      if (!_voicePipCanvas) {
+        _voicePipCanvas = document.createElement("canvas");
+        _voicePipCanvas.width = 480;
+        _voicePipCanvas.height = 270;
+        _voicePipCtx = _voicePipCanvas.getContext("2d");
+      }
+      const ctx = _voicePipCtx;
+      if (!ctx) return;
+
+      const W = 480, H = 270;
+      const isGrp = S.gcall.phase === "active" && !!S.gcall.roomId;
+      const is1on1 = !isGrp && S.call.phase === "active" && !!S.call.id;
+
+      let badgeText = "LinkUp 語音通話";
+      let titleText = "通話中";
+      let subText = "LinkUp";
+      let timerText = "00:00";
+      let statusText = "🔊 免提";
+      let isMuted = false;
+
+      if (isGrp) {
+        const grp = S.groups[S.gcall.groupId] || { name: "群組語音" };
+        const room = S.groupCalls[S.gcall.roomId];
+        const cnt = Math.max(1, getActiveRoomParticipants(room).length);
+        badgeText = `群組語音 · ${cnt}/${GCALL_MAX_PARTICIPANTS} 人`;
+        titleText = grp.name || "群組語音";
+        timerText = S.gcall.joinedAt ? fmtCallClock((Date.now() - S.gcall.joinedAt) / 1000) : "00:00";
+        isMuted = !!S.gcall.muted;
+        statusText = isMuted ? "🔇 已靜音" : (S.gcall.speakerOn !== false ? "🔊 免提" : "📱 非免提");
+        subText = "LinkUp 群組語音通話中";
+      } else if (is1on1) {
+        const peer = getUser(S.call.peerId);
+        badgeText = "LinkUp 語音通話";
+        titleText = peer.name || peer.handle || "好友";
+        subText = peer.handle || "";
+        timerText = S.call.connectedAt ? fmtCallClock((Date.now() - S.call.connectedAt) / 1000) : "00:00";
+        isMuted = !!S.call.muted;
+        statusText = isMuted ? "🔇 已靜音" : (S.call.speakerOn !== false ? "🔊 免提" : "📱 非免提");
+      }
+
+      /* Background gradient */
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#0b1120");
+      bg.addColorStop(0.55, "#172554");
+      bg.addColorStop(1, "#090d16");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      /* Subtle emerald glow */
+      const glow = ctx.createRadialGradient(W * 0.5, H * 0.48, 12, W * 0.5, H * 0.48, 210);
+      glow.addColorStop(0, isMuted ? "rgba(244, 63, 94, 0.22)" : "rgba(16, 185, 129, 0.24)");
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      /* Top-left live pill */
+      drawVoicePipRoundedRect(ctx, 20, 18, 224, 34, 17);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.11)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(38, 35, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = isMuted ? "#fb7185" : "#34d399";
+      ctx.fill();
+      ctx.font = "700 15px -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fitCanvasText(ctx, badgeText, 180), 52, 35);
+
+      /* Top-right status pill */
+      drawVoicePipRoundedRect(ctx, W - 126, 18, 106, 34, 17);
+      ctx.fillStyle = isMuted ? "rgba(244, 63, 94, 0.28)" : "rgba(16, 185, 129, 0.24)";
+      ctx.fill();
+      ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif";
+      ctx.fillStyle = isMuted ? "#fecdd3" : "#a7f3d0";
+      ctx.textAlign = "center";
+      ctx.fillText(statusText, W - 73, 35);
+
+      /* Peer / Group Name */
+      ctx.font = "800 38px -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fitCanvasText(ctx, titleText, W - 48), W / 2, 112);
+
+      /* Live Call Duration Timer */
+      ctx.font = "800 54px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+      ctx.fillStyle = "#34d399";
+      ctx.fillText(timerText, W / 2, 178);
+
+      /* Bottom Handle / Subtitle */
+      ctx.font = "600 16px -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif";
+      ctx.fillStyle = "#93c5fd";
+      ctx.fillText(fitCanvasText(ctx, subText, W - 60), W / 2, 236);
+    }
+
+    function ensureVoicePipStreamWarm() {
+      const el = $("voicePipVideo");
+      if (!el || !isVoicePipSupported()) return false;
+      renderVoicePipFrame();
+      if (!_voicePipStream && _voicePipCanvas) {
+        try {
+          _voicePipStream = _voicePipCanvas.captureStream(4);
+          el.srcObject = _voicePipStream;
+          el.muted = true;
+          try { el.disablePictureInPicture = false; } catch (e) {}
+          try { el.autoPictureInPicture = true; } catch (e) {}
+          el.play().catch(() => {});
+        } catch (e) {
+          return false;
+        }
+      } else if (el.paused && el.srcObject) {
+        el.play().catch(() => {});
+      }
+      if (!_voicePipDrawTimer) {
+        _voicePipDrawTimer = setInterval(() => {
+          const activeVoice = (S.call.phase === "active" && S.call.kind === "voice") || S.gcall.phase === "active";
+          if (!activeVoice) {
+            stopVoicePipStream();
+            return;
+          }
+          renderVoicePipFrame();
+        }, 1000);
+      }
+      return true;
+    }
+
+    async function stopVoicePipStream() {
+      clearInterval(_voicePipDrawTimer);
+      _voicePipDrawTimer = null;
+      const el = $("voicePipVideo");
+      if (el && isRemoteVideoInPip(el)) {
+        try {
+          if (document.pictureInPictureElement === el) await document.exitPictureInPicture();
+        } catch (e) {}
+        try {
+          if (el.webkitPresentationMode === "picture-in-picture" && typeof el.webkitSetPresentationMode === "function") {
+            el.webkitSetPresentationMode("inline");
+          }
+        } catch (e) {}
+      }
+      if (_voicePipStream) {
+        try { _voicePipStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        _voicePipStream = null;
+      }
+      if (el) {
+        try { el.pause(); el.srcObject = null; } catch (e) {}
+      }
+      S.gcall.inPip = false;
+    }
+
     async function exitRemoteVideoPipIfActive() {
       const el = $("callRemoteVideo");
+      const vEl = $("voicePipVideo");
       try {
         if (document.pictureInPictureElement) {
           await document.exitPictureInPicture();
         }
       } catch (e) {}
-      try {
-        if (el && el.webkitPresentationMode === "picture-in-picture" && typeof el.webkitSetPresentationMode === "function") {
-          el.webkitSetPresentationMode("inline");
-        }
-      } catch (e) {}
+      [el, vEl].forEach((vid) => {
+        try {
+          if (vid && vid.webkitPresentationMode === "picture-in-picture" && typeof vid.webkitSetPresentationMode === "function") {
+            vid.webkitSetPresentationMode("inline");
+          }
+        } catch (e) {}
+      });
+      await stopVoicePipStream();
       S.call.inPip = false;
+      S.gcall.inPip = false;
+    }
+
+    async function enterElementPictureInPicture(el, onEntered) {
+      if (!el) return false;
+      try {
+        if (el.paused) await el.play().catch(() => {});
+        if (typeof el.webkitSupportsPresentationMode === "function" && el.webkitSupportsPresentationMode("picture-in-picture")) {
+          el.webkitSetPresentationMode("picture-in-picture");
+          if (onEntered) onEntered();
+          return true;
+        }
+        if (document.pictureInPictureEnabled && typeof el.requestPictureInPicture === "function") {
+          await el.requestPictureInPicture();
+          if (onEntered) onEntered();
+          return true;
+        }
+        toast("目前瀏覽器不支援畫中畫小窗，建議在 Safari 中開啟");
+        return false;
+      } catch (err) {
+        toast("無法啟動畫中畫小窗，請再點擊一次重試");
+        return false;
+      }
     }
 
     async function toggleRemoteVideoPictureInPicture() {
-      const el = $("callRemoteVideo");
-      if (!el || S.call.kind !== "video" || S.call.phase !== "active") return;
-      if (!S.call.remoteStream || !S.call.remoteStream.getVideoTracks().length) {
-        toast("正在等待對方視訊畫面載入...");
-        return;
+      if (S.call.phase !== "active") return;
+      const isVideo = S.call.kind === "video";
+
+      if (isVideo) {
+        const el = $("callRemoteVideo");
+        if (!el || !S.call.remoteStream || !S.call.remoteStream.getVideoTracks().length) {
+          toast("正在等待對方視訊畫面載入...");
+          return;
+        }
+        if (isRemoteVideoInPip(el)) {
+          await exitRemoteVideoPipIfActive();
+          updateCallUI();
+          return;
+        }
+        const ok = await enterElementPictureInPicture(el, () => {
+          S.call.inPip = true;
+          updateCallUI();
+          toast("🖼️ 已開啟視訊畫中畫小窗，現在可切到其他 App 觀看");
+        });
+        return ok;
       }
 
-      if (isRemoteVideoInPip(el)) {
+      /* 1-on-1 Voice Call Picture-in-Picture */
+      const vEl = $("voicePipVideo");
+      if (!vEl || !isVoicePipSupported()) {
+        toast("目前瀏覽器不支援語音畫中畫小窗");
+        return;
+      }
+      if (isRemoteVideoInPip(vEl)) {
         await exitRemoteVideoPipIfActive();
         updateCallUI();
         return;
       }
+      ensureVoicePipStreamWarm();
+      renderVoicePipFrame();
+      await enterElementPictureInPicture(vEl, () => {
+        S.call.inPip = true;
+        updateCallUI();
+        toast("🖼️ 已開啟語音畫中畫小窗（顯示對方名稱與通話時間）");
+      });
+    }
 
-      try {
-        if (el.paused) await el.play().catch(() => {});
-        if (document.pictureInPictureEnabled && typeof el.requestPictureInPicture === "function") {
-          await el.requestPictureInPicture();
-          S.call.inPip = true;
-          updateCallUI();
-          toast("🖼️ 已開啟畫中畫小窗，現在可切到其他 App 觀看");
-          return;
-        }
-        if (typeof el.webkitSupportsPresentationMode === "function" && el.webkitSupportsPresentationMode("picture-in-picture")) {
-          el.webkitSetPresentationMode("picture-in-picture");
-          S.call.inPip = true;
-          updateCallUI();
-          toast("🖼️ 已開啟畫中畫小窗，現在可切到其他 App 觀看");
-          return;
-        }
-        toast("目前瀏覽器不支援畫中畫小窗，建議在 Safari 中開啟");
-      } catch (err) {
-        toast("無法啟動畫中畫小窗，請確認對方鏡頭已開啟並重試");
+    async function toggleGroupCallPictureInPicture() {
+      if (S.gcall.phase !== "active") return;
+      const vEl = $("voicePipVideo");
+      if (!vEl || !isVoicePipSupported()) {
+        toast("目前瀏覽器不支援群組語音畫中畫小窗");
+        return;
       }
+      if (isRemoteVideoInPip(vEl)) {
+        await exitRemoteVideoPipIfActive();
+        updateGroupCallUI();
+        return;
+      }
+      ensureVoicePipStreamWarm();
+      renderVoicePipFrame();
+      await enterElementPictureInPicture(vEl, () => {
+        S.gcall.inPip = true;
+        updateGroupCallUI();
+        toast("🖼️ 已開啟群組語音畫中畫小窗（顯示群組名稱與通話時間）");
+      });
     }
 
     async function toggleCallSpeaker() {
@@ -5854,7 +6124,9 @@
       S.gcall.phase = "idle";
       S.gcall.muted = false;
       S.gcall.speakerOn = true;
+      stopVoicePipStream();
       S.gcall.speaking = false;
+      S.gcall.inPip = false;
       S.gcall.minimized = false;
       S.gcall.joinedAt = 0;
       S.gcall.pushCount = 0;
@@ -5973,6 +6245,7 @@
       $("gcallIncomingBar").classList.toggle("hidden", !isIncoming);
       $("gcallActiveBar").classList.toggle("hidden", isIncoming);
       $("btnGCallMinimize").classList.toggle("hidden", isIncoming);
+      if (isIncoming && $("btnGCallPipToggle")) $("btnGCallPipToggle").classList.add("hidden");
 
       if (isIncoming) {
         const host = getUser((room && room.hostId) || "");
@@ -5989,6 +6262,19 @@
       }
 
       /* Active Group Call Room View */
+      ensureVoicePipStreamWarm();
+      const voicePipEl = $("voicePipVideo");
+      const gInPip = isRemoteVideoInPip(voicePipEl);
+      if (gc.inPip !== gInPip) gc.inPip = gInPip;
+      const gPipBtn = $("btnGCallPipToggle");
+      if (gPipBtn) {
+        const canPip = isVoicePipSupported();
+        gPipBtn.classList.toggle("hidden", !canPip);
+        gPipBtn.classList.toggle("lu-btn-primary", !!gc.inPip);
+        gPipBtn.classList.toggle("lu-btn-glass", !gc.inPip);
+        gPipBtn.textContent = gc.inPip ? "🖼️ 小窗中" : "🖼️ 畫中畫";
+      }
+
       $("gcallRoomTitle").textContent = grp.name;
       $("gcallRoomSubtitle").textContent = `${count} / ${GCALL_MAX_PARTICIPANTS} 人通話中 · 純語音省電模式`;
       const clk = gc.joinedAt ? fmtCallClock((Date.now() - gc.joinedAt) / 1000) : "00:00";
@@ -10696,6 +10982,7 @@
           toast("🔔 已向未加入的群組成員發送鎖屏提醒");
         }
       });
+      $("btnGCallPipToggle").addEventListener("click", toggleGroupCallPictureInPicture);
       $("btnGCallMinimize").addEventListener("click", () => { S.gcall.minimized = true; updateGroupCallUI(); });
       $("gcallMiniPill").addEventListener("click", () => { S.gcall.minimized = false; updateGroupCallUI(); });
       $("btnGCallUnblockAudio").addEventListener("click", () => {
@@ -10742,6 +11029,26 @@
           if (!inPip && S.call.phase === "active" && S.call.kind === "video") {
             remoteVidForPip.play().catch(() => {});
           }
+        });
+      }
+
+      const voiceVidForPip = $("voicePipVideo");
+      if (voiceVidForPip) {
+        const syncVoicePipState = (inPip) => {
+          if (S.call.phase === "active" && S.call.kind === "voice") {
+            S.call.inPip = inPip;
+            updateCallUI();
+          }
+          if (S.gcall.phase === "active") {
+            S.gcall.inPip = inPip;
+            updateGroupCallUI();
+          }
+          if (inPip) renderVoicePipFrame();
+        };
+        voiceVidForPip.addEventListener("enterpictureinpicture", () => syncVoicePipState(true));
+        voiceVidForPip.addEventListener("leavepictureinpicture", () => syncVoicePipState(false));
+        voiceVidForPip.addEventListener("webkitpresentationmodechanged", () => {
+          syncVoicePipState(isRemoteVideoInPip(voiceVidForPip));
         });
       }
       $("callLocalVideo").addEventListener("click", () => {
