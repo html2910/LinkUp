@@ -1343,17 +1343,28 @@
     }
 
 
-    /* Camera Zone (相機專區) */
+    /* Camera Zone (相機專區 — 精巧比例 + Snapchat 濾鏡鏡頭) */
     .cam-stage {
       position: relative;
       width: 100%;
+      max-width: 300px;
+      margin-left: auto;
+      margin-right: auto;
       aspect-ratio: 3 / 4;
-      max-height: 62dvh;
-      border-radius: 24px;
+      max-height: 44dvh;
+      border-radius: 22px;
       overflow: hidden;
       background: #05070d;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.68);
+    }
+    .cam-overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
     }
     .cam-video, .cam-photo {
       width: 100%;
@@ -1635,18 +1646,19 @@
           </div>
         </div>
 
-        <!-- Viewfinder / Captured Preview Stage -->
+        <!-- Viewfinder / Captured Preview Stage (Compact) -->
         <div class="cam-stage mb-3">
           <video id="camVideo" class="cam-video" autoplay muted playsinline webkit-playsinline></video>
           <img id="camPreviewImg" src="" alt="" class="cam-photo hidden" />
+          <canvas id="camOverlayCanvas" class="cam-overlay-canvas" width="450" height="600"></canvas>
           <div id="camFlash" class="cam-flash"></div>
           <div id="camCountdownOverlay" class="hidden absolute inset-0 z-15 flex items-center justify-center bg-black/35 text-7xl font-extrabold text-white drop-shadow-lg pointer-events-none">3</div>
 
           <!-- Camera Fallback / Permission Prompt Overlay -->
-          <div id="camErrorBox" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-[#090d16]/95">
-            <div class="text-4xl mb-2.5">📷</div>
-            <div id="camErrorMsg" class="text-sm font-extrabold text-white mb-1.5">尚未啟動相機</div>
-            <div class="text-xs text-slate-400 mb-4 max-w-[260px] leading-relaxed">請允許 LinkUp 存取相機權限，或直接從相簿選取相片套用濾鏡。</div>
+          <div id="camErrorBox" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 text-center bg-[#090d16]/95">
+            <div class="text-3xl mb-2">📷</div>
+            <div id="camErrorMsg" class="text-sm font-extrabold text-white mb-1">尚未啟動相機</div>
+            <div class="text-xs text-slate-400 mb-3 max-w-[230px] leading-relaxed">請允許 LinkUp 存取相機，或直接從相簿選相套用 Snapchat 濾鏡。</div>
             <div class="flex flex-wrap items-center justify-center gap-2">
               <button type="button" id="btnCamRetry" class="lu-btn lu-btn-primary lu-btn-sm">📷 開啟相機</button>
               <label class="lu-btn lu-btn-glass lu-btn-sm cursor-pointer">🖼️ 相簿選相<input type="file" id="camAlbumInFallback" accept="image/*" class="hidden" /></label>
@@ -1654,11 +1666,14 @@
           </div>
         </div>
 
-        <!-- Filter Selector Rail (Works live AND on captured photo!) -->
+        <!-- Snapchat-Style Dual Filter Panel: 特效鏡頭 (AR Lenses) + 色調濾鏡 (Color Filters) -->
         <div class="glass-card p-2.5 mb-3">
-          <div class="flex items-center justify-between px-1 mb-2">
-            <span class="text-[11.5px] font-bold text-slate-300">✨ 濾鏡效果（即時預覽與套用）</span>
-            <button type="button" id="btnCamResetFilter" class="text-[11px] font-bold text-blue-400 bg-transparent border-0 p-0">重設原圖</button>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-[#0b0d14] border border-white/10">
+              <button type="button" id="btnCamModeLens" class="px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white" data-cam-mode="lens">🎭 特效鏡頭 (11)</button>
+              <button type="button" id="btnCamModeColor" class="px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300" data-cam-mode="color">🎨 色調濾鏡 (16)</button>
+            </div>
+            <button type="button" id="btnCamResetFilter" class="text-[11px] font-bold text-blue-400 bg-transparent border-0 p-0 shrink-0">全部重設</button>
           </div>
           <div id="camFiltersRail" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
         </div>
@@ -2515,15 +2530,34 @@
     const TOPICS = ["全部", "日常", "美食", "香港好去處", "科技", "音樂電影"];
     const CAM_FILTERS = [
       { id: "none", name: "原圖", icon: "✨", css: "none" },
-      { id: "warm", name: "暖陽", icon: "☀️", css: "brightness(1.06) contrast(1.04) saturate(1.22) sepia(0.22)" },
-      { id: "cool", name: "冷藍", icon: "❄️", css: "brightness(1.03) contrast(1.06) saturate(1.12) hue-rotate(-14deg)" },
-      { id: "vintage", name: "復古", icon: "🎞️", css: "contrast(0.94) brightness(1.04) sepia(0.38) saturate(0.88)" },
-      { id: "bw", name: "黑白", icon: "🖤", css: "grayscale(1) contrast(1.18) brightness(1.02)" },
-      { id: "vivid", name: "鮮明", icon: "🌈", css: "contrast(1.12) saturate(1.48) brightness(1.03)" },
-      { id: "dreamy", name: "夢幻", icon: "🌸", css: "brightness(1.1) contrast(0.92) saturate(1.28) hue-rotate(8deg)" },
-      { id: "cyber", name: "霓虹", icon: "⚡", css: "contrast(1.24) saturate(1.65) hue-rotate(28deg)" },
-      { id: "sepia", name: "懷舊", icon: "📜", css: "sepia(0.75) contrast(1.05) brightness(0.98)" },
-      { id: "drama", name: "劇院", icon: "🎬", css: "contrast(1.32) saturate(0.82) brightness(0.94)" }
+      { id: "beauty", name: "美肌柔光", icon: "🫧", css: "brightness(1.09) contrast(0.95) saturate(1.12)" },
+      { id: "fresh", name: "日系清新", icon: "🍃", css: "brightness(1.08) contrast(0.96) saturate(1.18) hue-rotate(-6deg)" },
+      { id: "warm", name: "暖陽", icon: "☀️", css: "brightness(1.06) contrast(1.04) saturate(1.24) sepia(0.22)" },
+      { id: "sunset", name: "日落金", icon: "🌇", css: "brightness(1.04) contrast(1.08) saturate(1.38) sepia(0.32) hue-rotate(-10deg)" },
+      { id: "cool", name: "冷藍", icon: "❄️", css: "brightness(1.03) contrast(1.06) saturate(1.12) hue-rotate(-18deg)" },
+      { id: "pink", name: "夢幻粉紫", icon: "🌸", css: "brightness(1.1) contrast(0.93) saturate(1.32) hue-rotate(12deg)" },
+      { id: "vivid", name: "鮮明", icon: "🌈", css: "contrast(1.14) saturate(1.55) brightness(1.03)" },
+      { id: "vintage", name: "底片復古", icon: "🎞️", css: "contrast(0.94) brightness(1.04) sepia(0.4) saturate(0.88)" },
+      { id: "caramel", name: "焦糖拿鐵", icon: "☕", css: "sepia(0.45) contrast(1.08) brightness(0.98) saturate(1.15)" },
+      { id: "forest", name: "森林青", icon: "🌲", css: "contrast(1.08) saturate(1.18) hue-rotate(42deg) brightness(0.97)" },
+      { id: "cyber", name: "賽博霓虹", icon: "⚡", css: "contrast(1.26) saturate(1.75) hue-rotate(28deg)" },
+      { id: "bw", name: "黑白電影", icon: "🖤", css: "grayscale(1) contrast(1.22) brightness(1.02)" },
+      { id: "sepia", name: "懷舊", icon: "📜", css: "sepia(0.78) contrast(1.05) brightness(0.98)" },
+      { id: "drama", name: "劇院", icon: "🎬", css: "contrast(1.34) saturate(0.8) brightness(0.93)" },
+      { id: "invert", name: "反色幻境", icon: "🔮", css: "invert(0.92) hue-rotate(180deg) contrast(1.1)" }
+    ];
+    const CAM_LENSES = [
+      { id: "none", name: "無特效", icon: "⭕" },
+      { id: "dog", name: "經典狗狗", icon: "🐶" },
+      { id: "cat", name: "可愛貓耳", icon: "🐱" },
+      { id: "sunglasses", name: "酷炫墨鏡", icon: "😎" },
+      { id: "crown", name: "黃金皇冠", icon: "👑" },
+      { id: "hearts", name: "愛心泡泡", icon: "💖" },
+      { id: "rainbow", name: "彩虹雲朵", icon: "🌈" },
+      { id: "sparkles", name: "閃耀星塵", icon: "✨" },
+      { id: "polaroid", name: "拍立得", icon: "📸" },
+      { id: "filmdate", name: "復古日期", icon: "🎞️" },
+      { id: "fire", name: "烈焰光環", icon: "🔥" }
     ];
     const SUBS = ["主頁 · 動態與串文", "濾鏡相機專區", "即時聊天室", "搜尋並加朋友", "個人主頁與推播"];
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -2622,6 +2656,8 @@
         facing: "user",
         mirror: true,
         filterId: "none",
+        lensId: "none",
+        panelMode: "lens",
         timerSec: 0,
         counting: false,
         rawPhoto: "",
@@ -7157,23 +7193,227 @@
     }
 
     /* =====================================================================
-       15B. FILTER CAMERA ZONE (相機專區)
+       15B. FILTER CAMERA ZONE (相機專區 — Snapchat 特效鏡頭 + 色調濾鏡)
        ===================================================================== */
     function getActiveCamFilter() {
       return CAM_FILTERS.find((f) => f.id === S.cam.filterId) || CAM_FILTERS[0];
+    }
+
+    function getActiveCamLens() {
+      return CAM_LENSES.find((l) => l.id === S.cam.lensId) || CAM_LENSES[0];
+    }
+
+    function drawSnapchatLensOnCtx(ctx, W, H, lensId) {
+      if (!ctx || !lensId || lensId === "none") return;
+      ctx.save();
+      ctx.filter = "none";
+
+      if (lensId === "dog") {
+        /* Classic Snapchat Dog Ears + Nose + Tongue */
+        ctx.fillStyle = "#8B5A2B";
+        ctx.beginPath(); ctx.ellipse(W * 0.22, H * 0.24, W * 0.11, H * 0.12, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(W * 0.78, H * 0.24, W * 0.11, H * 0.12, 0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#5C3A1B";
+        ctx.beginPath(); ctx.ellipse(W * 0.22, H * 0.25, W * 0.06, H * 0.07, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(W * 0.78, H * 0.25, W * 0.06, H * 0.07, 0.35, 0, Math.PI * 2); ctx.fill();
+        /* Dog Nose */
+        ctx.fillStyle = "#2b1b12";
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.55, W * 0.075, H * 0.042, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.beginPath(); ctx.ellipse(W * 0.475, H * 0.538, W * 0.022, H * 0.01, -0.2, 0, Math.PI * 2); ctx.fill();
+        /* Cute Pink Tongue */
+        ctx.fillStyle = "#fb7185";
+        ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.69, W * 0.06, H * 0.068, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#e11d48";
+        ctx.lineWidth = Math.max(2, W * 0.006);
+        ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.64); ctx.lineTo(W * 0.5, H * 0.72); ctx.stroke();
+      } else if (lensId === "cat") {
+        /* Cute Cat Ears + Whiskers + Blush */
+        const drawEar = (cx, flip) => {
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.moveTo(cx, H * 0.11);
+          ctx.lineTo(cx - flip * W * 0.11, H * 0.28);
+          ctx.lineTo(cx + flip * W * 0.09, H * 0.25);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f472b6";
+          ctx.beginPath();
+          ctx.moveTo(cx, H * 0.145);
+          ctx.lineTo(cx - flip * W * 0.065, H * 0.255);
+          ctx.lineTo(cx + flip * W * 0.055, H * 0.235);
+          ctx.closePath(); ctx.fill();
+        };
+        drawEar(W * 0.25, 1);
+        drawEar(W * 0.75, -1);
+        /* Pink Blush */
+        ctx.fillStyle = "rgba(244, 114, 182, 0.32)";
+        ctx.beginPath(); ctx.ellipse(W * 0.27, H * 0.58, W * 0.08, H * 0.032, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(W * 0.73, H * 0.58, W * 0.08, H * 0.032, 0, 0, Math.PI * 2); ctx.fill();
+        /* Whiskers */
+        ctx.strokeStyle = "rgba(255,255,255,0.88)";
+        ctx.lineWidth = Math.max(2, W * 0.006);
+        ctx.lineCap = "round";
+        [[-1, 0.54], [-1, 0.58], [-1, 0.62], [1, 0.54], [1, 0.58], [1, 0.62]].forEach(([dir, y], i) => {
+          const dy = ((i % 3) - 1) * H * 0.015;
+          ctx.beginPath();
+          ctx.moveTo(W * (0.5 + dir * 0.14), H * y);
+          ctx.lineTo(W * (0.5 + dir * 0.34), H * y + dy);
+          ctx.stroke();
+        });
+      } else if (lensId === "sunglasses") {
+        /* Cool Neon Sunglasses */
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = Math.max(3, W * 0.01);
+        const drawLens = (x, y, w, h) => {
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, w, h, w * 0.24) : ctx.rect(x, y, w, h);
+          ctx.fill(); ctx.stroke();
+        };
+        drawLens(W * 0.19, H * 0.39, W * 0.26, H * 0.105);
+        drawLens(W * 0.55, H * 0.39, W * 0.26, H * 0.105);
+        ctx.beginPath(); ctx.moveTo(W * 0.45, H * 0.43); ctx.lineTo(W * 0.55, H * 0.43); ctx.stroke();
+        /* Lens Shine */
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = Math.max(2, W * 0.008);
+        ctx.beginPath(); ctx.moveTo(W * 0.23, H * 0.47); ctx.lineTo(W * 0.31, H * 0.41); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W * 0.59, H * 0.47); ctx.lineTo(W * 0.67, H * 0.41); ctx.stroke();
+      } else if (lensId === "crown") {
+        /* Golden Crown + Sparkles */
+        ctx.font = `${Math.round(W * 0.24)}px serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("👑", W * 0.5, H * 0.17);
+        ctx.font = `${Math.round(W * 0.09)}px serif`;
+        ctx.fillText("✨", W * 0.26, H * 0.16);
+        ctx.fillText("✨", W * 0.74, H * 0.16);
+      } else if (lensId === "hearts") {
+        /* Floating Hearts Frame */
+        const pts = [[0.14,0.14,0.11],[0.86,0.16,0.12],[0.12,0.82,0.12],[0.88,0.8,0.11],[0.5,0.1,0.09],[0.26,0.24,0.07],[0.76,0.26,0.08]];
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        pts.forEach(([x, y, s], idx) => {
+          ctx.font = `${Math.round(W * s)}px serif`;
+          ctx.fillText(idx % 2 === 0 ? "💖" : "💕", W * x, H * y);
+        });
+      } else if (lensId === "rainbow") {
+        /* Rainbow Arc + Clouds */
+        const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7"];
+        colors.forEach((col, i) => {
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = Math.max(4, W * 0.022);
+          ctx.beginPath();
+          ctx.arc(W * 0.5, H * 0.34, W * (0.42 - i * 0.024), Math.PI * 1.05, Math.PI * 1.95);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        ctx.font = `${Math.round(W * 0.14)}px serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("☁️", W * 0.15, H * 0.31);
+        ctx.fillText("☁️", W * 0.85, H * 0.31);
+      } else if (lensId === "sparkles") {
+        /* Dreamy Sparkle Dust */
+        const pts = [[0.16,0.18,0.1],[0.82,0.22,0.12],[0.22,0.75,0.09],[0.78,0.72,0.11],[0.5,0.12,0.08],[0.88,0.5,0.08],[0.12,0.48,0.08]];
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        pts.forEach(([x, y, s], i) => {
+          ctx.font = `${Math.round(W * s)}px serif`;
+          ctx.fillText(i % 2 === 0 ? "✨" : "⭐", W * x, H * y);
+        });
+      } else if (lensId === "polaroid") {
+        /* Polaroid Frame with Date Stamp */
+        const pad = Math.round(W * 0.055);
+        const bot = Math.round(H * 0.16);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, pad);
+        ctx.fillRect(0, 0, pad, H);
+        ctx.fillRect(W - pad, 0, pad, H);
+        ctx.fillRect(0, H - bot, W, bot);
+        const d = new Date();
+        const stamp = `LinkUp · ${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+        ctx.fillStyle = "#334155";
+        ctx.font = `700 ${Math.round(W * 0.052)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(stamp, W * 0.5, H - bot * 0.48);
+      } else if (lensId === "filmdate") {
+        /* Retro Film Border + Orange Date Stamp */
+        const bar = Math.round(H * 0.055);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.82)";
+        ctx.fillRect(0, 0, W, bar);
+        ctx.fillRect(0, H - bar, W, bar);
+        const d = new Date();
+        const yy = String(d.getFullYear()).slice(-2);
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        ctx.font = `800 ${Math.round(W * 0.06)}px ui-monospace, SFMono-Regular, monospace`;
+        ctx.fillStyle = "#fb923c";
+        ctx.shadowColor = "rgba(249, 115, 22, 0.85)";
+        ctx.shadowBlur = 8;
+        ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+        ctx.fillText(`'${yy} ${mm} ${dd}`, W * 0.93, H - bar - H * 0.025);
+      } else if (lensId === "fire") {
+        /* Flame Aura */
+        const grad = ctx.createLinearGradient(0, H * 0.65, 0, H);
+        grad.addColorStop(0, "rgba(249, 115, 22, 0)");
+        grad.addColorStop(1, "rgba(239, 68, 68, 0.45)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, H * 0.65, W, H * 0.35);
+        ctx.font = `${Math.round(W * 0.14)}px serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        [0.14, 0.32, 0.5, 0.68, 0.86].forEach((x, i) => {
+          ctx.fillText("🔥", W * x, H * (i % 2 === 0 ? 0.98 : 0.95));
+        });
+      }
+      ctx.restore();
+    }
+
+    function renderCameraLiveOverlay() {
+      const ov = $("camOverlayCanvas");
+      if (!ov) return;
+      const ctx = ov.getContext("2d");
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      /* Only draw live overlay when in live camera mode; captured photo already has it baked */
+      if (!S.cam.rawPhoto && S.cam.lensId && S.cam.lensId !== "none") {
+        drawSnapchatLensOnCtx(ctx, ov.width, ov.height, S.cam.lensId);
+      }
     }
 
     function renderCameraFiltersRail() {
       const rail = $("camFiltersRail");
       if (!rail) return;
       const fObj = getActiveCamFilter();
-      if ($("camFilterBadge")) $("camFilterBadge").textContent = `${fObj.icon} ${fObj.name}`;
-      rail.innerHTML = CAM_FILTERS.map((f) =>
-        `<button type="button" class="cam-filter-pill${S.cam.filterId === f.id ? " active" : ""}" data-cam-filter="${esc(f.id)}">
-          <span class="text-lg leading-none">${f.icon}</span>
-          <span>${esc(f.name)}</span>
-        </button>`
-      ).join("");
+      const lObj = getActiveCamLens();
+      const badgeParts = [];
+      if (lObj.id !== "none") badgeParts.push(`${lObj.icon} ${lObj.name}`);
+      if (fObj.id !== "none") badgeParts.push(`${fObj.icon} ${fObj.name}`);
+      if ($("camFilterBadge")) $("camFilterBadge").textContent = badgeParts.length ? badgeParts.join(" · ") : "✨ 原圖";
+
+      const isLens = S.cam.panelMode !== "color";
+      if ($("btnCamModeLens")) {
+        $("btnCamModeLens").className = isLens
+          ? "px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white"
+          : "px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300";
+      }
+      if ($("btnCamModeColor")) {
+        $("btnCamModeColor").className = !isLens
+          ? "px-3 py-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white"
+          : "px-3 py-1 rounded-lg text-[11px] font-extrabold text-slate-300";
+      }
+
+      if (isLens) {
+        rail.innerHTML = CAM_LENSES.map((l) =>
+          `<button type="button" class="cam-filter-pill${S.cam.lensId === l.id ? " active" : ""}" data-cam-lens="${esc(l.id)}">
+            <span class="text-xl leading-none">${l.icon}</span>
+            <span>${esc(l.name)}</span>
+          </button>`
+        ).join("");
+      } else {
+        rail.innerHTML = CAM_FILTERS.map((f) =>
+          `<button type="button" class="cam-filter-pill${S.cam.filterId === f.id ? " active" : ""}" data-cam-filter="${esc(f.id)}">
+            <span class="text-lg leading-none">${f.icon}</span>
+            <span>${esc(f.name)}</span>
+          </button>`
+        ).join("");
+      }
     }
 
     function applyCameraVisualState() {
@@ -7200,10 +7440,11 @@
         tBtn.classList.toggle("lu-btn-primary", S.cam.timerSec > 0);
         tBtn.classList.toggle("lu-btn-glass", S.cam.timerSec === 0);
       }
+      renderCameraLiveOverlay();
       renderCameraFiltersRail();
     }
 
-    function bakeFilterOntoDataUrl(rawUrl, filterCss, cb) {
+    function bakeFilterOntoDataUrl(rawUrl, filterCss, lensId, cb) {
       if (!rawUrl) return cb("");
       const img = new Image();
       img.onload = () => {
@@ -7220,6 +7461,10 @@
         ctx.imageSmoothingQuality = "high";
         try { ctx.filter = filterCss && filterCss !== "none" ? filterCss : "none"; } catch (e) {}
         ctx.drawImage(img, 0, 0, w, h);
+        ctx.filter = "none";
+        if (lensId && lensId !== "none") {
+          drawSnapchatLensOnCtx(ctx, w, h, lensId);
+        }
         let out = cv.toDataURL("image/jpeg", 0.90);
         if (out.length > 780000) out = cv.toDataURL("image/jpeg", 0.80);
         cb(out);
@@ -7262,7 +7507,7 @@
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: S.cam.facing }, width: { ideal: 1280 }, height: { ideal: 1600 } },
+          video: { facingMode: { ideal: S.cam.facing }, width: { ideal: 960 }, height: { ideal: 1280 } },
           audio: false
         });
         if (S.tab !== 1 || S.cam.rawPhoto) {
@@ -7309,7 +7554,7 @@
       stopCameraStream();
 
       const fObj = getActiveCamFilter();
-      bakeFilterOntoDataUrl(rawUrl, fObj.css, (baked) => {
+      bakeFilterOntoDataUrl(rawUrl, fObj.css, S.cam.lensId, (baked) => {
         S.cam.bakedPhoto = baked || rawUrl;
         renderCameraZone();
       });
@@ -7345,16 +7590,25 @@
       }, 1000);
     }
 
+    function rebakeCameraPhotoIfCaptured() {
+      if (!S.cam.rawPhoto) return;
+      const fObj = getActiveCamFilter();
+      bakeFilterOntoDataUrl(S.cam.rawPhoto, fObj.css, S.cam.lensId, (baked) => {
+        S.cam.bakedPhoto = baked || S.cam.rawPhoto;
+        if ($("camPreviewImg")) $("camPreviewImg").src = S.cam.bakedPhoto;
+      });
+    }
+
     function selectCameraFilter(fid) {
       S.cam.filterId = fid || "none";
       applyCameraVisualState();
-      if (S.cam.rawPhoto) {
-        const fObj = getActiveCamFilter();
-        bakeFilterOntoDataUrl(S.cam.rawPhoto, fObj.css, (baked) => {
-          S.cam.bakedPhoto = baked || S.cam.rawPhoto;
-          if ($("camPreviewImg")) $("camPreviewImg").src = S.cam.bakedPhoto;
-        });
-      }
+      rebakeCameraPhotoIfCaptured();
+    }
+
+    function selectCameraLens(lid) {
+      S.cam.lensId = lid || "none";
+      applyCameraVisualState();
+      rebakeCameraPhotoIfCaptured();
     }
 
     function loadAlbumPhotoIntoCamera(file) {
@@ -7363,7 +7617,7 @@
         stopCameraStream();
         S.cam.rawPhoto = url;
         const fObj = getActiveCamFilter();
-        bakeFilterOntoDataUrl(url, fObj.css, (baked) => {
+        bakeFilterOntoDataUrl(url, fObj.css, S.cam.lensId, (baked) => {
           S.cam.bakedPhoto = baked || url;
           renderCameraZone();
         });
@@ -7375,6 +7629,17 @@
       S.cam.bakedPhoto = "";
       renderCameraZone();
       startCameraStream();
+    }
+
+    function hlText(raw, q) {
+      const str = String(raw || "");
+      const rx = q ? new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|#[\w\u4e00-\u9fa5]+)`, "gi") : /(#[\w一-龥]+)/g;
+      return str.split(rx).map((part) => {
+        if (!part) return "";
+        if (q && part.toLowerCase() === q.toLowerCase()) return `<mark class="hl">${esc(part)}</mark>`;
+        if (part.charAt(0) === "#") return `<span class="htag" data-tag="${esc(part)}">${esc(part)}</span>`;
+        return esc(part);
+      }).join("").replace(/\n/g, "<br/>");
     }
 
     function renderThreads() {
@@ -7716,7 +7981,7 @@
         S.cam.timerSec = S.cam.timerSec === 0 ? 3 : 0;
         applyCameraVisualState();
       });
-      $("btnCamResetFilter").addEventListener("click", () => selectCameraFilter("none"));
+      $("btnCamResetFilter").addEventListener("click", () => { S.cam.filterId = "none"; S.cam.lensId = "none"; applyCameraVisualState(); rebakeCameraPhotoIfCaptured(); });
       $("camAlbumIn").addEventListener("change", (e) => {
         const f = e.target.files[0]; e.target.value = "";
         loadAlbumPhotoIntoCamera(f);
@@ -8209,10 +8474,12 @@
           return;
         }
 
-        const el = e.target.closest("[data-feed-sub],[data-cam-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
+        const el = e.target.closest("[data-feed-sub],[data-cam-mode],[data-cam-lens],[data-cam-filter],[data-note-vis],[data-note-emoji],[data-view-note],[data-del-post],[data-del-thread],[data-open-vo],[data-report-kind],[data-report-reason],[data-admin-filter],[data-toggle-blur],[data-admin-delete-report],[data-admin-dismiss-report],[data-toggle-cf],[data-post-vis],[data-story-vis],[data-thread-vis],[data-chat-filter],[data-open-group],[data-vplay],[data-vseek],[data-vrate],[data-del-msg],[data-cg-grad],[data-cg-emoji],[data-cg-toggle],[data-gi-act],[data-gi-grad],[data-gi-emoji],[data-gi-add],[data-gi-toggle-admin],[data-gi-kick],[data-up-tab],[data-up-act],[data-copy-txt],[data-quick-login],[data-close],[data-act],[data-open-chat],[data-add-req],[data-cancel-req],[data-accept-req],[data-decline-req],[data-quote],[data-open-prev],[data-open-img],[data-play-mine],[data-play-user],[data-del-story],[data-like-post],[data-cmt-post],[data-dm-post],[data-toggle-th-replies],[data-like-th],[data-rep-th],[data-reply-th],[data-tag],[data-topic],[data-ep-grad],[data-ep-emoji],[data-qemoji]");
         if (!el) return;
 
         if (el.hasAttribute("data-feed-sub")) { setFeedSubTab(el.getAttribute("data-feed-sub")); return; }
+        if (el.hasAttribute("data-cam-mode")) { S.cam.panelMode = el.getAttribute("data-cam-mode"); renderCameraFiltersRail(); return; }
+        if (el.hasAttribute("data-cam-lens")) { selectCameraLens(el.getAttribute("data-cam-lens")); return; }
         if (el.hasAttribute("data-cam-filter")) { selectCameraFilter(el.getAttribute("data-cam-filter")); return; }
         if (el.hasAttribute("data-close")) { $(el.getAttribute("data-close")).classList.remove("open"); return; }
         if (el.hasAttribute("data-toggle-cf")) { e.stopPropagation(); toggleCloseFriend(el.getAttribute("data-toggle-cf")); return; }
