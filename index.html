@@ -5732,55 +5732,89 @@
       });
     }
 
+    const _musicSearchCache = Object.create(null);
+
+    function parseItunesPayload(raw) {
+      if (!raw) return null;
+      if (Array.isArray(raw.results)) return raw;
+      if (raw.data && Array.isArray(raw.data.results)) return raw.data;
+      if (typeof raw.contents === "string") {
+        try {
+          const p = JSON.parse(raw.contents);
+          if (p && Array.isArray(p.results)) return p;
+        } catch (e) {}
+      }
+      if (typeof raw === "string") {
+        try {
+          const p2 = JSON.parse(raw);
+          if (p2 && Array.isArray(p2.results)) return p2;
+        } catch (e2) {}
+      }
+      return null;
+    }
+
     async function fetchItunesMultiFallback(term) {
-      const baseUrl = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`;
+      const key = String(term || "").trim().toLowerCase();
+      if (_musicSearchCache[key] && (Date.now() - _musicSearchCache[key].ts < 600000)) {
+        return _musicSearchCache[key].data;
+      }
+
+      const itunesUrl = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`;
       const fetchJsonWithTimeout = async (url, ms) => {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
         const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 6000) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
           if (!res.ok) throw new Error("HTTP " + res.status);
-          return await res.json();
+          const txt = await res.text();
+          if (/rate limit has been exceeded/i.test(txt)) throw new Error("rate_limited");
+          const parsed = parseItunesPayload(txt);
+          if (!parsed) throw new Error("invalid_json");
+          return parsed;
         } finally {
           if (t) clearTimeout(t);
         }
       };
 
-      /* 0. Own Cloudflare Worker proxy (100% iOS/iPadOS/5G/Private Relay compatible) */
+      const endpoints = [];
+      const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
+      if (workerBase) endpoints.push({ url: `${workerBase}/music?term=${encodeURIComponent(term)}`, ms: 5500 });
+      endpoints.push({ url: `https://api.allorigins.win/get?url=${encodeURIComponent(itunesUrl)}`, ms: 6500 });
+      endpoints.push({ url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(itunesUrl)}`, ms: 6500 });
+      endpoints.push({ url: `https://corsproxy.io/?${encodeURIComponent(itunesUrl)}`, ms: 6500 });
+      endpoints.push({ url: itunesUrl, ms: 4500 });
+
       try {
-        const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
-        if (workerBase) {
-          const d0 = await fetchJsonWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 6000);
-          if (d0 && Array.isArray(d0.results)) return d0;
+        const winner = await new Promise((resolve, reject) => {
+          let settled = false;
+          let failCount = 0;
+          endpoints.forEach((ep) => {
+            fetchJsonWithTimeout(ep.url, ep.ms)
+              .then((data) => {
+                if (!settled && data && Array.isArray(data.results)) {
+                  settled = true;
+                  resolve(data);
+                }
+              })
+              .catch(() => {
+                failCount++;
+                if (!settled && failCount >= endpoints.length) {
+                  reject(new Error("all_failed"));
+                }
+              });
+          });
+        });
+        _musicSearchCache[key] = { ts: Date.now(), data: winner };
+        return winner;
+      } catch (eRace) {}
+
+      try {
+        const dJsonp = await fetchItunesJsonp(term);
+        if (dJsonp && Array.isArray(dJsonp.results)) {
+          _musicSearchCache[key] = { ts: Date.now(), data: dJsonp };
+          return dJsonp;
         }
-      } catch (e0) {}
-
-      /* 1. Direct iTunes API fetch */
-      try {
-        const d1 = await fetchJsonWithTimeout(baseUrl, 4500);
-        if (d1 && Array.isArray(d1.results)) return d1;
-      } catch (e1) {}
-
-      /* 2. iTunes JSONP */
-      try {
-        const d2 = await fetchItunesJsonp(term);
-        if (d2 && Array.isArray(d2.results)) return d2;
-      } catch (e2) {}
-
-      /* 3. CORS-safe public proxy fallback #1 (allorigins) */
-      try {
-        const wrap = await fetchJsonWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(baseUrl)}`, 7000);
-        if (wrap && wrap.contents) {
-          const parsed = JSON.parse(wrap.contents);
-          if (parsed && Array.isArray(parsed.results)) return parsed;
-        }
-      } catch (e3) {}
-
-      /* 4. CORS-safe public proxy fallback #2 (codetabs) */
-      try {
-        const d4 = await fetchJsonWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(baseUrl)}`, 7000);
-        if (d4 && Array.isArray(d4.results)) return d4;
-      } catch (e4) {}
+      } catch (eJp) {}
 
       throw new Error("all_failed");
     }
@@ -5809,7 +5843,7 @@
         }
         box.innerHTML = items.map((m, idx) => `
           <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#0b0d14]/85 border border-white/10">
-            ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-11 h-11 rounded-xl bg-rose-500/20 flex items-center justify-center text-lg shrink-0">🎵</div>`}
+            ${m.artwork ? `<img src="${esc(m.artwork)}" alt="" class="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-800" />` : `<div class="w-11 h-11 rounded-xl bg-rose-500/20 flex items-center justify-center shrink-0">${appleMusicIconSvg(24)}</div>`}
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-white truncate">${esc(m.title)}</div>
               <div class="text-[11px] text-slate-400 truncate">${esc(m.artist)}</div>
