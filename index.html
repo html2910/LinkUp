@@ -5714,7 +5714,7 @@
           if (script.parentNode) script.parentNode.removeChild(script);
         };
         const timer = setTimeout(() => {
-          if (!done) { cleanup(); reject(new Error("jsonp_timeout_" + (timeoutMs || 5500) + "ms")); }
+          if (!done) { cleanup(); reject(new Error("timeout")); }
         }, timeoutMs || 5500);
         window[cbName] = (data) => {
           if (done) return;
@@ -5726,7 +5726,7 @@
           if (done) return;
           clearTimeout(timer);
           cleanup();
-          reject(new Error("jsonp_blocked_or_network_err"));
+          reject(new Error("network_err"));
         };
         const sep = url.includes("?") ? "&" : "?";
         script.src = `${url}${sep}${cbParam || "callback"}=${cbName}`;
@@ -5785,22 +5785,17 @@
     async function fetchMusicItemsFast(term) {
       const key = String(term || "").trim().toLowerCase();
       if (_musicSearchCache[key] && (Date.now() - _musicSearchCache[key].ts < 600000)) {
-        return { items: _musicSearchCache[key].items, source: "快取", ms: 0, logs: [] };
+        return _musicSearchCache[key].items;
       }
 
       const fetchTextWithTimeout = async (url, ms) => {
         const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 5500) : null;
+        const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 6000) : null;
         try {
           const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error("HTTP " + res.status);
           const txt = await res.text();
-          if (!res.ok) {
-            const snippet = txt.replace(/\s+/g, " ").slice(0, 60);
-            throw new Error(`HTTP ${res.status}${snippet ? " (" + snippet + ")" : ""}`);
-          }
-          if (/rate limit has been exceeded/i.test(txt)) {
-            throw new Error("Apple 限流 (Rate limit)");
-          }
+          if (/rate limit has been exceeded/i.test(txt)) throw new Error("rate_limited");
           return txt;
         } finally {
           if (t) clearTimeout(t);
@@ -5810,113 +5805,67 @@
       const itunesHk = `https://itunes.apple.com/search?media=music&entity=song&country=HK&limit=15&term=${encodeURIComponent(term)}`;
       const workerBase = String(PUSH_WORKER_URL || "").replace(/\/+$/, "");
 
-      const routes = [
-        {
-          name: "1. Apple JSONP",
-          run: () => fetchJsonp(itunesHk, "callback", 5500).then((data) => {
-            const items = normalizeMusicItems(data);
-            if (!items.length) throw new Error(`0 首 (rawCount=${(data && data.resultCount) ?? "?"})`);
-            return items;
-          })
-        },
-        {
-          name: "2. Apple fetch",
-          run: () => fetchTextWithTimeout(itunesHk, 5500).then((txt) => {
-            const items = normalizeMusicItems(txt);
-            if (!items.length) throw new Error(`0 首 (len=${txt.length})`);
-            return items;
-          })
-        },
-        {
-          name: "3. Deezer JSONP",
-          run: () => fetchJsonp(`https://api.deezer.com/search?q=${encodeURIComponent(term)}&limit=15&output=jsonp`, "callback", 5500).then((data) => {
-            const items = normalizeMusicItems(data);
-            if (!items.length) {
-              const errMsg = data && data.error ? `${data.error.type || ""} ${data.error.message || ""}` : `0 首 (total=${(data && data.total) ?? "?"})`;
-              throw new Error(errMsg.trim());
-            }
-            return items;
-          })
-        },
-        {
-          name: "4. AllOrigins 代理",
-          run: () => fetchTextWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(itunesHk)}`, 5500).then((txt) => {
-            const items = normalizeMusicItems(txt);
-            if (!items.length) throw new Error(`0 首 (len=${txt.length})`);
-            return items;
-          })
-        }
-      ];
+      const tasks = [];
 
+      /* 1. Own Cloudflare Worker -> Google Apps Script US node (works reliably across all iPhone/iPad/PWA networks) */
       if (workerBase) {
-        routes.push({
-          name: "5. Worker /music",
-          run: () => fetchTextWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 5500).then((txt) => {
+        tasks.push(
+          fetchTextWithTimeout(`${workerBase}/music?term=${encodeURIComponent(term)}`, 6500).then((txt) => {
             const items = normalizeMusicItems(txt);
-            if (!items.length) throw new Error(`0 首 (${txt.replace(/\s+/g, " ").slice(0, 40)})`);
+            if (!items.length) throw new Error("empty");
             return items;
           })
-        });
+        );
       }
 
-      const routeStatus = routes.map((r) => ({ name: r.name, state: "等待回應中...", ms: 0 }));
-      const t0 = Date.now();
+      /* 2. Direct Apple iTunes JSONP */
+      tasks.push(
+        fetchJsonp(itunesHk, "callback", 5500).then((data) => {
+          const items = normalizeMusicItems(data);
+          if (!items.length) throw new Error("empty");
+          return items;
+        })
+      );
 
-      const result = await new Promise((resolve, reject) => {
+      /* 3. Direct Apple iTunes fetch */
+      tasks.push(
+        fetchTextWithTimeout(itunesHk, 5500).then((txt) => {
+          const items = normalizeMusicItems(txt);
+          if (!items.length) throw new Error("empty");
+          return items;
+        })
+      );
+
+      const items = await new Promise((resolve, reject) => {
         let settled = false;
-        let finished = 0;
-
-        const makeFailErr = (reason) => {
-          const err = new Error(reason);
-          err.debugLogs = routeStatus.map((s) => `${s.name}: ${s.state}${s.ms ? " (" + s.ms + "ms)" : ""}`);
-          return err;
-        };
-
+        let failed = 0;
         const hardTimer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            routeStatus.forEach((s) => {
-              if (s.state === "等待回應中...") { s.state = "逾時 (6.5s 未回應)"; s.ms = Date.now() - t0; }
-            });
-            reject(makeFailErr("timeout"));
-          }
-        }, 6500);
+          if (!settled) { settled = true; reject(new Error("timeout")); }
+        }, 7000);
 
-        routes.forEach((r, idx) => {
-          const rStart = Date.now();
-          r.run()
-            .then((items) => {
-              const dt = Date.now() - rStart;
-              routeStatus[idx] = { name: r.name, state: `成功 (${items.length} 首)`, ms: dt };
-              if (!settled && Array.isArray(items) && items.length) {
-                settled = true;
-                clearTimeout(hardTimer);
-                resolve({ items, source: r.name, ms: dt, logs: routeStatus.map((s) => `${s.name}: ${s.state}`) });
-              } else {
-                finished++;
-                if (!settled && finished >= routes.length) {
-                  settled = true;
-                  clearTimeout(hardTimer);
-                  reject(makeFailErr("all_empty"));
-                }
-              }
-            })
-            .catch((e) => {
-              const dt = Date.now() - rStart;
-              const msg = (e && (e.name === "AbortError" ? "請求逾時 (Abort)" : (e.message || String(e)))) || "未知錯誤";
-              routeStatus[idx] = { name: r.name, state: msg, ms: dt };
-              finished++;
-              if (!settled && finished >= routes.length) {
-                settled = true;
-                clearTimeout(hardTimer);
-                reject(makeFailErr("all_failed"));
-              }
-            });
+        tasks.forEach((p) => {
+          p.then((res) => {
+            if (!settled && Array.isArray(res) && res.length) {
+              settled = true;
+              clearTimeout(hardTimer);
+              resolve(res);
+            } else if (!settled) {
+              failed++;
+              if (failed >= tasks.length) { settled = true; clearTimeout(hardTimer); reject(new Error("all_empty")); }
+            }
+          }).catch(() => {
+            failed++;
+            if (!settled && failed >= tasks.length) {
+              settled = true;
+              clearTimeout(hardTimer);
+              reject(new Error("all_failed"));
+            }
+          });
         });
       });
 
-      _musicSearchCache[key] = { ts: Date.now(), items: result.items };
-      return result;
+      _musicSearchCache[key] = { ts: Date.now(), items };
+      return items;
     }
 
     async function searchAppleMusicCatalog() {
@@ -5924,11 +5873,10 @@
       const box = $("musicSearchResults");
       if (!q || !box) return;
       const mySeq = ++_musicSearchSeq;
-      box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋香港區曲庫 (v-debug-1)...</div>';
+      box.innerHTML = '<div class="p-5 text-center text-xs text-cyan-300 font-bold">⏳ 正在搜尋香港區曲庫...</div>';
       try {
-        const res = await fetchMusicItemsFast(q);
+        const items = await fetchMusicItemsFast(q);
         if (mySeq !== _musicSearchSeq) return;
-        const items = res.items || [];
         S.musicResults = items;
         if (!items.length) {
           box.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">找不到「${esc(q)}」的試聽歌曲，請換個關鍵字試試</div>`;
@@ -5943,34 +5891,14 @@
             </div>
             ${m.previewUrl ? `<button type="button" class="w-9 h-9 rounded-full bg-white/10 text-white text-xs font-extrabold flex items-center justify-center shrink-0 border-0" data-am-play="${esc(m.previewUrl)}" title="試聽 30 秒">▶</button>` : ""}
             <button type="button" class="lu-btn lu-btn-primary lu-btn-sm shrink-0" data-am-pick="${idx}">選擇</button>
-          </div>`).join("") + `<div class="pt-1 text-center text-[10px] text-slate-500">來源：${esc(res.source || "")} · ${res.ms || 0}ms · v-debug-1</div>`;
+          </div>`).join("");
         syncAppleMusicButtons();
       } catch (err) {
         if (mySeq !== _musicSearchSeq) return;
-        const modeTxt = isStandalonePWA() ? "主畫面 PWA" : "Safari 網頁";
-        const netTxt = navigator.onLine ? "線上" : "離線";
-        const iosMatch = (navigator.userAgent || "").match(/OS (\d+[_\d]*)/);
-        const iosVer = iosMatch ? "iOS " + iosMatch[1].replace(/_/g, ".") : "其他裝置";
-        const logs = Array.isArray(err && err.debugLogs) ? err.debugLogs : [String((err && err.message) || err || "unknown")];
-        const reportText = [
-          `[LinkUp 搜歌診斷 v-debug-1]`,
-          `環境: ${iosVer} | ${modeTxt} | 網路: ${netTxt}`,
-          `搜尋字: ${q}`,
-          ...logs
-        ].join("\n");
-
-        box.innerHTML = `<div class="p-3.5 text-xs space-y-2.5">
-          <div class="text-center text-rose-300 font-bold">搜尋失敗，以下為各線路除錯訊息（可截圖或複製）：</div>
-          <pre class="p-2.5 rounded-xl bg-black/70 border border-rose-500/30 text-[11px] leading-relaxed text-amber-200 font-mono whitespace-pre-wrap break-all m-0">${esc(reportText)}</pre>
-          <div class="flex flex-wrap justify-center gap-2">
-            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" id="btnCopyMusicDiag">📋 複製除錯訊息</button>
-            <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" id="btnManualSongPick">✍️ 手動加入「${esc(q)}」</button>
-          </div>
+        box.innerHTML = `<div class="p-5 text-center text-xs text-rose-300 space-y-2.5">
+          <div>暫時未能連線曲庫，請檢查網路後重試，或直接手動加入歌名。</div>
+          <button type="button" class="lu-btn lu-btn-glass lu-btn-sm" id="btnManualSongPick">✍️ 直接使用「${esc(q)}」作為配樂名稱</button>
         </div>`;
-
-        const cb = $("btnCopyMusicDiag");
-        if (cb) cb.onclick = () => copyText(reportText, "已複製除錯訊息");
-
         const mb = $("btnManualSongPick");
         if (mb) {
           mb.onclick = () => {
