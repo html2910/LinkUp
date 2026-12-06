@@ -2053,6 +2053,11 @@
       </div>
 
       <div class="px-3 pt-2 border-t border-white/10 bg-[#0f131f]/95 backdrop-blur-xl shrink-0" style="padding-bottom:max(12px,env(safe-area-inset-bottom));">
+        <div id="chatComposerReadOnly" class="hidden flex items-center justify-between gap-2.5 py-1.5">
+          <div class="text-xs font-bold text-slate-300 leading-snug">🔒 天文台天氣助手為單向通知，無法回覆訊息</div>
+          <button type="button" id="btnGoWeatherFromChat" class="lu-btn lu-btn-glass lu-btn-sm shrink-0">🌤️ 天氣設定</button>
+        </div>
+        <div id="chatComposerNormal">
         <div class="chat-emoji-rail flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
           <button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-base shrink-0" data-qemoji="😂">😂</button>
           <button type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-base shrink-0" data-qemoji="❤️">❤️</button>
@@ -2106,6 +2111,7 @@
           <button type="button" id="btnSendChat" class="w-11 h-11 min-w-[44px] rounded-full flex items-center justify-center text-white shrink-0 shadow-lg shadow-blue-900/40" style="background:var(--grad);" aria-label="發送">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
+        </div>
         </div>
       </div>
     </div>
@@ -2737,13 +2743,14 @@
       topicFilter: "全部",
       weather: {
         loading: false,
+        sending: false,
         loadedAt: 0,
         error: "",
         rhrread: null,
         flw: null,
         fnd: null,
         warnsum: null,
-        pref: { enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }
+        pref: { enabled: true, time: "07:30", district: "屯門", lastSentDate: "", updatedAt: 0 }
       },
       usersByDoc: {},   // key = docId
       usersById: {},    // key = lowercase account id (e.g. "html.2910")
@@ -2917,7 +2924,7 @@
         typingTo: raw.typingTo || "",
         typingAt: Number(raw.typingAt || 0),
         closeFriends: Array.isArray(raw.closeFriends) ? Array.from(new Set(raw.closeFriends.map(cleanId).filter(Boolean))) : [],
-        weatherAlert: (raw.weatherAlert && typeof raw.weatherAlert === "object") ? Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }, raw.weatherAlert) : null,
+        weatherAlert: (raw.weatherAlert && typeof raw.weatherAlert === "object") ? Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "", updatedAt: 0 }, raw.weatherAlert) : null,
         createdAt: Number(raw.createdAt || Date.now())
       };
     }
@@ -3085,6 +3092,10 @@
     function fmtTime(ts) {
       const d = new Date(ts || Date.now());
       return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function fmtDateTime(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${fmtTime(d.getTime())}`;
     }
     function fmtDateKey(ts) {
       const d = new Date(ts || Date.now());
@@ -4534,7 +4545,10 @@
           markConnected();
           snap.forEach((d) => {
             const u = registerUserInState(d.data(), d.id);
-            if (u && S.me && u.id === S.me.id) S.me = u;
+            if (u && S.me && u.id === S.me.id) {
+              S.me = u;
+              syncWeatherPrefFromUser(u);
+            }
           });
           saveWorldLocalOnly();
           renderAll();
@@ -4992,13 +5006,8 @@
         lastSeen: Date.now()
       });
 
-      /* Sync user weather alert preference & trigger morning check */
-      if (u.weatherAlert && typeof u.weatherAlert === "object") {
-        S.weather.pref = Object.assign({ enabled: true, time: "07:30", district: "屯門", lastSentDate: "" }, S.weather.pref, u.weatherAlert);
-        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
-      } else {
-        cloudSet(COL.USERS, u._docId, { weatherAlert: S.weather.pref });
-      }
+      /* Sync user weather alert preference (never overwrite cloud with defaults) */
+      syncWeatherPrefFromUser(u);
       setTimeout(() => { checkMorningWeatherTrigger(); }, 1800);
 
       /* Auto-bind OneSignal External ID */
@@ -6272,7 +6281,7 @@
             const likes = Array.isArray(p.likes) ? p.likes.map(canonicalId) : [];
             return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${p.visibility === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
               <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
-                <span>${fmtDatePill(p.createdAt)} ${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
+                <span>${fmtDateTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</span>
                 ${p.visibility === "close_friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold cf-pill shrink-0">⭐ 摯友</span>' : ""}
               </div>
               ${p.img ? `<img src="${esc(p.img)}" alt="" class="w-full max-h-72 object-contain bg-[#05070d] rounded-xl mb-2 block" />` : ""}
@@ -6300,7 +6309,7 @@
             : (tVis === "friends" ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">👥 好友</span>' : "");
           return `<div class="p-3 rounded-2xl bg-[#0b0d14]/80 border ${tVis === "close_friends" ? "border-emerald-500/35" : "border-white/5"} mb-2.5">
             <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-1.5">
-              <span>${fmtDatePill(t.createdAt)} ${fmtTime(t.createdAt)}</span>
+              <span>${fmtDateTime(t.createdAt)}</span>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${tVisBadge}
                 <span class="px-2 py-0.5 rounded-full bg-white/5 text-slate-300 font-bold">${esc(t.topic || "日常")}</span>
@@ -6319,7 +6328,7 @@
             ${isOpen ? `<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-col gap-1.5">
               ${replies.length ? replies.map((r) => {
                 const ru = getUser(r.authorUid || r.authorId);
-                return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#121726]/90 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${esc(r.text || "")}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtTime(r.createdAt)}</span>` : ""}</div>`;
+                return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#121726]/90 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${esc(r.text || "")}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtDateTime(r.createdAt)}</span>` : ""}</div>`;
               }).join("") : '<div class="text-[11px] text-slate-500 px-1">暫未有回覆，寫下第一則回覆吧</div>'}
               <div class="flex gap-2 mt-1">
                 <input type="text" id="upr_${esc(t.id)}" data-reply-enter="${esc(t.id)}" data-reply-inp="upr_${esc(t.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="回覆串文..." />
@@ -6968,11 +6977,19 @@
         const u = getUser(S.peerId);
         $("chatPeerAv").innerHTML = avHtml(u, 38);
         $("chatPeerName").textContent = u.name;
-        const isTyping = canonicalId(u.typingTo) === S.me.id && u.typingAt && (Date.now() - u.typingAt < 5000);
-        const isOnline = u.lastSeen && (Date.now() - u.lastSeen < 90000);
-        $("chatPeerSub").textContent = isTyping ? "正在輸入中..." : (isOnline ? `● 線上 · ${u.handle}` : u.handle);
+        if (S.peerId === HKO_BOT_ID) {
+          $("chatPeerSub").textContent = `📢 單向天氣通知 · ${u.handle}`;
+        } else {
+          const isTyping = canonicalId(u.typingTo) === S.me.id && u.typingAt && (Date.now() - u.typingAt < 5000);
+          const isOnline = u.lastSeen && (Date.now() - u.lastSeen < 90000);
+          $("chatPeerSub").textContent = isTyping ? "正在輸入中..." : (isOnline ? `● 線上 · ${u.handle}` : u.handle);
+        }
         arr = (S.msgs[S.chatId] || []).filter((m) => !isMsgHidden(m.id)).sort(cmpMsg);
       }
+
+      const isBotChat = !isGroup && S.peerId === HKO_BOT_ID;
+      if ($("chatComposerNormal")) $("chatComposerNormal").classList.toggle("hidden", isBotChat);
+      if ($("chatComposerReadOnly")) $("chatComposerReadOnly").classList.toggle("hidden", !isBotChat);
 
       if (!arr.length) {
         box.innerHTML = `<div class="m-auto px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-400">${isGroup ? "群組已建立，打聲招呼開始對話吧 👋" : "打聲招呼開始對話吧 👋"}</div>`;
@@ -7070,14 +7087,17 @@
         }
 
         const quoteSample = msgPreviewText(m);
-        const reportMsgBtn = (!sent && !m.deleted)
+        const isBotMsg = isBotChat || canonicalId(m.from) === HKO_BOT_ID;
+        const reportMsgBtn = (!sent && !m.deleted && !isBotMsg)
           ? `<button type="button" class="text-amber-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-report-kind="${isGroup ? "group_msg" : "msg"}" data-report-id="${esc(m.id)}">檢舉</button>`
           : "";
         const actionsHtml = m.deleted
           ? `<button type="button" class="text-slate-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">移除</button>`
-          : `<button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(quoteSample)}">回覆</button>
+          : (isBotMsg
+            ? `<button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`
+            : `<button type="button" class="text-blue-400 font-bold bg-transparent border-0 p-0 text-[11px]" data-quote="${esc(quoteSample)}">回覆</button>
              ${reportMsgBtn}
-             <button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`;
+             <button type="button" class="text-rose-400/90 font-bold bg-transparent border-0 p-0 text-[11px]" data-del-msg="${esc(m.id)}">刪除</button>`);
 
         const activeKey = isGroup ? ("g_" + S.groupId) : S.chatId;
         if (S.unreadAnchor && S.unreadAnchor.key === activeKey && m.id === S.unreadAnchor.msgId) {
@@ -7119,6 +7139,10 @@
 
       const peerId = canonicalId(targetPeerRef || S.peerId);
       if (!peerId) return;
+      if (peerId === HKO_BOT_ID) {
+        toast("天文台天氣助手為單向通知，無法回覆訊息");
+        return;
+      }
       const cid = cidOf(S.me.id, peerId);
       const txt = typeof textOverride === "string" ? textOverride.trim() : (voiceObj ? "" : $("chatInput").value.trim());
       let img = (typeof textOverride === "string" || voiceObj) ? "" : S.chatImg;
@@ -7173,12 +7197,6 @@
       saveAll();
       cloudSet(COL.MSGS, msgObj.id, msgObj);
       if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
-
-      /* If user messages the HKO Weather Bot, reply immediately with live weather */
-      if (peerId === HKO_BOT_ID) {
-        setTimeout(() => { deliverMorningWeatherBriefing({ manual: true, silentPush: true }); }, 350);
-        return;
-      }
 
       /* Trigger real iPhone/iPad Lock-Screen Push Notification */
       sendLockScreenPush({
@@ -7678,7 +7696,7 @@
               ${avHtml(u, 38)}
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
-                <div class="text-[11px] text-slate-400">${fmtTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
+                <div class="text-[11px] text-slate-400">${fmtDateTime(p.createdAt)}${p.loc ? " · " + esc(p.loc) : ""}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -7697,7 +7715,7 @@
           <div class="mt-2.5 flex flex-col gap-1.5">
             ${cmts.map((c) => {
               const cu = getUser(c.authorUid || c.authorId);
-              return `<div class="text-xs"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(cu.id)}">${esc(cu.name)}：</strong><span class="text-slate-300">${esc(c.text)}</span></div>`;
+              return `<div class="text-xs"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(cu.id)}">${esc(cu.name)}：</strong><span class="text-slate-300">${esc(c.text)}</span>${c.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtDateTime(c.createdAt)}</span>` : ""}</div>`;
             }).join("")}
             <div class="flex gap-2 mt-1.5">
               <input type="text" id="pc_${esc(p.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="新增留言..." />
@@ -7977,92 +7995,153 @@
       };
     }
 
+    function parseTimeToMins(hmStr) {
+      const parts = String(hmStr || "07:30").split(":");
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const hh = Number.isFinite(h) && h >= 0 && h <= 23 ? h : 7;
+      const mm = Number.isFinite(m) && m >= 0 && m <= 59 ? m : 30;
+      return hh * 60 + mm;
+    }
+
+    function syncWeatherPrefFromUser(u) {
+      if (!u || !u.weatherAlert || typeof u.weatherAlert !== "object") return;
+      const remote = u.weatherAlert;
+      const local = S.weather.pref || { enabled: true, time: "07:30", district: "屯門", lastSentDate: "", updatedAt: 0 };
+      const rUpd = Number(remote.updatedAt || 0);
+      const lUpd = Number(local.updatedAt || 0);
+      const todayStr = getHktDateParts().dateStr;
+
+      if (rUpd >= lUpd || !lUpd) {
+        const mergedLastSent = (remote.lastSentDate === todayStr || local.lastSentDate === todayStr)
+          ? todayStr
+          : (remote.lastSentDate || local.lastSentDate || "");
+        S.weather.pref = {
+          enabled: remote.enabled !== undefined ? !!remote.enabled : !!local.enabled,
+          time: remote.time || local.time || "07:30",
+          district: remote.district || local.district || "屯門",
+          lastSentDate: mergedLastSent,
+          updatedAt: Math.max(rUpd, lUpd)
+        };
+        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+      } else if (remote.lastSentDate === todayStr && local.lastSentDate !== todayStr) {
+        S.weather.pref.lastSentDate = todayStr;
+        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+      }
+    }
+
+    function hasDailyWeatherSentToday(dateStr) {
+      if (!S.me) return false;
+      const cid = cidOf(S.me.id, HKO_BOT_ID);
+      const dailyId = `m_wx_daily_${S.me.id}_${dateStr}`;
+      return (S.msgs[cid] || []).some((m) => m && m.id === dailyId);
+    }
+
     async function deliverMorningWeatherBriefing(opts) {
       if (!S.me) return;
       const o = opts || {};
-      if (!S.weather.rhrread || !S.weather.fnd || o.forceFetch) {
-        await fetchHkoWeatherData(true);
-      }
-      if (!S.weather.rhrread && !S.weather.fnd) {
-        if (o.manual) toast("未能讀取天文台資料，請檢查網路");
-        return;
-      }
-
-      const brief = composeWeatherBriefingMessage();
-      const cid = cidOf(S.me.id, HKO_BOT_ID);
-      const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
-      S.hlc[cid] = ts;
-      const seq = ++S.seq;
-
-      const msgObj = {
-        id: `m_wx_${ts}_${seq}_${Math.random().toString(36).slice(2, 5)}`,
-        chatId: cid,
-        _canonChatId: cid,
-        from: HKO_BOT_ID,
-        to: S.me.id,
-        text: brief.fullText,
-        img: "",
-        viewOnce: false,
-        viewOnceOpened: false,
-        viewedBy: [],
-        voice: null,
-        preview: null,
-        quote: null,
-        deleted: false,
-        read: false,
-        ts,
-        seq
-      };
-
-      S.seenMsgIds.add(msgObj.id);
-      mergeMsgs(cid, [msgObj]);
-
-      if (!o.manual) {
-        const todayStr = getHktDateParts().dateStr;
-        S.weather.pref.lastSentDate = todayStr;
-        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
-        if (S.me && S.me._docId) {
-          cloudSet(COL.USERS, S.me._docId, { weatherAlert: S.weather.pref });
+      if (S.weather.sending && !o.manual) return;
+      S.weather.sending = true;
+      try {
+        if (!S.weather.rhrread || !S.weather.fnd || o.forceFetch) {
+          await fetchHkoWeatherData(true);
         }
-      }
+        if (!S.weather.rhrread && !S.weather.fnd) {
+          if (o.manual) toast("未能讀取天文台資料，請檢查網路");
+          return;
+        }
 
-      saveAll();
-      cloudSet(COL.MSGS, msgObj.id, msgObj);
-      renderChats();
-      if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
-      updateBadges();
+        const hkt = getHktDateParts();
+        const cid = cidOf(S.me.id, HKO_BOT_ID);
+        if (!o.manual && hasDailyWeatherSentToday(hkt.dateStr)) {
+          S.weather.pref.lastSentDate = hkt.dateStr;
+          try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+          return;
+        }
 
-      showForegroundBanner({
-        sender: getUser(HKO_BOT_ID),
-        title: brief.pushTitle,
-        body: brief.pushBody,
-        ts,
-        action: () => openChat(HKO_BOT_ID)
-      });
+        const brief = composeWeatherBriefingMessage();
+        const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
+        S.hlc[cid] = ts;
+        const seq = ++S.seq;
 
-      if (!o.silentPush) {
-        sendLockScreenPush({
+        /* Deterministic doc ID for scheduled daily alert prevents ANY duplicate across devices/Worker */
+        const msgId = o.manual
+          ? `m_wx_manual_${ts}_${seq}_${Math.random().toString(36).slice(2, 5)}`
+          : `m_wx_daily_${S.me.id}_${hkt.dateStr}`;
+
+        const msgObj = {
+          id: msgId,
+          chatId: cid,
+          _canonChatId: cid,
+          from: HKO_BOT_ID,
           to: S.me.id,
+          text: brief.fullText,
+          img: "",
+          viewOnce: false,
+          viewOnceOpened: false,
+          viewedBy: [],
+          voice: null,
+          preview: null,
+          quote: null,
+          deleted: false,
+          read: false,
+          ts,
+          seq
+        };
+
+        S.seenMsgIds.add(msgObj.id);
+        mergeMsgs(cid, [msgObj]);
+
+        if (!o.manual) {
+          S.weather.pref.lastSentDate = hkt.dateStr;
+          S.weather.pref.updatedAt = Date.now();
+          try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
+          if (S.me && S.me._docId) {
+            S.me.weatherAlert = Object.assign({}, S.weather.pref);
+            if (S.usersById[S.me.id]) S.usersById[S.me.id].weatherAlert = Object.assign({}, S.weather.pref);
+            cloudSet(COL.USERS, S.me._docId, { weatherAlert: S.weather.pref });
+          }
+        }
+
+        saveAll();
+        cloudSet(COL.MSGS, msgObj.id, msgObj);
+        renderChats();
+        if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
+        updateBadges();
+
+        showForegroundBanner({
+          sender: getUser(HKO_BOT_ID),
           title: brief.pushTitle,
           body: brief.pushBody,
-          url: APP_PUBLIC_URL + "?chat=" + encodeURIComponent(HKO_BOT_ID)
+          ts,
+          action: () => openChat(HKO_BOT_ID)
         });
+
+        if (!o.silentPush) {
+          sendLockScreenPush({
+            to: S.me.id,
+            title: brief.pushTitle,
+            body: brief.pushBody,
+            url: APP_PUBLIC_URL + "?chat=" + encodeURIComponent(HKO_BOT_ID)
+          });
+        }
+        if (o.manual) toast("已發送今日天氣提示至聊天室與通知 🌤️");
+      } finally {
+        S.weather.sending = false;
       }
-      if (o.manual) toast("已發送今日天氣提示至聊天室與通知 🌤️");
     }
 
     function checkMorningWeatherTrigger() {
-      if (!S.me || !S.weather || !S.weather.pref || !S.weather.pref.enabled) return;
+      if (!S.me || !S.weather || !S.weather.pref || !S.weather.pref.enabled || S.weather.sending) return;
       const pref = S.weather.pref;
       const hkt = getHktDateParts();
-      if (pref.lastSentDate === hkt.dateStr) return;
+      if (pref.lastSentDate === hkt.dateStr || hasDailyWeatherSentToday(hkt.dateStr)) return;
 
-      const parts = String(pref.time || "07:30").split(":");
-      const targetMin = (Number(parts[0]) || 7) * 60 + (Number(parts[1]) || 30);
+      const targetMin = parseTimeToMins(pref.time || "07:30");
       const nowMin = hkt.hh * 60 + hkt.mm;
 
-      /* Fire once per day once current HKT time reaches user's chosen time */
-      if (nowMin >= targetMin) {
+      /* Strictly fire ONLY within [targetMin, targetMin + 2] (exact scheduled window) */
+      if (nowMin >= targetMin && nowMin <= targetMin + 2) {
         S.weather.pref.lastSentDate = hkt.dateStr;
         try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
         deliverMorningWeatherBriefing({ manual: false, forceFetch: true, silentPush: false });
@@ -8071,16 +8150,28 @@
 
     function saveWeatherAlertPref(showToastMsg) {
       const enabled = $("swWxAlert") ? !!$("swWxAlert").checked : true;
-      const time = ($("wxAlertTime") && $("wxAlertTime").value) || "07:30";
+      const rawTime = ($("wxAlertTime") && $("wxAlertTime").value) || "07:30";
+      const time = /^\d{2}:\d{2}$/.test(rawTime) ? rawTime : "07:30";
       const district = ($("wxDistrictSel") && $("wxDistrictSel").value) || "屯門";
       const prevTime = S.weather.pref.time;
-      const lastSentDate = (prevTime !== time) ? "" : (S.weather.pref.lastSentDate || "");
+      const hkt = getHktDateParts();
+      const targetMin = parseTimeToMins(time);
+      const nowMin = hkt.hh * 60 + hkt.mm;
 
-      S.weather.pref = { enabled, time, district, lastSentDate };
+      /* If newly chosen time is still upcoming today, allow today's alert; if already past today, wait for tomorrow */
+      let lastSentDate = S.weather.pref.lastSentDate || "";
+      if (prevTime !== time) {
+        lastSentDate = (nowMin > targetMin + 2) ? hkt.dateStr : "";
+      }
+
+      S.weather.pref = { enabled, time, district, lastSentDate, updatedAt: Date.now() };
       try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
       if (S.me && S.me._docId) {
         S.me.weatherAlert = Object.assign({}, S.weather.pref);
         if (S.usersById[S.me.id]) S.usersById[S.me.id].weatherAlert = Object.assign({}, S.weather.pref);
+        const sIdx = S.saved.findIndex((a) => a.id === S.me.id);
+        if (sIdx >= 0) S.saved[sIdx].weatherAlert = Object.assign({}, S.weather.pref);
+        saveAll();
         cloudSet(COL.USERS, S.me._docId, { weatherAlert: S.weather.pref });
       }
       renderWeatherTab();
@@ -8088,14 +8179,16 @@
     }
 
     function renderWeatherTab() {
-      const pref = S.weather.pref || { enabled: true, time: "07:30", district: "屯門", lastSentDate: "" };
-      if ($("wxDistrictSel")) {
+      const pref = S.weather.pref || { enabled: true, time: "07:30", district: "屯門", lastSentDate: "", updatedAt: 0 };
+      if ($("wxDistrictSel") && document.activeElement !== $("wxDistrictSel")) {
         const sel = $("wxDistrictSel");
         const hasOpt = Array.from(sel.options).some((o) => o.value === pref.district);
         if (hasOpt) sel.value = pref.district;
       }
       if ($("swWxAlert")) $("swWxAlert").checked = !!pref.enabled;
-      if ($("wxAlertTime") && $("wxAlertTime").value !== pref.time) $("wxAlertTime").value = pref.time || "07:30";
+      if ($("wxAlertTime") && document.activeElement !== $("wxAlertTime") && $("wxAlertTime").value !== pref.time) {
+        $("wxAlertTime").value = pref.time || "07:30";
+      }
 
       const stPill = $("wxAlertStatusPill");
       const stNote = $("wxAlertScheduleNote");
@@ -8107,9 +8200,9 @@
       }
       if (stNote) {
         const hkt = getHktDateParts();
-        const sentToday = pref.lastSentDate === hkt.dateStr;
+        const sentToday = pref.lastSentDate === hkt.dateStr || hasDailyWeatherSentToday(hkt.dateStr);
         stNote.textContent = pref.enabled
-          ? `每早 ${pref.time} 提醒${sentToday ? "（今日已發送 ✓）" : ""}`
+          ? `每早 ${pref.time} 提醒${sentToday ? "（今日已完成 ✓）" : ""}`
           : "未啟用自動提醒";
       }
 
@@ -8399,7 +8492,7 @@
               ${avHtml(u, 36)}
               <div class="min-w-0">
                 <div class="text-sm font-extrabold text-white truncate">${esc(u.name)} <span class="text-xs font-semibold text-slate-400">${esc(u.handle)}</span></div>
-                <div class="text-[11px] text-slate-400">${fmtTime(t.createdAt)}</div>
+                <div class="text-[11px] text-slate-400">${fmtDateTime(t.createdAt)}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -8423,7 +8516,7 @@
             </div>
             ${replies.length ? replies.map((r) => {
               const ru = getUser(r.authorUid || r.authorId);
-              return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#0b0d14]/80 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${hlText(r.text, q)}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtTime(r.createdAt)}</span>` : ""}</div>`;
+              return `<div class="text-xs px-2.5 py-1.5 rounded-xl bg-[#0b0d14]/80 border border-white/5"><strong class="text-slate-100 cursor-pointer" data-view-user="${esc(ru.id)}">${esc(ru.name)}：</strong><span class="text-slate-300">${hlText(r.text, q)}</span>${r.createdAt ? `<span class="ml-1.5 text-[10px] text-slate-500">${fmtDateTime(r.createdAt)}</span>` : ""}</div>`;
             }).join("") : '<div class="text-xs text-slate-500 px-1 py-1">暫未有回覆，寫下第一則回覆吧</div>'}
             <div class="flex gap-2 mt-1">
               <input type="text" id="tr_${esc(t.id)}" data-reply-enter="${esc(t.id)}" data-reply-inp="tr_${esc(t.id)}" class="lu-inp !py-2 !px-3 text-sm" placeholder="回覆串文..." />
@@ -8896,6 +8989,7 @@
       });
       $("btnChatGroupInfo").addEventListener("click", openGroupInfoModal);
       $("btnCloseChat").addEventListener("click", closeActiveChat);
+      $("btnGoWeatherFromChat").addEventListener("click", () => { closeActiveChat(); switchTab(1); });
       $("btnSendChat").addEventListener("click", () => sendMsg());
       $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
       $("chatInput").addEventListener("input", () => {
