@@ -7772,6 +7772,36 @@
       return `${Number(s.slice(4, 6))}月${Number(s.slice(6, 8))}日`;
     }
 
+    function getHktYmd(offsetDays) {
+      const d = new Date(Date.now() + (Number(offsetDays) || 0) * DAY_MS);
+      return getHktDateParts(d).dateStr.replace(/-/g, "");
+    }
+
+    function pickTodayAndNextForecast(fnd) {
+      const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
+      const todayYmd = getHktYmd(0);
+      const tomorrowYmd = getHktYmd(1);
+      const todayF = fList.find((x) => x && String(x.forecastDate) === todayYmd) || null;
+      const nextF = fList.find((x) => x && String(x.forecastDate) === tomorrowYmd)
+        || fList.find((x) => x && String(x.forecastDate) > todayYmd)
+        || fList[0]
+        || null;
+      return { todayF, nextF, todayYmd, tomorrowYmd };
+    }
+
+    function shortForecastPhrase(txt, maxLen) {
+      const limit = Number(maxLen) || 26;
+      const s = String(txt || "").replace(/\s+/g, " ").trim();
+      if (!s) return "";
+      const segs = s.split(/[。！？]/).map((x) => x.trim()).filter(Boolean);
+      if (!segs.length) return s.length > limit ? s.slice(0, limit - 1) + "…" : s;
+      let out = segs[0];
+      if (segs.length > 1 && (out.length + 1 + segs[1].length) <= limit) {
+        out += "。" + segs[1];
+      }
+      return out.length > limit ? out.slice(0, limit - 1) + "…" : out;
+    }
+
     function getDistrictTemp(rhrread, district) {
       const list = (rhrread && rhrread.temperature && Array.isArray(rhrread.temperature.data)) ? rhrread.temperature.data : [];
       if (!list.length) return { place: district || "香港天文台", value: null };
@@ -7927,6 +7957,38 @@
       }
     }
 
+    function extractTodayForecastTempRh(todayF, flw) {
+      let tempStr = "";
+      let rhStr = "";
+      if (todayF) {
+        const minT = todayF.forecastMintemp ? Number(todayF.forecastMintemp.value) : null;
+        const maxT = todayF.forecastMaxtemp ? Number(todayF.forecastMaxtemp.value) : null;
+        const minRh = todayF.forecastMinrh ? Number(todayF.forecastMinrh.value) : null;
+        const maxRh = todayF.forecastMaxrh ? Number(todayF.forecastMaxrh.value) : null;
+        if (Number.isFinite(minT) && Number.isFinite(maxT)) tempStr = `${minT}°–${maxT}°C`;
+        if (Number.isFinite(minRh) && Number.isFinite(maxRh)) rhStr = `${minRh}–${maxRh}%`;
+      }
+      const desc = String((flw && flw.forecastDesc) || "");
+      const todayPart = desc.split(/明[日早]/)[0] || desc;
+      if (!tempStr && todayPart) {
+        const mRange = todayPart.match(/(\d+)\s*[至到\-–]\s*(\d+)\s*度/);
+        if (mRange) {
+          tempStr = `${mRange[1]}°–${mRange[2]}°C`;
+        } else {
+          const mLo = todayPart.match(/最低氣溫約?\s*(\d+)\s*度/);
+          const mHi = todayPart.match(/最高氣溫約?\s*(\d+)\s*度/);
+          if (mLo && mHi) tempStr = `${mLo[1]}°–${mHi[1]}°C`;
+          else if (mHi) tempStr = `最高約 ${mHi[1]}°C`;
+          else if (mLo) tempStr = `最低約 ${mLo[1]}°C`;
+        }
+      }
+      if (!rhStr && todayPart) {
+        const mRh = todayPart.match(/百分之\s*(\d+)\s*[至到\-–]\s*(\d+)/);
+        if (mRh) rhStr = `${mRh[1]}–${mRh[2]}%`;
+      }
+      return { tempStr, rhStr };
+    }
+
     function composeWeatherBriefingMessage() {
       const r = S.weather.rhrread;
       const flw = S.weather.flw;
@@ -7939,9 +8001,7 @@
       const rainObj = getDistrictRain(r, district);
       const rh = (r && r.humidity && Array.isArray(r.humidity.data) && r.humidity.data[0]) ? r.humidity.data[0].value : null;
       const uvObj = (r && r.uvindex && Array.isArray(r.uvindex.data) && r.uvindex.data[0]) ? r.uvindex.data[0] : null;
-      const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
-      const todayF = fList[0] || null;
-      const nextF = fList[1] || fList[0] || null;
+      const { todayF, nextF, todayYmd } = pickTodayAndNextForecast(fnd);
       const warnings = extractActiveWarnings(warnsum, r);
 
       const curTemp = tempObj && Number.isFinite(Number(tempObj.value)) ? Number(tempObj.value) : null;
@@ -7949,6 +8009,7 @@
       const maxT = todayF && todayF.forecastMaxtemp ? Number(todayF.forecastMaxtemp.value) : null;
       const psr = todayF ? (todayF.PSR || "") : "";
       const forecastText = (flw && flw.forecastDesc) || (todayF && todayF.forecastWeather) || "";
+      const { tempStr: todayTempFc, rhStr: todayRhFc } = extractTodayForecastTempRh(todayF, flw);
 
       const adv = buildWeatherAdvice({
         curTemp,
@@ -7962,36 +8023,32 @@
         warnings
       });
 
-      const hkt = getHktDateParts();
+      const todayShort = shortForecastPhrase(forecastText, 46);
+      const todayFcParts = [];
+      if (todayTempFc) todayFcParts.push(todayTempFc);
+      if (todayRhFc) todayFcParts.push(`濕度 ${todayRhFc}`);
+
       const lines = [
-        `🌤️ 早安！香港天文台天氣簡報（${hkt.dateStr}）`,
-        `📍 ${tempObj.place || district} 現時 ${curTemp !== null ? curTemp + "°C" : "--"}${minT !== null && maxT !== null ? `（今日 ${minT}°–${maxT}°C）` : ""}${rh !== null ? `｜濕度 ${rh}%` : ""}`
+        `🌤️ 天氣簡報（${fmtHkoYmd(todayYmd)}）`,
+        `📍 ${tempObj.place || district} 現時 ${curTemp !== null ? curTemp + "°C" : "--"}${rh !== null ? `｜濕度 ${rh}%` : ""}`
       ];
-      if (warnings.length) lines.push(`⚠️ 生效警告：${warnings.join("、")}`);
-      if (forecastText) lines.push(`📝 今日天氣：${forecastText}`);
-      lines.push(`👕 穿衣建議（${adv.clothTag.replace(/^[^\s]+\s/, "")}）：${adv.clothDesc}`);
-      lines.push(`☂️ 帶傘提示（${adv.umbTag.replace(/^[^\s]+\s/, "")}）：${adv.umbDesc}`);
+      if (warnings.length) lines.push(`⚠️ ${warnings.join("、")}`);
+      if (todayFcParts.length) lines.push(`🌡️ 今日預測：${todayFcParts.join("｜")}`);
+      if (todayShort) lines.push(`📝 今日預報：${todayShort}`);
+      lines.push(`${adv.clothTag} · ${adv.umbTag}`);
       if (nextF) {
         const nMin = nextF.forecastMintemp ? nextF.forecastMintemp.value : "--";
         const nMax = nextF.forecastMaxtemp ? nextF.forecastMaxtemp.value : "--";
-        const nextAdv = buildWeatherAdvice({
-          curTemp: null,
-          minTemp: Number(nMin),
-          maxTemp: Number(nMax),
-          rh: nextF.forecastMaxrh ? Number(nextF.forecastMaxrh.value) : null,
-          rainMm: 0,
-          uvVal: 0,
-          psr: nextF.PSR || "",
-          forecastText: nextF.forecastWeather || "",
-          warnings: []
-        });
-        lines.push(`📅 未來一天預測（${fmtHkoYmd(nextF.forecastDate)} ${nextF.week || ""}）：${nMin}°–${nMax}°C｜降雨概率：${nextF.PSR || "--"}｜${nextF.forecastWeather || ""}`);
-        lines.push(`👉 明日預覽：${nextAdv.clothTag} · ${nextAdv.umbTag}`);
+        const nMinRh = nextF.forecastMinrh ? nextF.forecastMinrh.value : null;
+        const nMaxRh = nextF.forecastMaxrh ? nextF.forecastMaxrh.value : null;
+        const nRhStr = (nMinRh !== null && nMaxRh !== null) ? `｜濕度 ${nMinRh}–${nMaxRh}%` : "";
+        const shortDesc = shortForecastPhrase(nextF.forecastWeather, 26);
+        lines.push(`📅 明日（${fmtHkoYmd(nextF.forecastDate)}）：${nMin}°–${nMax}°C${nRhStr}｜降雨${nextF.PSR || "--"}${shortDesc ? "｜" + shortDesc : ""}`);
       }
       return {
         fullText: lines.join("\n"),
-        pushTitle: `🌤️ 今日 ${tempObj.place || district} ${curTemp !== null ? curTemp + "°C" : ""} · ${adv.umbTag}`,
-        pushBody: `${adv.clothTag}：${adv.clothDesc.slice(0, 48)}｜${adv.umbDesc.slice(0, 45)}`
+        pushTitle: `🌤️ ${tempObj.place || district} ${curTemp !== null ? curTemp + "°C" : ""} · ${adv.umbTag}`,
+        pushBody: `${todayFcParts.length ? todayFcParts.join(" ") + "｜" : ""}${todayShort ? todayShort + "｜" : ""}${adv.clothTag}`
       };
     }
 
@@ -8234,15 +8291,13 @@
       const rh = (r && r.humidity && Array.isArray(r.humidity.data) && r.humidity.data[0]) ? r.humidity.data[0].value : null;
       const uvObj = (r && r.uvindex && Array.isArray(r.uvindex.data) && r.uvindex.data[0]) ? r.uvindex.data[0] : null;
       const iconCode = (r && Array.isArray(r.icon) && r.icon[0]) ? r.icon[0] : 51;
-      const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
-      const todayF = fList[0] || null;
-      const nextF = fList[1] || fList[0] || null;
+      const { todayF, nextF } = pickTodayAndNextForecast(fnd);
       const warnings = extractActiveWarnings(warnsum, r);
 
       const curTemp = tempObj && Number.isFinite(Number(tempObj.value)) ? Number(tempObj.value) : null;
       const minT = todayF && todayF.forecastMintemp ? Number(todayF.forecastMintemp.value) : null;
       const maxT = todayF && todayF.forecastMaxtemp ? Number(todayF.forecastMaxtemp.value) : null;
-      const psr = todayF ? (todayF.PSR || "--") : "--";
+      const psr = todayF ? (todayF.PSR || "--") : (nextF && nextF.PSR ? nextF.PSR : "--");
       const forecastDesc = (flw && flw.forecastDesc) || (todayF && todayF.forecastWeather) || "";
 
       if ($("wxUpdatedBadge")) {
@@ -8261,7 +8316,7 @@
       }
 
       if ($("wxTempNow")) $("wxTempNow").textContent = curTemp !== null ? `${curTemp}°C` : "--°C";
-      if ($("wxTodayRange")) $("wxTodayRange").textContent = (minT !== null && maxT !== null) ? `今日 ${minT}° – ${maxT}°C` : "今日預報";
+      if ($("wxTodayRange")) $("wxTodayRange").textContent = (minT !== null && maxT !== null) ? `今日 ${minT}° – ${maxT}°C` : "現時實測";
       if ($("wxHeroIcon")) $("wxHeroIcon").innerHTML = hkoIconHtml(iconCode, 46);
       if ($("wxNowSummary")) $("wxNowSummary").textContent = (flw && flw.forecastPeriod) ? flw.forecastPeriod : "香港天文台實時天氣";
       if ($("wxChipRh")) $("wxChipRh").textContent = `💧 濕度 ${rh !== null ? rh + "%" : "--"}`;
