@@ -2799,6 +2799,7 @@
       videoFilter: "all",
       postMode: "post",
       playingVideoId: null,
+      videoBlobCache: {},
       videoCmtPostId: null,
       reelsMuted: false,
       reelsActiveId: null,
@@ -4013,21 +4014,29 @@
             }
           }
         };
-        for (let b = 0; b < totalSlices; b += BATCH) {
-          const tasks = [];
-          for (let j = b; j < Math.min(totalSlices, b + BATCH); j++) {
-            const start = j * RAW_SLICE_BYTES;
-            const end = Math.min(file.size, start + RAW_SLICE_BYTES);
-            const cid = chunkIds[j];
-            tasks.push((async () => {
-              const b64 = await readBlobSliceAsBase64(file.slice(start, end));
-              const payload = j === 0 ? `data:${finalMime};base64,${b64}` : b64;
-              await writeWithRetry(cid, { parentId, idx: j, data: payload });
-            })());
+        /* FIX (B8): if a chunk batch fails, delete the chunks already written
+           so a half-uploaded video does not leave orphan docs behind, then
+           re-throw so the post is not published referencing missing chunks. */
+        try {
+          for (let b = 0; b < totalSlices; b += BATCH) {
+            const tasks = [];
+            for (let j = b; j < Math.min(totalSlices, b + BATCH); j++) {
+              const start = j * RAW_SLICE_BYTES;
+              const end = Math.min(file.size, start + RAW_SLICE_BYTES);
+              const cid = chunkIds[j];
+              tasks.push((async () => {
+                const b64 = await readBlobSliceAsBase64(file.slice(start, end));
+                const payload = j === 0 ? `data:${finalMime};base64,${b64}` : b64;
+                await writeWithRetry(cid, { parentId, idx: j, data: payload });
+              })());
+            }
+            await Promise.all(tasks);
+            done += tasks.length;
+            if (typeof onProgress === "function") onProgress(Math.round((done / totalSlices) * 100));
           }
-          await Promise.all(tasks);
-          done += tasks.length;
-          if (typeof onProgress === "function") onProgress(Math.round((done / totalSlices) * 100));
+        } catch (err) {
+          chunkIds.slice(0, done).forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
+          throw err;
         }
       }
       return { videoUrl: "", videoPublicId: "", inline: "", chunkIds };
@@ -4375,10 +4384,14 @@
           if (p && Array.isArray(p.videoChunks)) {
             p.videoChunks.forEach((cid) => cloudDelete(COL.MEDIA_CHUNKS, cid));
           }
-          if (S.videoBlobCache[tid]) {
-            try { URL.revokeObjectURL(S.videoBlobCache[tid]); } catch (e) {}
-            delete S.videoBlobCache[tid];
-          }
+          /* FIX (B4): guard the video-cache cleanup so a cache error can never
+             abort the post deletion below (the post must always be deleted). */
+          try {
+            if (S.videoBlobCache && S.videoBlobCache[tid]) {
+              try { URL.revokeObjectURL(S.videoBlobCache[tid]); } catch (e) {}
+              delete S.videoBlobCache[tid];
+            }
+          } catch (e) {}
           cloudDelete(COL.POSTS, tid);
           cloudDelete(COL.LEGACY_POSTS, tid);
           delete S.posts[tid];
@@ -4458,18 +4471,22 @@
       txt.textContent = label;
     }
 
+    /* FIX (B3): cloud writes now return a promise that resolves true on
+       success and false on failure, so callers can await them and show an
+       error instead of silently losing the write. Callers that do not await
+       still work exactly as before (fire-and-forget). */
     function cloudSet(colName, docId, data) {
-      if (!S.cloud.ready || !S.cloud.db || !docId) return;
+      if (!S.cloud.ready || !S.cloud.db || !docId) return Promise.resolve(false);
       try {
-        S.cloud.db.collection(colName).doc(String(docId)).set(sanitizeDoc(data), { merge: true }).catch(() => {});
-      } catch (e) {}
+        return S.cloud.db.collection(colName).doc(String(docId)).set(sanitizeDoc(data), { merge: true }).then(() => true).catch(() => false);
+      } catch (e) { return Promise.resolve(false); }
     }
 
     function cloudDelete(colName, docId) {
-      if (!S.cloud.ready || !S.cloud.db || !docId) return;
+      if (!S.cloud.ready || !S.cloud.db || !docId) return Promise.resolve(false);
       try {
-        S.cloud.db.collection(colName).doc(String(docId)).delete().catch(() => {});
-      } catch (e) {}
+        return S.cloud.db.collection(colName).doc(String(docId)).delete().then(() => true).catch(() => false);
+      } catch (e) { return Promise.resolve(false); }
     }
 
     async function fetchCloudUsersOnce(timeoutMs) {
@@ -5065,7 +5082,12 @@
         return showAuthError(`找不到帳號 @${v.id}。`, true);
       }
       const storedPass = found.password || found.pass || "";
-      if (storedPass && storedPass !== pass) {
+      /* FIX (B2): an account with an empty stored password must NOT log in
+         with any password. It needs a password reset / re-registration. */
+      if (!storedPass) {
+        return showAuthError("此帳號未設定密碼，請重新註冊或聯絡管理員重設密碼");
+      }
+      if (storedPass !== pass) {
         return showAuthError("密碼或 PIN 不正確，請重試");
       }
       S.keepIn = $("keepLoginA").checked;
@@ -5082,6 +5104,9 @@
       const bio = $("regBio").value.trim();
       if (!name) return showAuthError("請輸入顯示名稱");
       if (!v.ok) return showAuthError(v.msg);
+      /* FIX (B2): do not allow accounts to be created with an empty
+         password, otherwise anyone who knows the @ID can log in as them. */
+      if (!pass) return showAuthError("請設定密碼，密碼唔可以留空");
 
       const btn = $("btnSubmitRegister");
       btn.disabled = true;
@@ -5108,7 +5133,15 @@
         lastSeen: Date.now(),
         createdAt: Date.now()
       };
-      cloudSet(COL.USERS, v.id, newUser);
+      /* FIX (B3): wait for the account write to confirm before entering the
+         app. If it fails, the account would otherwise exist only locally
+         and the next login would report "找不到帳號". */
+      btn.disabled = true;
+      btn.textContent = "建立帳號中...";
+      const regWritten = await cloudSet(COL.USERS, v.id, newUser);
+      btn.disabled = false;
+      btn.textContent = "立即註冊並進入 LinkUp";
+      if (!regWritten) return showAuthError("註冊寫入失敗，請檢查網路後重試");
       S.regDraft = { grad: GRADS[0], avatar: "" };
       S.keepIn = $("keepLoginB").checked;
       syncKeepToggles();
@@ -7195,7 +7228,16 @@
       updateJumpUnreadBtn();
       mergeMsgs(cid, [msgObj]);
       saveAll();
-      cloudSet(COL.MSGS, msgObj.id, msgObj);
+      /* FIX (B3): wait for the cloud write and report failure instead of
+         silently showing the message as sent when it never reached the
+         other side. The message stays on this device (marked sendFailed)
+         so it is not lost. */
+      const msgWritten = await cloudSet(COL.MSGS, msgObj.id, msgObj);
+      if (!msgWritten) {
+        msgObj.sendFailed = true;
+        saveAll();
+        toast("訊息未能傳送，請檢查網路後重試");
+      }
       if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
 
       /* Trigger real iPhone/iPad Lock-Screen Push Notification */
@@ -7258,8 +7300,16 @@
       mergeGroupMsgs(gid, [msgObj]);
       grp.updatedAt = ts;
       saveAll();
-      cloudSet(COL.GROUP_MSGS, msgObj.id, msgObj);
-      cloudSet(COL.GROUPS, gid, { updatedAt: ts });
+      /* FIX (B3): wait for the cloud writes and report failure instead of
+         silently showing the message as sent. The message stays on this
+         device (marked sendFailed) so it is not lost. */
+      const grpMsgWritten = await cloudSet(COL.GROUP_MSGS, msgObj.id, msgObj);
+      await cloudSet(COL.GROUPS, gid, { updatedAt: ts });
+      if (!grpMsgWritten) {
+        msgObj.sendFailed = true;
+        saveAll();
+        toast("群組訊息未能傳送，請檢查網路後重試");
+      }
       if (S.chatMode === "group" && S.groupId === gid) renderChatMsgs(true);
 
       /* Push to all other group members */
@@ -7936,19 +7986,38 @@
         return await res.json();
       };
 
+      /* FIX (W1f): each HKO endpoint is fetched with retries and a single
+         endpoint failing no longer kills the whole briefing. The briefing
+         only aborts if BOTH the current-weather and forecast data are
+         missing (see deliverMorningWeatherBriefing). */
+      const fetchHkoJsonWithRetry = async (type) => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try { return await getJson(type); }
+          catch (e) {
+            if (attempt === 2) return null;
+            await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+          }
+        }
+        return null;
+      };
+
       try {
         const [rhrread, flw, fnd, warnsum] = await Promise.all([
-          getJson("rhrread"),
-          getJson("flw"),
-          getJson("fnd"),
+          fetchHkoJsonWithRetry("rhrread"),
+          fetchHkoJsonWithRetry("flw"),
+          fetchHkoJsonWithRetry("fnd"),
           getJson("warnsum").catch(() => ({}))
         ]);
-        S.weather.rhrread = rhrread;
-        S.weather.flw = flw;
-        S.weather.fnd = fnd;
-        S.weather.warnsum = warnsum;
-        S.weather.loadedAt = Date.now();
-        S.weather.error = "";
+        if (!rhrread && !fnd) {
+          S.weather.error = "未能連線香港天文台公開資料，請稍後按「更新」重試。";
+        } else {
+          S.weather.rhrread = rhrread;
+          S.weather.flw = flw;
+          S.weather.fnd = fnd;
+          S.weather.warnsum = warnsum;
+          S.weather.loadedAt = Date.now();
+          S.weather.error = "";
+        }
       } catch (err) {
         S.weather.error = "未能連線香港天文台公開資料，請稍後按「更新」重試。";
       } finally {
@@ -8091,7 +8160,11 @@
       if (!S.me) return false;
       const cid = cidOf(S.me.id, HKO_BOT_ID);
       const dailyId = `m_wx_daily_${S.me.id}_${dateStr}`;
-      return (S.msgs[cid] || []).some((m) => m && m.id === dailyId);
+      /* FIX (W1c/B3): a daily message whose cloud write failed (cloudSynced
+         === false) does NOT count as sent, so the next trigger can retry it.
+         Messages created before this fix have no cloudSynced field and
+         still count as sent. */
+      return (S.msgs[cid] || []).some((m) => m && m.id === dailyId && m.cloudSynced !== false);
     }
 
     async function deliverMorningWeatherBriefing(opts) {
@@ -8117,6 +8190,9 @@
         }
 
         const brief = composeWeatherBriefingMessage();
+        /* FIX (W1): catch-up briefings delivered after the target time are
+           labelled as late, so the user can tell them apart from on-time ones. */
+        const latePrefix = o.late ? `⏰ 補發：今早 ${S.weather.pref.time || "07:30"} 的天氣提示（遲咗發送）\n` : "";
         const ts = Math.max(Date.now(), (S.hlc[cid] || 0) + 1);
         S.hlc[cid] = ts;
         const seq = ++S.seq;
@@ -8132,7 +8208,7 @@
           _canonChatId: cid,
           from: HKO_BOT_ID,
           to: S.me.id,
-          text: brief.fullText,
+          text: latePrefix + brief.fullText,
           img: "",
           viewOnce: false,
           viewOnceOpened: false,
@@ -8142,12 +8218,31 @@
           quote: null,
           deleted: false,
           read: false,
+          cloudSynced: false,
           ts,
           seq
         };
 
         S.seenMsgIds.add(msgObj.id);
         mergeMsgs(cid, [msgObj]);
+        saveAll();
+
+        /* FIX (W1c/B3): only mark today as sent AFTER the message has been
+           written to the cloud successfully. If the write fails, leave the
+           day unmarked so the next trigger retries it, and tell the user. */
+        const msgWritten = await cloudSet(COL.MSGS, msgObj.id, msgObj);
+        if (!msgWritten) {
+          if (o.manual) toast("天氣提示未能同步至雲端，請檢查網路後再試");
+          /* Non-manual: toast at most once a day, otherwise the 30s trigger
+             would spam the same error every 30 seconds while offline. */
+          else if (S.weather._wxSyncToastDate !== hkt.dateStr) {
+            S.weather._wxSyncToastDate = hkt.dateStr;
+            toast("今早天氣提示未能同步至雲端，稍後會再試");
+          }
+          return;
+        }
+        msgObj.cloudSynced = true;
+        saveAll();
 
         if (!o.manual) {
           S.weather.pref.lastSentDate = hkt.dateStr;
@@ -8160,8 +8255,6 @@
           }
         }
 
-        saveAll();
-        cloudSet(COL.MSGS, msgObj.id, msgObj);
         renderChats();
         if (S.chatMode === "dm" && S.chatId === cid) renderChatMsgs(true);
         updateBadges();
@@ -8188,6 +8281,14 @@
       }
     }
 
+    /* FIX (W1/W1b/W1c): catch-up trigger. The old code only fired inside a
+       3-minute window [targetMin, targetMin + 2] and marked the day as sent
+       BEFORE delivery, so if the app was closed/locked at 07:00 the briefing
+       was silently skipped forever, and a failed fetch still burned the day.
+       Now it fires at ANY time after the target time today (on app open,
+       visibility change, or the 30s timer), delivers the briefing late and
+       labelled as such, and the day is only marked sent after a successful
+       delivery (see deliverMorningWeatherBriefing). */
     function checkMorningWeatherTrigger() {
       if (!S.me || !S.weather || !S.weather.pref || !S.weather.pref.enabled || S.weather.sending) return;
       const pref = S.weather.pref;
@@ -8196,13 +8297,10 @@
 
       const targetMin = parseTimeToMins(pref.time || "07:30");
       const nowMin = hkt.hh * 60 + hkt.mm;
+      if (nowMin < targetMin) return;
 
-      /* Strictly fire ONLY within [targetMin, targetMin + 2] (exact scheduled window) */
-      if (nowMin >= targetMin && nowMin <= targetMin + 2) {
-        S.weather.pref.lastSentDate = hkt.dateStr;
-        try { lsSet(K.WEATHER, JSON.stringify(S.weather.pref)); } catch (e) {}
-        deliverMorningWeatherBriefing({ manual: false, forceFetch: true, silentPush: false });
-      }
+      const isLate = nowMin > targetMin + 2;
+      deliverMorningWeatherBriefing({ manual: false, forceFetch: true, silentPush: false, late: isLate });
     }
 
     function saveWeatherAlertPref(showToastMsg) {
@@ -8215,10 +8313,12 @@
       const targetMin = parseTimeToMins(time);
       const nowMin = hkt.hh * 60 + hkt.mm;
 
-      /* If newly chosen time is still upcoming today, allow today's alert; if already past today, wait for tomorrow */
+      /* FIX (W1e): changing the alert time re-arms today's alert instead of
+         silently marking today as sent. The briefing can then still fire
+         today, on time or as a catch-up (see checkMorningWeatherTrigger). */
       let lastSentDate = S.weather.pref.lastSentDate || "";
       if (prevTime !== time) {
-        lastSentDate = (nowMin > targetMin + 2) ? hkt.dateStr : "";
+        lastSentDate = "";
       }
 
       S.weather.pref = { enabled, time, district, lastSentDate, updatedAt: Date.now() };
