@@ -1,6 +1,6 @@
 // LinkUp Cloudflare Worker (linkup-push) - FIXED version (deploy this one)
-// Based on the verbatim retrieved version in linkup-push.js, with ONE fix:
-// FIX: lastSentDate date-format bug in runMorningWeatherJob.
+// Based on the verbatim retrieved version in linkup-push.js, with these fixes:
+// FIX 1: lastSentDate date-format bug in runMorningWeatherJob.
 //   patchUserWeatherLastSent stores lastSentDate as "YYYY-MM-DD" (e.g. "2026-12-11"),
 //   but the original code compared it against the dash-less ymd "20261211" and
 //   computed Math.abs(ymd - "YYYY-MM-DD") = NaN, so EVERY user who had ever been
@@ -9,7 +9,18 @@
 //   stopped all future briefings, and it contained a hard-coded "20261207" test date.
 //   Fixed dedup: skip only if lastSentDate is today; the per-day message ID
 //   (m_wx_daily_<uid>_<date>) already prevents same-day duplicates.
-//   Everything else is unchanged from the retrieved version.
+// FIX 2 (2026-12-12): uid mismatch. The Worker used the Firestore document ID
+//   (e.g. "u_mx7eaxiw_34y6b") as the uid for the message ID, chatId, "to" field
+//   and OneSignal target, but the app uses the account ID in the doc's "id"
+//   field (e.g. "waiyinnn"). A Worker-sent briefing would land in a chat the
+//   app never shows, and the push would target a non-existent external ID.
+//   Fixed: use fields.id as the account ID (fallback: document ID); the
+//   document ID is still used when patching weatherAlert.lastSentDate.
+// FIX 3 (2026-12-12): resilience + diagnostics. A failed OneSignal push no
+//   longer blocks the in-app message write; one failed HKO endpoint no longer
+//   kills the whole job; lastSentDate is only marked after the message write
+//   succeeds (or the message already exists), so failures retry on the next
+//   Cron run inside the window; each run logs what it did (see Worker logs).
 // STILL TO DO BEFORE DEPLOYING: replace GAS_MUSIC_URL (line ~2) with your real
 // Google Apps Script /exec URL, and set Worker secrets ONESIGNAL_APP_ID /
 // ONESIGNAL_REST_API_KEY (or ONESIGNAL_API_KEY) and Cron Trigger */5 * * * *.
@@ -163,7 +174,7 @@ async function sendOneSignalPush(env, targets, title, body, launchUrl) {
 }
 
 async function patchUserWeatherLastSent(docId, wa, dateStr, ts) {
-  return fetch(`${FB_BASE}/linkup_users/${encodeURIComponent(docId)}?updateMask.fieldPaths=weatherAlert`, {
+  const res = await fetch(`${FB_BASE}/linkup_users/${encodeURIComponent(docId)}?updateMask.fieldPaths=weatherAlert`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -181,7 +192,15 @@ async function patchUserWeatherLastSent(docId, wa, dateStr, ts) {
         }
       }
     })
-  }).catch(() => {});
+  }).catch((err) => {
+    console.log(`[weather] lastSent patch fetch error doc=${docId}: ${err && err.message}`);
+    return null;
+  });
+  if (res && !res.ok) {
+    const body = await res.text().catch(() => "");
+    console.log(`[weather] lastSent patch FAILED doc=${docId} status=${res.status} body=${body.slice(0, 300)}`);
+  }
+  return res;
 }
 
 async function runMorningWeatherJob(env) {
@@ -191,7 +210,14 @@ async function runMorningWeatherJob(env) {
   const usersRes = await fetch(`${FB_BASE}/linkup_users?pageSize=100`, {
     method: "GET",
     headers: { "Content-Type": "application/json" }
-  }).catch(() => null);
+  }).catch((err) => {
+    console.log(`[weather] users fetch error: ${err && err.message}`);
+    return null;
+  });
+  if (usersRes && !usersRes.ok) {
+    const body = await usersRes.text().catch(() => "");
+    console.log(`[weather] users fetch FAILED status=${usersRes.status} body=${body.slice(0, 300)}`);
+  }
   const usersJson = usersRes ? await usersRes.json().catch(() => ({})) : {};
   const docs = Array.isArray(usersJson.documents) ? usersJson.documents : [];
   const dueUsers = [];
@@ -200,8 +226,13 @@ async function runMorningWeatherJob(env) {
     const fields = doc.fields || {};
     const wa = fromFsVal(fields.weatherAlert);
     if (!wa || wa.enabled === false) continue;
-    const uid = String(doc.name || "").split("/").pop();
-    const docId = uid;
+    const docId = String(doc.name || "").split("/").pop();
+    // FIX 2: the app identifies users by the account ID in the doc's "id"
+    // field (e.g. "waiyinnn"), NOT by the Firestore document ID
+    // (e.g. "u_mx7eaxiw_34y6b"). Message ID, chatId, "to" and the OneSignal
+    // target must all use the account ID; only the lastSentDate patch uses
+    // the document ID.
+    const uid = String(fromFsVal(fields.id) || docId).replace(/^@+/, "");
     const targetMins = parseTimeToMins(wa.time || "07:30");
     // FIXED dedup: lastSentDate is stored as "YYYY-MM-DD" (see patchUserWeatherLastSent),
     // so compare it against dateStr, not the dash-less ymd. Skip only if already sent today.
@@ -213,15 +244,22 @@ async function runMorningWeatherJob(env) {
       dueUsers.push({ uid, docId, wa });
     }
   }
+  console.log(`[weather] run date=${dateStr} mins=${mins} users=${docs.length} due=${dueUsers.length}` +
+    (dueUsers.length ? ` dueIds=${dueUsers.map((u) => u.uid).join(",")}` : ""));
   if (!dueUsers.length) return;
 
   const hkoBase = "https://data.weather.gov.hk/weatherAPI/opendata/weather.php";
-  const [rhr, flw, fnd, warn] = await Promise.all([
+  const hkoResults = await Promise.allSettled([
     fetch(`${hkoBase}?dataType=rhrread&lang=tc`).then((r) => r.json()),
     fetch(`${hkoBase}?dataType=flw&lang=tc`).then((r) => r.json()),
     fetch(`${hkoBase}?dataType=fnd&lang=tc`).then((r) => r.json()),
-    fetch(`${hkoBase}?dataType=warnsum&lang=tc`).then((r) => r.json()).catch(() => ({}))
+    fetch(`${hkoBase}?dataType=warnsum&lang=tc`).then((r) => r.json())
   ]);
+  const [rhr, flw, fnd, warn] = hkoResults.map((r, i) => {
+    if (r.status === "fulfilled") return r.value;
+    console.log(`[weather] HKO fetch ${i} failed: ${r.reason && r.reason.message}`);
+    return {};
+  });
   const warnings = Object.values(warn || {}).map((w) => w && w.name).filter(Boolean);
   const fList = (fnd && Array.isArray(fnd.weatherForecast)) ? fnd.weatherForecast : [];
   const todayYmd = hkt.ymd;
@@ -278,11 +316,17 @@ async function runMorningWeatherJob(env) {
 
     const pushTitle = `🌤️ ${tObj.place || dist} ${curT !== null ? curT + "°C" : ""} · ${adv.umbTag}`;
     const pushBody = `${todayFcParts.length ? todayFcParts.join(" ") + "｜" : ""}${todayShort ? todayShort + "｜" : ""}${adv.clothTag}`;
-    await sendOneSignalPush(env, [u.uid], pushTitle, pushBody, `${APP_URL}?chat=${BOT_ID}`);
+    // A push failure must not block the in-app message write below.
+    try {
+      const pushRes = await sendOneSignalPush(env, [u.uid], pushTitle, pushBody, `${APP_URL}?chat=${BOT_ID}`);
+      console.log(`[weather] push uid=${u.uid} status=${pushRes ? pushRes.status : "no-key-or-target"}`);
+    } catch (err) {
+      console.log(`[weather] push error uid=${u.uid}: ${err && err.message}`);
+    }
 
     const ts = Date.now();
     const cid = [u.uid, BOT_ID].sort().join("__");
-    await fetch(`${FB_BASE}/linkup_messages/${encodeURIComponent(mid)}`, {
+    const msgRes = await fetch(`${FB_BASE}/linkup_messages/${encodeURIComponent(mid)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -299,9 +343,19 @@ async function runMorningWeatherJob(env) {
           seq: { integerValue: "1" }
         }
       })
-    }).catch(() => {});
+    }).catch((err) => {
+      console.log(`[weather] message write fetch error uid=${u.uid}: ${err && err.message}`);
+      return null;
+    });
 
-    await patchUserWeatherLastSent(u.docId, u.wa, hkt.dateStr, ts);
+    if (msgRes && msgRes.ok) {
+      console.log(`[weather] message written uid=${u.uid} mid=${mid}`);
+      await patchUserWeatherLastSent(u.docId, u.wa, hkt.dateStr, ts);
+    } else {
+      // Do NOT mark sent: the next Cron run inside the window will retry.
+      const body = msgRes ? await msgRes.text().catch(() => "") : "";
+      console.log(`[weather] message write FAILED uid=${u.uid} status=${msgRes ? msgRes.status : "fetch-error"} body=${body.slice(0, 300)}`);
+    }
   }
 }
 
