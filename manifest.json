@@ -1,11 +1,12 @@
 {
+  "id": "/LinkUp/",
   "name": "LinkUp",
   "short_name": "LinkUp",
   "start_url": "/LinkUp/",
   "scope": "/LinkUp/",
   "display": "standalone",
-  "background_color": "#0b0d14",
-  "theme_color": "#0f131f",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
   "icons": [
     {
       "src": "/LinkUp/icon-512.png?v=3",
@@ -19,5 +20,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "lang": "zh-HK"
 }

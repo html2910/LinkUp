@@ -21,15 +21,24 @@
 //   kills the whole job; lastSentDate is only marked after the message write
 //   succeeds (or the message already exists), so failures retry on the next
 //   Cron run inside the window; each run logs what it did (see Worker logs).
-// STILL TO DO BEFORE DEPLOYING: replace GAS_MUSIC_URL (line ~2) with your real
-// Google Apps Script /exec URL, and set Worker secrets ONESIGNAL_APP_ID /
-// ONESIGNAL_REST_API_KEY (or ONESIGNAL_API_KEY) and Cron Trigger */5 * * * *.
+// FIX 4 (2026-12-24): safety + reliability.
+//   - Push requests are accepted only from ALLOWED_ORIGINS, the link inside a push can
+//     only point at LinkUp, and text length and recipient count are capped. (An Origin
+//     header can be forged outside a browser. Real protection needs sign-in tokens.)
+//   - The user list is read page by page, so accounts after the first 100 also get alerts,
+//     and only the two needed fields are downloaded.
+//   - The chat message is written before the push, so a failed write no longer causes the
+//     same push to be sent again on the next Cron run.
+//   - Marking a day as sent no longer overwrites a time or district the user just changed.
+//   - Removed the unused GAS_MUSIC_URL setting. Message text matches the app.
+// BEFORE DEPLOYING: set Worker secrets ONESIGNAL_APP_ID and ONESIGNAL_REST_API_KEY
+// (or ONESIGNAL_API_KEY) and the Cron Trigger */5 * * * *.
 // NOTE: this Worker reads/writes Firestore via the REST API with NO auth header,
 // so it only works while the Firestore rules allow unauthenticated access
 // (test mode). If rules are tightened, add a Firebase service-account token.
 
-// ⚠️ 請把下方引號內換成你原本的 Google Apps Script /exec 網址（保留搜歌功能）
-const GAS_MUSIC_URL = "把你原本的_Apps_Script_網址貼在這裡";
+const ALLOWED_ORIGINS = ["https://html2910.github.io"];
+const MAX_TARGETS = 200;
 
 const FB_PROJECT = "linkup-2910";
 const FB_BASE = `https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents`;
@@ -158,7 +167,7 @@ function shortForecastPhrase(txt, maxLen) {
   const limit = Number(maxLen) || 26;
   const s = String(txt || "").replace(/\s+/g, " ").trim();
   if (!s) return "";
-  const segs = s.split(/[。!？]/).map((x) => x.trim()).filter(Boolean);
+  const segs = s.split(/[。！？!?]/).map((x) => x.trim()).filter(Boolean);
   if (!segs.length) return s.length > limit ? s.slice(0, limit - 1) + "…" : s;
   let out = segs[0];
   if (segs.length > 1 && (out.length + 1 + segs[1].length) <= limit) {
@@ -215,13 +224,13 @@ function buildAdvice(curTemp, minT, maxT, psr, forecastText, warnings) {
   const tMax = Number.isFinite(maxT) ? maxT : (Number.isFinite(curTemp) ? curTemp : 26);
   const tRef = Number.isFinite(curTemp) ? Math.min(curTemp, tMin + 2) : tMin;
 
-  let clothTag = "👕 短袖或薄長袖";
-  if (tMin <= 12 || tRef <= 12) clothTag = "🧥 保暖厚衣";
-  else if (tMin <= 16 || tRef <= 16) clothTag = "🧥 長袖加外套";
-  else if (tMin <= 20 || tRef <= 20) clothTag = "👕 長袖＋輕便外套";
-  else if (tMax <= 25) clothTag = "👕 短袖或薄長袖";
-  else if (tMax <= 28) clothTag = "👕 輕便短袖";
-  else clothTag = "🩳 透氣防暑";
+  const ref = Math.min(tMin, tRef);
+  let clothTag = "透氣短袖";
+  if (ref <= 12) clothTag = "保暖厚衣";
+  else if (ref <= 16) clothTag = "長袖加外套";
+  else if (ref <= 20) clothTag = "長袖加薄外套";
+  else if (tMax <= 25) clothTag = "短袖或薄長袖";
+  else if (tMax <= 28) clothTag = "短袖";
 
   const wStr = (warnings || []).join(" ");
   const fStr = String(forecastText || "");
@@ -229,12 +238,21 @@ function buildAdvice(curTemp, minT, maxT, psr, forecastText, warnings) {
   const hasRain = /驟雨|有雨|幾陣雨|雷暴/.test(fStr);
   const hasLight = /微雨|局部地區/.test(fStr);
 
-  let umbTag = "✅ 無需帶傘";
-  if (hasSevere || psr === "高") umbTag = "☔ 必須帶傘";
-  else if (psr === "中高" || psr === "中" || (hasRain && !hasLight)) umbTag = "☂️ 建議帶傘";
-  else if (psr === "中低" || hasLight || hasRain) umbTag = "🌂 可備摺傘";
+  let umbTag = "不用帶傘";
+  if (hasSevere || psr === "高") umbTag = "必須帶傘";
+  else if (psr === "中高" || psr === "中" || (hasRain && !hasLight)) umbTag = "建議帶傘";
+  else if (psr === "中低" || hasLight || hasRain) umbTag = "可備摺傘";
 
   return { clothTag, umbTag };
+}
+
+// A push may only open LinkUp itself, never an address chosen by the caller.
+function safeLaunchUrl(raw) {
+  try {
+    const u = new URL(String(raw || APP_URL));
+    if (u.href.startsWith(APP_URL)) return u.href;
+  } catch { /* fall through */ }
+  return APP_URL;
 }
 
 async function sendOneSignalPush(env, targets, title, body, launchUrl) {
@@ -254,13 +272,13 @@ async function sendOneSignalPush(env, targets, title, body, launchUrl) {
       include_aliases: { external_id: targets },
       headings: { en: title, "zh-Hant": title },
       contents: { en: body, "zh-Hant": body },
-      url: launchUrl || APP_URL
+      url: safeLaunchUrl(launchUrl)
     })
   });
 }
 
-async function patchUserWeatherLastSent(docId, wa, dateStr, ts) {
-  const res = await fetch(`${FB_BASE}/linkup_users/${encodeURIComponent(docId)}?updateMask.fieldPaths=weatherAlert`, {
+async function patchUserWeatherLastSent(docId, dateStr) {
+  const res = await fetch(`${FB_BASE}/linkup_users/${encodeURIComponent(docId)}?updateMask.fieldPaths=weatherAlert.lastSentDate`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -268,11 +286,7 @@ async function patchUserWeatherLastSent(docId, wa, dateStr, ts) {
         weatherAlert: {
           mapValue: {
             fields: {
-              enabled: { booleanValue: true },
-              time: { stringValue: String(wa.time || "07:30") },
-              district: { stringValue: String(wa.district || "屯門") },
-              lastSentDate: { stringValue: dateStr },
-              updatedAt: { integerValue: String(ts || Date.now()) }
+              lastSentDate: { stringValue: dateStr }
             }
           }
         }
@@ -289,23 +303,34 @@ async function patchUserWeatherLastSent(docId, wa, dateStr, ts) {
   return res;
 }
 
+async function listUsers() {
+  const docs = [];
+  let pageToken = "";
+  for (let page = 0; page < 20; page++) {
+    const qs = new URLSearchParams([["pageSize", "300"], ["mask.fieldPaths", "id"], ["mask.fieldPaths", "weatherAlert"]]);
+    if (pageToken) qs.set("pageToken", pageToken);
+    const res = await fetch(`${FB_BASE}/linkup_users?${qs}`).catch((err) => {
+      console.log(`[weather] users fetch error: ${err && err.message}`);
+      return null;
+    });
+    if (!res) break;
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.log(`[weather] users fetch FAILED status=${res.status} body=${body.slice(0, 300)}`);
+      break;
+    }
+    const json = await res.json().catch(() => ({}));
+    docs.push(...(json.documents || []));
+    pageToken = json.nextPageToken || "";
+    if (!pageToken) break;
+  }
+  return docs;
+}
+
 async function runMorningWeatherJob(env) {
   const hkt = getHktNow();
   const { dateStr, mins } = hkt;
-  const dateYmd = hkt.ymd;
-  const usersRes = await fetch(`${FB_BASE}/linkup_users?pageSize=100`, {
-    method: "GET",
-    headers: { "Content-Type": "application/json" }
-  }).catch((err) => {
-    console.log(`[weather] users fetch error: ${err && err.message}`);
-    return null;
-  });
-  if (usersRes && !usersRes.ok) {
-    const body = await usersRes.text().catch(() => "");
-    console.log(`[weather] users fetch FAILED status=${usersRes.status} body=${body.slice(0, 300)}`);
-  }
-  const usersJson = usersRes ? await usersRes.json().catch(() => ({})) : {};
-  const docs = Array.isArray(usersJson.documents) ? usersJson.documents : [];
+  const docs = await listUsers();
   const dueUsers = [];
 
   for (const doc of docs) {
@@ -371,7 +396,7 @@ async function runMorningWeatherJob(env) {
     const mid = `m_wx_daily_${u.uid}_${hkt.dateStr}`;
     const checkRes = await fetch(`${FB_BASE}/linkup_messages/${encodeURIComponent(mid)}`);
     if (checkRes.ok) {
-      await patchUserWeatherLastSent(u.docId, u.wa, hkt.dateStr, Date.now());
+      await patchUserWeatherLastSent(u.docId, hkt.dateStr);
       continue;
     }
 
@@ -382,33 +407,29 @@ async function runMorningWeatherJob(env) {
     const curT = Number.isFinite(Number(tObj.value)) ? Number(tObj.value) : null;
     const adv = buildAdvice(curT, minT, maxT, psr, fDesc, warnings);
 
+    const place = tObj.place || dist;
+    const now = curT !== null ? `${curT}°C` : "--";
     const lines = [
-      `🌤️ 天氣簡報 (${fmtYmd(todayYmd)})`,
-      `📍 ${tObj.place || dist} 現時 ${curT !== null ? curT + "°C" : "--"}${rh !== null ? `｜濕度 ${rh}%` : ""}`,
+      `天氣簡報（${fmtYmd(todayYmd)}）`,
+      `${place}現時 ${now}${rh !== null ? `，濕度 ${rh}%` : ""}`
     ];
-    if (warnings.length) lines.push(`⚠️ ${warnings.join("、")}`);
-    if (todayFcParts.length) lines.push(`📅 今日預報：${todayFcParts.join(" | ")}`);
-    if (todayShort) lines.push(`📝 今日預報：${todayShort}`);
-    lines.push(`${adv.clothTag} · ${adv.umbTag}`);
+    if (warnings.length) lines.push(`生效警告：${warnings.join("、")}`);
+    if (todayFcParts.length) lines.push(`今日：${todayFcParts.join("，")}`);
+    if (todayShort) lines.push(todayShort);
+    lines.push(`${adv.clothTag}，${adv.umbTag}`);
     if (nextF) {
-      const nMin = nextF.forecastMintemp ? nextF.forecastMintemp.value : "--";
-      const nMax = nextF.forecastMaxtemp ? nextF.forecastMaxtemp.value : "--";
-      const nMinRh = nextF.forecastMinrh ? nextF.forecastMinrh.value : null;
-      const nMaxRh = nextF.forecastMaxrh ? nextF.forecastMaxrh.value : null;
-      const nRhStr = (nMinRh !== null && nMaxRh !== null) ? `｜濕度 ${nMinRh}–${nMaxRh}%` : "";
-      const shortNext = shortForecastPhrase(nextF.forecastWeather, 26);
-      lines.push(`📅 明日（${fmtYmd(nextF.forecastDate)}）：${nMin}°–${nMax}°C${nRhStr}｜降雨${nextF.PSR || "--"}${shortNext ? "｜" + shortNext : ""}`);
+      const range = (a, b, unit) => (a && b ? `${a.value}–${b.value}${unit}` : "");
+      const nRh = range(nextF.forecastMinrh, nextF.forecastMaxrh, "%");
+      lines.push(`明日（${fmtYmd(nextF.forecastDate)}）：` + [
+        range(nextF.forecastMintemp, nextF.forecastMaxtemp, "°C"),
+        nRh ? `濕度 ${nRh}` : "",
+        nextF.PSR ? `降雨概率${nextF.PSR}` : "",
+        shortForecastPhrase(nextF.forecastWeather, 26)
+      ].filter(Boolean).join("，"));
     }
 
-    const pushTitle = `🌤️ ${tObj.place || dist} ${curT !== null ? curT + "°C" : ""} · ${adv.umbTag}`;
-    const pushBody = `${todayFcParts.length ? todayFcParts.join(" ") + "｜" : ""}${todayShort ? todayShort + "｜" : ""}${adv.clothTag}`;
-    // A push failure must not block the in-app message write below.
-    try {
-      const pushRes = await sendOneSignalPush(env, [u.uid], pushTitle, pushBody, `${APP_URL}?chat=${BOT_ID}`);
-      console.log(`[weather] push uid=${u.uid} status=${pushRes ? pushRes.status : "no-key-or-target"}`);
-    } catch (err) {
-      console.log(`[weather] push error uid=${u.uid}: ${err && err.message}`);
-    }
+    const pushTitle = `${place} ${now}，${adv.umbTag}`;
+    const pushBody = [todayFcParts.join(" "), todayShort, adv.clothTag].filter(Boolean).join("，");
 
     const ts = Date.now();
     const cid = [u.uid, BOT_ID].sort().join("__");
@@ -436,7 +457,13 @@ async function runMorningWeatherJob(env) {
 
     if (msgRes && msgRes.ok) {
       console.log(`[weather] message written uid=${u.uid} mid=${mid}`);
-      await patchUserWeatherLastSent(u.docId, u.wa, hkt.dateStr, ts);
+      await patchUserWeatherLastSent(u.docId, hkt.dateStr);
+      try {
+        const pushRes = await sendOneSignalPush(env, [u.uid], pushTitle, pushBody, `${APP_URL}?chat=${BOT_ID}`);
+        console.log(`[weather] push uid=${u.uid} status=${pushRes ? pushRes.status : "no-key-or-target"}`);
+      } catch (err) {
+        console.log(`[weather] push error uid=${u.uid}: ${err && err.message}`);
+      }
     } else {
       // Do NOT mark sent: the next Cron run inside the window will retry.
       const body = msgRes ? await msgRes.text().catch(() => "") : "";
@@ -452,8 +479,10 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type"
     };
@@ -464,7 +493,7 @@ export default {
 
     // 1. Apple Music 搜歌代理 (/music?term=...)
     if (request.method === "GET" && url.pathname === "/music") {
-      const term = (url.searchParams.get("term") || "").trim();
+      const term = (url.searchParams.get("term") || "").trim().slice(0, 100);
       if (!term) {
         return new Response(JSON.stringify({ results: [] }), {
           headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" }
@@ -535,18 +564,25 @@ export default {
 
     // 2. OneSignal 鎖屏推播轉發 (POST)
     if (request.method === "POST") {
+      if (!ALLOWED_ORIGINS.includes(origin)) {
+        return new Response(JSON.stringify({ error: "Origin not allowed" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
       try {
         const { to, title, body, url: launchUrl } = await request.json();
         const targets = (Array.isArray(to) ? to : [to])
           .map((x) => String(x || "").trim().replace(/^@+/, "").toLowerCase())
-          .filter(Boolean);
+          .filter(Boolean)
+          .slice(0, MAX_TARGETS);
         if (!targets.length || !body) {
           return new Response(JSON.stringify({ error: "Missing 'to' or 'body'" }), {
             status: 400,
             headers: { ...corsHeaders, "Content-Type": "application/json" }
           });
         }
-        const osRes = await sendOneSignalPush(env, targets, title || "LinkUp", String(body), launchUrl || APP_URL);
+        const osRes = await sendOneSignalPush(env, targets, String(title || "LinkUp").slice(0, 80), String(body).slice(0, 180), launchUrl);
         if (!osRes) {
           return new Response(JSON.stringify({ error: "Missing OneSignal API key" }), {
             status: 500,
